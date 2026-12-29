@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   secrets:
-    name: 密钥扫描（gitleaks）
+    name: Secret scan (gitleaks)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -31,7 +31,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: 下载并校验 gitleaks
+      - name: Download and verify gitleaks
         run: |
           base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
           tgz="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
@@ -39,7 +39,7 @@ jobs:
           curl -sSfL -o checksums.txt "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
           grep " $tgz\$" checksums.txt | sha256sum -c -
           tar xzf "$tgz" gitleaks
-      - name: 扫描
+      - name: Scan
         env:
           EVENT: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -55,7 +55,7 @@ jobs:
           ./gitleaks git --no-banner --redact --verbose --exit-code 1 --log-opts="$range" .
 
   dependency-review:
-    name: 依赖审查
+    name: Dependency review
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -68,7 +68,7 @@ jobs:
           fail-on-severity: high
 
   zizmor:
-    name: 工作流安全审计（zizmor）
+    name: Workflow audit (zizmor)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
