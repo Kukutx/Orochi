@@ -1,5 +1,5 @@
 import type { ApiConfig } from './http';
-import { createHttp } from './http';
+import { createHttp, withoutTrailingSlash } from './http';
 
 /** 流式对话事件（与后端 ChatStreamEvent 对应）。 */
 export interface ChatStreamEvent {
@@ -22,7 +22,7 @@ export async function* streamChat(
   signal?: AbortSignal,
 ): AsyncGenerator<ChatStreamEvent> {
   const http = createHttp(config);
-  const response = await http.fetch(`${config.baseUrl.replace(/\/+$/, '')}/api/conversations/${conversationId}/messages`, {
+  const response = await http.fetch(`${withoutTrailingSlash(config.baseUrl)}/api/conversations/${conversationId}/messages`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
     body: JSON.stringify({ text }),

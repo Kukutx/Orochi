@@ -1,5 +1,6 @@
 import { HttpTransportType, HubConnection, HubConnectionBuilder, HubConnectionState, LogLevel } from '@microsoft/signalr';
 import type { RunEventDto } from './generated';
+import { withoutTrailingSlash } from './http';
 import type { ChatStreamEvent } from './stream';
 
 /**
@@ -76,7 +77,7 @@ export class RealtimeClient {
     this.token = () => options.getToken() ?? '';
     this.connection = new HubConnectionBuilder()
       // 跳过协商直接建立 WebSocket：整个连接只有一条长连接，服务端多实例部署时负载均衡不需要会话保持。
-      .withUrl(`${options.baseUrl.replace(/\/+$/, '')}/hubs/realtime`, {
+      .withUrl(`${withoutTrailingSlash(options.baseUrl)}/hubs/realtime`, {
         accessTokenFactory: () => (this.connectedAs = this.token()),
         skipNegotiation: true,
         transport: HttpTransportType.WebSockets,
