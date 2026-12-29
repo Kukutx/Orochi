@@ -5,18 +5,18 @@ on:
     branches: [main]
   pull_request:
 
-# 只读权限即可：CI 不推送、不评论，构建缓存走 Actions 运行时令牌，不需要额外授权。
+# Read-only permissions are enough: CI does not push or comment, and the build cache uses the Actions runtime token, so nothing else has to be granted.
 permissions:
   contents: read
 
 concurrency:
   group: ci-${{ github.ref }}
-  # PR 有新提交时取消旧的运行；main 上每个提交都完整跑完，便于定位是哪次合并出的问题。
+  # A new commit on a PR cancels the older run; on main every commit runs to the end, so it is easy to tell which merge broke something.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   backend:
-    name: 后端构建与测试
+    name: Backend build and tests
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services:
@@ -40,30 +40,30 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
-      # 没有 packages.lock.json，按集中版本文件、项目文件和工具清单的内容做缓存键。
-      - name: 缓存 NuGet 包
+      # There is no packages.lock.json, so the cache key comes from the central version file, the project files and the tool manifest.
+      - name: Cache NuGet packages
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.nuget/packages
           key: nuget-${{ runner.os }}-${{ hashFiles('backend/Directory.Packages.props', '**/*.csproj', 'backend/.config/dotnet-tools.json') }}
           restore-keys: nuget-${{ runner.os }}-
-      - name: 构建
+      - name: Build
         run: dotnet build backend/AiNative.slnx -c Release
-      - name: 检查实体模型是否都有迁移
+      - name: Check that the entity model has no missing migrations
         working-directory: backend
         run: |
           dotnet tool restore
           dotnet ef migrations has-pending-model-changes --project AiNative.Infrastructure --startup-project AiNative.Api --no-build --configuration Release
-      # 复用上面的 Release 构建导出 OpenAPI，不再重新编译一遍 Debug。
-      - name: 检查生成的 TS 客户端是否最新
+      # Export OpenAPI from the Release build above instead of compiling Debug again.
+      - name: Check that the generated TS client is up to date
         run: |
           node tools/generate-api-client.mjs --configuration Release --no-build
           git diff --exit-code -- packages/api-client
-      - name: 测试
+      - name: Test
         run: >-
           dotnet test --solution backend/AiNative.slnx -c Release --no-build
           --report-xunit-trx --report-xunit-html --results-directory "${{ github.workspace }}/TestResults"
-      - name: 上传测试报告
+      - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -73,7 +73,7 @@ jobs:
           retention-days: 14
 
   frontend:
-    name: 前端类型检查、lint 与构建
+    name: Frontend type check, lint and build
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -88,26 +88,26 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm type-check
       - run: pnpm lint
-      - name: 共享客户端和 Web 单元测试
+      - name: Unit tests of the shared client and the web app
         run: pnpm test:client
-      - name: 构建 Web（含静态导出）
+      - name: Build the web app (including the static export)
         run: |
           pnpm --filter @ainative/web build
           pnpm --filter @ainative/web build:static
-      - name: 打包移动端 JS（Android）
+      - name: Bundle the mobile JS (Android)
         run: pnpm --filter @ainative/mobile bundle:check
         env:
           EXPO_OFFLINE: 1
 
   desktop:
-    name: 桌面端编译检查
+    name: Desktop compile check
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: 安装 WebKitGTK 依赖
+      - name: Install WebKitGTK dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev
@@ -118,18 +118,18 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: apps/desktop/src-tauri
-      # tauri::generate_context! 编译时要求 frontendDist（apps/web/out）存在。这里只检查 Rust 外壳能否编译，
-      # 放一个占位页即可；真正的静态导出在 frontend 任务里构建和检查。
-      - name: 准备占位的 Web 静态导出
+      # tauri::generate_context! requires frontendDist (apps/web/out) to exist at compile time. This job only checks that the Rust shell compiles,
+      # so a placeholder page is enough; the real static export is built and checked in the frontend job.
+      - name: Prepare a placeholder web static export
         run: |
           mkdir -p apps/web/out
-          echo '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>占位</title></head><body></body></html>' > apps/web/out/index.html
+          echo '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>Placeholder</title></head><body></body></html>' > apps/web/out/index.html
       - name: cargo check
         working-directory: apps/desktop/src-tauri
         run: cargo check --locked
 
   image:
-    name: 生产镜像构建与冒烟检查
+    name: Production image build and smoke test
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services:
@@ -147,8 +147,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-      # 层缓存存进 GitHub Actions 缓存（mode=max 连同中间阶段一起缓存）；load 把镜像放回本机 docker，下面的冒烟检查直接用。
-      - name: 构建镜像
+      # Layers are cached in the GitHub Actions cache (mode=max includes the intermediate stages); load puts the image into the local docker, where the smoke test below uses it.
+      - name: Build the image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -157,12 +157,12 @@ jobs:
           tags: ainative-platform:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
-      - name: 开发密钥应被拒绝
+      - name: The development key must be rejected
         run: |
           if docker run --rm -e Auth__SigningKey=dev-only-signing-key-change-me-0123456789abcdef ainative-platform:ci; then
-            echo "使用开发密钥时容器不应启动成功"; exit 1
+            echo "The container must not start with the development key"; exit 1
           fi
-      - name: 启动容器并检查页面与接口
+      - name: Start the container and check pages and API
         run: |
           docker run -d --name app --network host \
             -e ConnectionStrings__Postgres="Host=localhost;Port=5432;Database=ainative;Username=postgres;Password=postgres" \
@@ -175,6 +175,6 @@ jobs:
           curl -fsS -o /dev/null http://localhost:8080/analytics/explore
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/no-such-page)" = 404
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/work-items)" = 401
-      - name: 容器日志
+      - name: Container logs
         if: always()
         run: docker logs app || true
