@@ -73,12 +73,19 @@ export function createHttp(config: ApiConfig): HttpLike {
   };
 }
 
+/** The address without the slashes at its end. A loop, not a regular expression: `/\/+$/` takes quadratic time on many slashes. */
+export function withoutTrailingSlash(url: string): string {
+  let end = url.length;
+  while (url[end - 1] === '/') end--;
+  return url.slice(0, end);
+}
+
 /**
  * 按资源分组的类型安全客户端，全部由后端 OpenAPI 生成。
  */
 export function createApi(config: ApiConfig) {
   const http = createHttp(config);
-  const baseUrl = config.baseUrl.replace(/\/+$/, '');
+  const baseUrl = withoutTrailingSlash(config.baseUrl);
   return {
     auth: new AuthClient(baseUrl, http),
     agents: new AgentsClient(baseUrl, http),

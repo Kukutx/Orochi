@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createHttp } from './http';
+import { createHttp, withoutTrailingSlash } from './http';
 
 test('401 交回的是那次请求用的令牌，不是答复到达时的令牌', async () => {
   let current: string | null = 'old';
@@ -33,4 +33,11 @@ test('没有带令牌的请求收到 401 时不回调', async () => {
   await http.fetch('http://localhost/api/auth/login');
 
   assert.deepEqual(rejected, []);
+});
+
+test('the slashes at the end of an address go, those inside stay', () => {
+  assert.equal(withoutTrailingSlash('https://example.com/a//b///'), 'https://example.com/a//b');
+  assert.equal(withoutTrailingSlash('https://example.com'), 'https://example.com');
+  assert.equal(withoutTrailingSlash('///'), '');
+  assert.equal(withoutTrailingSlash(''), '');
 });
