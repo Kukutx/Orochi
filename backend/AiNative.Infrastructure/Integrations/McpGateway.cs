@@ -3,6 +3,7 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using AiNative.Application.Common;
 using AiNative.Application.Integrations;
 using AiNative.Infrastructure.Common;
 using Microsoft.Extensions.Logging;
@@ -233,7 +234,7 @@ internal sealed class McpGateway : IMcpGateway, IAsyncDisposable
             transport,
             new McpClientOptions
             {
-                ClientInfo = new Implementation { Name = "ai-native-platform", Title = "AI Native 平台", Version = "1.0.0" },
+                ClientInfo = new Implementation { Name = PlatformInfo.Id, Title = PlatformInfo.Name, Version = "1.0.0" },
                 InitializationTimeout = _options.McpConnectTimeout,
             },
             _loggers,

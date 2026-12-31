@@ -1,8 +1,8 @@
-# AI-native platform (experimental)
+# Orochi (experimental)
 
 **English** · [简体中文](README.zh-CN.md)
 
-A general-purpose business platform in which AI agents do the work. People and agents collaborate in the same workspace: like employees, agents have a role, a manager, permissions and a budget, wake up to work when a task is assigned to them or a message arrives, and hand high-risk operations to a person for approval. The web, desktop and mobile apps share one backend API.
+Orochi is a general-purpose business platform in which AI agents do the work. People and agents collaborate in the same workspace: like employees, agents have a role, a manager, permissions and a budget, wake up to work when a task is assigned to them or a message arrives, and hand high-risk operations to a person for approval. The web, desktop and mobile apps share one backend API.
 
 The product's interface is in Chinese.
 

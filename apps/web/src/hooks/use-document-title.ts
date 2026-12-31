@@ -14,7 +14,7 @@ function apply() {
 }
 
 /**
- * 设置浏览器标签页标题，形如「任务 · AI 原生工作台」；title 为空（例如记录还在加载）时只显示产品名。
+ * 设置浏览器标签页标题，形如「任务 · Orochi」；title 为空（例如记录还在加载）时只显示产品名。
  * 页面都是客户端组件，静态导出后也没有服务端，所以在客户端设置 document.title。
  */
 export function useDocumentTitle(title: string | null | undefined) {

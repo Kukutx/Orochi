@@ -16,8 +16,8 @@ internal static class PlatformMcpServer
 {
     public const string Route = "/mcp";
 
-    private const string Instructions = """
-        这是 AI Native 平台的 MCP 服务。工具对应平台里的业务动作：查询和管理任务、与智能体团队协作、检索知识库、读写长期记忆等。
+    private const string Instructions = $"""
+        这是 {PlatformInfo.Name} 平台的 MCP 服务。工具对应平台里的业务动作：查询和管理任务、与智能体团队协作、检索知识库、读写长期记忆等。
         工具以 API 密钥所属成员的身份和权限执行，结果实时同步到平台的 Web、桌面和移动端。
         工具结果是 JSON：status 为 ok 时 output 是数据；为 pending_approval 时表示已提交审批，不要重复调用。
         """;
@@ -27,7 +27,7 @@ internal static class PlatformMcpServer
         services.AddHttpContextAccessor();
         services.AddMcpServer(options =>
             {
-                options.ServerInfo = new Implementation { Name = "ai-native-platform", Title = "AI Native 平台", Version = "1.0.0" };
+                options.ServerInfo = new Implementation { Name = PlatformInfo.Id, Title = PlatformInfo.Name, Version = "1.0.0" };
                 options.ServerInstructions = Instructions;
             })
             .WithHttpTransport(options => options.Stateless = true)

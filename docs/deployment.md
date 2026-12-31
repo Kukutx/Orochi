@@ -12,8 +12,8 @@
 需要 Docker（含 Compose 插件）。
 
 ```bash
-git clone <仓库地址> ai-native-platform
-cd ai-native-platform/deploy
+git clone <仓库地址> orochi
+cd orochi/deploy
 cp .env.example .env      # 填写 POSTGRES_PASSWORD 和 Auth__SigningKey
 docker compose up -d --build
 docker compose logs -f app
@@ -32,7 +32,7 @@ openssl rand -base64 48   # 令牌签名密钥
 
 ### 换成自己的产品名
 
-产品名在构建时写进页面，默认「AI 原生工作台」。用 Compose 从源码构建时在 `deploy/.env` 里设 `PRODUCT_NAME`，再重新构建（`docker compose up -d --build`）；直接构建镜像时用 `docker build --build-arg PRODUCT_NAME=名称 .`。手机端和桌面端的名称分别在 `apps/mobile/app.json` 的 `expo.name` 和 `apps/desktop/src-tauri/tauri.conf.json` 的 `productName`、窗口 `title`。
+产品名在构建时写进页面，默认「Orochi」。用 Compose 从源码构建时在 `deploy/.env` 里设 `PRODUCT_NAME`，再重新构建（`docker compose up -d --build`）；直接构建镜像时用 `docker build --build-arg PRODUCT_NAME=名称 .`。手机端和桌面端的名称分别在 `apps/mobile/app.json` 的 `expo.name` 和 `apps/desktop/src-tauri/tauri.conf.json` 的 `productName`、窗口 `title`。
 
 ## 配置
 

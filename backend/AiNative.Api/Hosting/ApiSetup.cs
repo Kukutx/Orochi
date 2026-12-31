@@ -93,7 +93,7 @@ internal static class ApiSetup
         services.AddOpenApiDocument(settings =>
         {
             settings.DocumentName = "v1";
-            settings.Title = "AI Native Platform API";
+            settings.Title = $"{PlatformInfo.Name} API";
             settings.Version = "v1";
             settings.SchemaSettings.SchemaProcessors.Add(new RequiredPropertiesSchemaProcessor());
             settings.AddSecurity(TokenAuthenticationHandler.SchemeName, new OpenApiSecurityScheme
