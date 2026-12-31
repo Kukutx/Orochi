@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import type { AddMemberRequest, MemberDto, RoleDto } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { useConfirm } from '@/components/app/confirm-provider';
 import { ErrorState } from '@/components/app/query-state';
 import { useSession } from '@/components/app/session-provider';
@@ -30,7 +31,7 @@ export function MembersTab() {
   const [editing, setEditing] = useState<MemberDto | null>(null);
   const manage = can('platform.members.manage');
   const refresh = () => queryClient.invalidateQueries({ queryKey: queryKeys.members });
-  const remove = useMutation({ mutationFn: (id: string) => api.members.remove(id), meta: { successMessage: '已移除成员' }, onSuccess: refresh });
+  const remove = useMutation({ mutationFn: (id: string) => api.members.remove(id), meta: { successMessage: t('settings.memberRemoved') }, onSuccess: refresh });
   const toggle = useMutation({
     mutationFn: (m: MemberDto) =>
       api.members.update(m.membershipId, {
@@ -39,7 +40,7 @@ export function MembersTab() {
         status: m.status === 'active' ? 'suspended' : 'active',
       }),
     onSuccess: (_, m) => {
-      toast.success(m.status === 'active' ? `已停用 ${m.displayName}` : `已启用 ${m.displayName}`);
+      toast.success(m.status === 'active' ? t('settings.memberDeactivated', { displayName: m.displayName }) : t('settings.memberActivated', { displayName: m.displayName }));
       return refresh();
     },
   });
@@ -51,7 +52,7 @@ export function MembersTab() {
         <div className='flex justify-end'>
           <Button onClick={() => setAdding(true)}>
             <Icons.add />
-            添加成员
+            {t('common.addMember')}
           </Button>
         </div>
       ) : null}
@@ -59,10 +60,10 @@ export function MembersTab() {
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>成员</TableHead>
-            <TableHead>角色</TableHead>
-            <TableHead>状态</TableHead>
-            <TableHead>加入时间</TableHead>
+            <TableHead>{t('nouns.member')}</TableHead>
+            <TableHead>{t('nouns.role')}</TableHead>
+            <TableHead>{t('common.status')}</TableHead>
+            <TableHead>{t('settings.joined')}</TableHead>
             <TableHead />
           </TableRow>
         </TableHeader>
@@ -81,34 +82,34 @@ export function MembersTab() {
               <TableCell>
                 <div className='font-medium'>
                   {m.displayName}
-                  {m.isOwner ? <Badge className='ml-2'>所有者</Badge> : null}
+                  {m.isOwner ? <Badge className='ml-2'>{t('settings.owner')}</Badge> : null}
                 </div>
                 <div className='text-muted-foreground text-xs'>{m.email}</div>
               </TableCell>
               <TableCell className='space-x-1'>
                 {m.roleIds.map((id) => (
                   <Badge key={id} variant='secondary'>
-                    {roleNames.get(id) ?? '角色'}
+                    {roleNames.get(id) ?? t('nouns.role')}
                   </Badge>
                 ))}
               </TableCell>
-              <TableCell>{m.status === 'active' ? '正常' : '已停用'}</TableCell>
+              <TableCell>{m.status === 'active' ? t('common.active') : t('settings.deactivated')}</TableCell>
               <TableCell className='text-muted-foreground'>{formatTime(m.joinedAt)}</TableCell>
               <TableCell className='text-right'>
                 {manage && !m.isOwner && m.userId !== session?.user.id ? (
                   <div className='flex justify-end gap-1'>
                     <Button size='sm' variant='ghost' onClick={() => setEditing(m)}>
-                      角色
+                      {t('nouns.roles')}
                     </Button>
                     <Button size='sm' variant='ghost' disabled={toggle.isPending} onClick={() => toggle.mutate(m)}>
-                      {m.status === 'active' ? '停用' : '启用'}
+                      {m.status === 'active' ? t('settings.deactivate') : t('settings.activate')}
                     </Button>
                     <Button
                       size='sm'
                       variant='ghost'
                       disabled={remove.isPending}
-                      aria-label={`移除 ${m.displayName}`}
-                      onClick={() => void confirm({ title: `移除 ${m.displayName}？`, confirmLabel: '移除' }).then((ok) => ok && remove.mutate(m.membershipId))}
+                      aria-label={t('settings.removeMember', { displayName: m.displayName })}
+                      onClick={() => void confirm({ title: t('settings.removeMemberTitle', { displayName: m.displayName }), confirmLabel: t('settings.remove') }).then((ok) => ok && remove.mutate(m.membershipId))}
                     >
                       <Icons.trash />
                     </Button>
@@ -132,7 +133,7 @@ function AddMemberDialog({ open, onOpenChange, roles }: { open: boolean; onOpenC
   const add = useMutation({
     mutationFn: () => api.members.add({ ...form, password: form.password || undefined }),
     onSuccess: async (added) => {
-      toast.success(`${added.displayName} 已加入空间`);
+      toast.success(t('settings.memberAdded', { displayName: added.displayName }));
       await queryClient.invalidateQueries({ queryKey: queryKeys.members });
       setForm(empty);
       onOpenChange(false);
@@ -143,7 +144,7 @@ function AddMemberDialog({ open, onOpenChange, roles }: { open: boolean; onOpenC
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>添加成员</DialogTitle>
+          <DialogTitle>{t('common.addMember')}</DialogTitle>
         </DialogHeader>
         <form
           className='grid gap-4'
@@ -153,30 +154,30 @@ function AddMemberDialog({ open, onOpenChange, roles }: { open: boolean; onOpenC
           }}
         >
           <div className='grid gap-2'>
-            <Label htmlFor='member-email'>邮箱</Label>
+            <Label htmlFor='member-email'>{t('common.email')}</Label>
             <Input id='member-email' type='email' required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
           </div>
           <div className='grid gap-2'>
-            <Label htmlFor='member-name'>显示名</Label>
+            <Label htmlFor='member-name'>{t('settings.displayName')}</Label>
             <Input id='member-name' required value={form.displayName} onChange={(e) => setForm({ ...form, displayName: e.target.value })} />
           </div>
           <div className='grid gap-2'>
-            <Label htmlFor='member-password'>初始密码</Label>
+            <Label htmlFor='member-password'>{t('settings.initialPassword')}</Label>
             <Input
               id='member-password'
               type='password'
               value={form.password ?? ''}
               onChange={(e) => setForm({ ...form, password: e.target.value })}
-              placeholder='已有账号的用户可以留空'
+              placeholder={t('settings.initialPasswordHint')}
             />
           </div>
           <div className='grid gap-2'>
-            <Label>角色</Label>
+            <Label>{t('nouns.role')}</Label>
             <RoleChecklist roles={roles} value={form.roleIds} onChange={(roleIds) => setForm({ ...form, roleIds })} />
           </div>
           <DialogFooter>
             <Button type='submit' disabled={add.isPending}>
-              添加
+              {t('common.add')}
             </Button>
           </DialogFooter>
         </form>
@@ -190,7 +191,7 @@ function EditRolesDialog({ member, roles, onClose }: { member: MemberDto; roles:
   const [roleIds, setRoleIds] = useState(member.roleIds);
   const save = useMutation({
     mutationFn: () => api.members.update(member.membershipId, { roleIds, organizationId: member.organizationId, status: member.status }),
-    meta: { successMessage: '角色已更新' },
+    meta: { successMessage: t('settings.roleUpdated') },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.members });
       onClose();
@@ -201,12 +202,12 @@ function EditRolesDialog({ member, roles, onClose }: { member: MemberDto; roles:
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{member.displayName} 的角色</DialogTitle>
+          <DialogTitle>{t('settings.rolesOf', { displayName: member.displayName })}</DialogTitle>
         </DialogHeader>
         <RoleChecklist roles={roles} value={roleIds} onChange={setRoleIds} />
         <DialogFooter>
           <Button disabled={save.isPending} onClick={() => save.mutate()}>
-            保存
+            {t('common.save')}
           </Button>
         </DialogFooter>
       </DialogContent>

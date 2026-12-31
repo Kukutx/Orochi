@@ -15,7 +15,7 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: resolve(webRoot, '../..'),
   },
-  transpilePackages: ['@ainative/api-client'],
+  transpilePackages: ['@ainative/api-client', '@ainative/i18n'],
 };
 
 export default nextConfig;

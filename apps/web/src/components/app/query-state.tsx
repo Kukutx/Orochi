@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { toProblem } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { Icons } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
@@ -18,7 +19,7 @@ export interface QueryStatus {
 }
 
 /** 加载失败：说明原因，并提供重试。列表页请求失败时用它代替“还没有…”的空状态。 */
-export function ErrorState({ query, title = '加载失败', className }: { query: QueryStatus; title?: string; className?: string }) {
+export function ErrorState({ query, title = t('common.loadFailed'), className }: { query: QueryStatus; title?: string; className?: string }) {
   return (
     <Empty className={cn('border border-dashed', className)}>
       <EmptyHeader>
@@ -31,7 +32,7 @@ export function ErrorState({ query, title = '加载失败', className }: { query
       <EmptyContent>
         <Button variant='outline' disabled={query.isFetching} onClick={() => void query.refetch()}>
           {query.isFetching ? <Icons.spinner className='animate-spin' /> : <Icons.refresh />}
-          重试
+          {t('app.retry')}
         </Button>
       </EmptyContent>
     </Empty>
@@ -43,10 +44,10 @@ export function InlineError({ query, className }: { query: QueryStatus; classNam
   return (
     <div role='alert' className={cn('text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-sm', className)}>
       <Icons.alertCircle className='text-destructive size-4 shrink-0' />
-      <span className='min-w-0'>加载失败：{errorMessage(query.error)}</span>
+      <span className='min-w-0'>{t('app.loadFailedReason', { error: errorMessage(query.error) })}</span>
       <Button size='sm' variant='ghost' className='h-7 px-2' disabled={query.isFetching} onClick={() => void query.refetch()}>
         {query.isFetching ? <Icons.spinner className='animate-spin' /> : <Icons.refresh />}
-        重试
+        {t('app.retry')}
       </Button>
     </div>
   );
@@ -73,7 +74,7 @@ export function DetailState({
 
   if (id && !query.isError) {
     return (
-      <div className='space-y-6 p-6' aria-busy='true' aria-label='正在加载'>
+      <div className='space-y-6 p-6' aria-busy='true' aria-label={t('app.loading')}>
         <Skeleton className='h-4 w-20' />
         <Skeleton className='h-8 w-64 max-w-full' />
         <div className='grid gap-6 lg:grid-cols-3'>
@@ -88,14 +89,14 @@ export function DetailState({
     <Button variant='outline' asChild>
       <Link href={back.href}>
         <Icons.chevronLeft />
-        返回{back.label}
+        {t('app.backTo', { label: back.label })}
       </Link>
     </Button>
   );
 
   if (!id || status === 404) {
     return (
-      <StateFrame icon={<Icons.search />} title={`${subject}不存在或已被删除`} description='链接可能已经失效，可以回到列表重新查找。'>
+      <StateFrame icon={<Icons.search />} title={t('app.subjectMissing', { subject })} description={t('app.subjectMissingHint')}>
         {backLink}
       </StateFrame>
     );
@@ -103,18 +104,18 @@ export function DetailState({
 
   if (status === 403) {
     return (
-      <StateFrame icon={<Icons.lock />} title={`无权查看这个${subject}`} description='你的角色没有相应权限，或者所属模块没有在当前空间启用。需要时请联系空间管理员。'>
+      <StateFrame icon={<Icons.lock />} title={t('app.subjectForbidden', { subject })} description={t('app.subjectForbiddenHint')}>
         {backLink}
       </StateFrame>
     );
   }
 
   return (
-    <StateFrame icon={<Icons.alertCircle className='text-destructive' />} title={`${subject}加载失败`} description={errorMessage(query.error)}>
+    <StateFrame icon={<Icons.alertCircle className='text-destructive' />} title={t('app.subjectFailed', { subject })} description={errorMessage(query.error)}>
       <div className='flex flex-wrap justify-center gap-2'>
         <Button disabled={query.isFetching} onClick={() => void query.refetch()}>
           {query.isFetching ? <Icons.spinner className='animate-spin' /> : <Icons.refresh />}
-          重试
+          {t('app.retry')}
         </Button>
         {backLink}
       </div>

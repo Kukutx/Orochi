@@ -5,11 +5,13 @@ import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@ta
 import { ThemeProvider } from 'next-themes';
 import { toast } from 'sonner';
 import { toProblem } from '@ainative/api-client';
+import { getLocale, subscribeLocale, t } from '@ainative/i18n';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { installHistoryGuard } from '@/hooks/use-unsaved-changes';
 import { errorMessage, mutationErrorMessage } from '@/lib/errors';
 import { createIdentityStore } from '@/lib/identity';
+import { openInLocale } from '@/lib/locale';
 import { subscribeToken } from '@/lib/token';
 import { ConfirmProvider } from './confirm-provider';
 import { RealtimeProvider } from './realtime-provider';
@@ -28,7 +30,7 @@ const createQueryClient = () =>
     queryCache: new QueryCache({
       onError: (error, query) => {
         if (query.state.data !== undefined && toProblem(error).status !== 401) {
-          toast.error(`刷新失败：${errorMessage(error)}`, { id: 'background-refetch-error' });
+          toast.error(t('app.refreshFailed', { error: errorMessage(error) }), { id: 'background-refetch-error' });
         }
       },
     }),
@@ -54,6 +56,15 @@ export function Providers({ children }: { children: React.ReactNode }) {
   const [identities] = useState(() => createIdentityStore(createQueryClient));
   const { token, queryClient } = useSyncExternalStore(subscribeToken, identities.current, identities.initial);
 
+  // Null while prerendering and until the first language has loaded.
+  const locale = useSyncExternalStore(subscribeLocale, getLocale, () => null);
+  useEffect(() => void openInLocale(!!token), [token]);
+  useEffect(() => {
+    if (locale) {
+      document.documentElement.lang = locale;
+    }
+  }, [locale]);
+
   // 界面已经先显示了改动，但请求还没完成：这时关闭或刷新页面会丢掉还没发出的，让浏览器先问一句。
   useEffect(() => {
     const confirmLeaving = (event: BeforeUnloadEvent) => {
@@ -68,7 +79,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <ThemeProvider attribute='class' defaultTheme='system' enableSystem disableTransitionOnChange>
       {/* 身份变化时整个界面重新挂载：填到一半的表单、选中的记录、筛选条件都属于上一个空间，留着会提交到新的空间。 */}
-      <QueryClientProvider key={token} client={queryClient}>
+      {/* A change of language draws everything anew too: texts are read while drawing, and titles that came from the server are fetched again. */}
+      {locale ? (
+      <QueryClientProvider key={`${token}|${locale}`} client={queryClient}>
         <SessionProvider token={token} identities={identities}>
           <RealtimeProvider>
             <TooltipProvider delayDuration={200}>
@@ -77,6 +90,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
           </RealtimeProvider>
         </SessionProvider>
       </QueryClientProvider>
+      ) : null}
       <Toaster position='top-center' richColors />
     </ThemeProvider>
   );

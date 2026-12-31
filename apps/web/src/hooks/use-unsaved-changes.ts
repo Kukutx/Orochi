@@ -2,13 +2,14 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { t } from '@ainative/i18n';
 import { useConfirm, type ConfirmOptions } from '@/components/app/confirm-provider';
 
 const leaveConfirm: ConfirmOptions = {
-  title: '放弃未保存的修改？',
-  description: '这里有修改还没有保存，离开后会丢失。',
-  confirmLabel: '离开',
-  cancelLabel: '继续编辑',
+  get title() { return t('app.discardTitle'); },
+  get description() { return t('app.discardHint'); },
+  get confirmLabel() { return t('app.leave'); },
+  get cancelLabel() { return t('app.keepEditing'); },
 };
 
 /** 当前页面的后退、前进拦截；为 null 时 popstate 照常交给 Next.js。 */

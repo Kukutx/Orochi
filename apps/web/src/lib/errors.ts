@@ -1,4 +1,5 @@
 import { toProblem } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 
 /**
  * 给用户看的错误说明：后端返回的中文提示；连不上服务器，或者返回的不是平台的标准错误（例如网关报错）时给出通用说明，
@@ -7,19 +8,19 @@ import { toProblem } from '@ainative/api-client';
 export function errorMessage(error: unknown) {
   const problem = toProblem(error);
   if (problem.status === 0) {
-    return '无法连接服务器，请检查网络后重试。';
+    return t('errors.unreachable');
   }
 
   if (problem.code === 'unknown') {
     if (problem.status === 403) {
-      return '没有权限执行这个操作。';
+      return t('errors.forbidden');
     }
 
     if (problem.status === 404) {
-      return '要访问的内容不存在或已被删除。';
+      return t('errors.notFound');
     }
 
-    return problem.status >= 500 ? `服务器出错了（${problem.status}），请稍后重试。` : `请求失败（${problem.status}），请稍后重试。`;
+    return problem.status >= 500 ? t('errors.server', { status: problem.status }) : t('errors.request', { status: problem.status });
   }
 
   return problem.title;

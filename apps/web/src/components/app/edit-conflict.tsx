@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { toProblem } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { Icons } from '@/components/icons';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -48,7 +49,7 @@ export function useEditVersion<T extends { updatedAt: string }>(entity: T | null
       setConflict(false);
       return latest;
     } catch (error) {
-      toast.error(`读取最新内容失败：${errorMessage(error)}`);
+      toast.error(t('app.latestFailed', { error: errorMessage(error) }));
       return null;
     } finally {
       setBusy(false);
@@ -101,13 +102,13 @@ export function EditConflictAlert<T>({
   return (
     <Alert className='border-warning/50 bg-warning/10'>
       <Icons.warning className='text-warning' />
-      <AlertTitle className='line-clamp-none'>{subject}在你编辑期间被其他人修改过，这次没有保存</AlertTitle>
+      <AlertTitle className='line-clamp-none'>{t('app.editConflict', { subject })}</AlertTitle>
       <AlertDescription>
-        <p>可以载入最新内容（放弃你在这里的修改），或者仍然用你的内容覆盖对方的修改。</p>
+        <p>{t('app.editConflictHint')}</p>
         <div className='flex flex-wrap gap-2 pt-1'>
           <Button type='button' size='sm' variant='outline' className='text-foreground' disabled={busy} onClick={() => void edit.loadLatest(onLoadLatest)}>
             {edit.busy ? <Icons.spinner className='animate-spin' /> : <Icons.refresh />}
-            载入最新
+            {t('app.loadLatest')}
           </Button>
           <Button
             type='button'
@@ -117,7 +118,7 @@ export function EditConflictAlert<T>({
             disabled={busy}
             onClick={() => void edit.overwrite(onOverwrite)}
           >
-            仍然覆盖
+            {t('app.overwrite')}
           </Button>
         </div>
       </AlertDescription>

@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExte
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { sessionCan, type AuthResponse, type SessionDto } from '@ainative/api-client';
 import { api } from '@/lib/api';
+import { adoptLocale } from '@/lib/locale';
 import type { IdentityStore } from '@/lib/identity';
 import { whenSubmitted } from '@/lib/pending';
 import { queryKeys } from '@/lib/query-keys';
@@ -18,8 +19,10 @@ interface SessionContextValue {
   /** 重新加载会话。 */
   retry: () => void;
   retrying: boolean;
-  signIn: (auth: AuthResponse) => void;
+  signIn: (auth: AuthResponse) => Promise<void>;
   signOut: () => void;
+  /** The language this member wants; null follows the workspace. */
+  setLanguage: (language: string | null) => Promise<void>;
   /** 切换空间；等待期间已经退出或换人登录时不切换，返回 false。 */
   switchTenant: (tenantId: string) => Promise<boolean>;
   can: (feature: string) => boolean;
@@ -52,7 +55,16 @@ export function SessionProvider({ token, identities, children }: SessionProvider
     refetch,
   } = useQuery({
     queryKey: queryKeys.session,
-    queryFn: ({ signal }) => api.auth.session(signal),
+    queryFn: async ({ signal }) => {
+      const loaded = await api.auth.session(signal);
+      // Only the first time: when an administrator changes the language of the workspace meanwhile, a switch would
+      // throw away what this member is typing. They get it when they open the workbench again.
+      if (!queryClient.getQueryData(queryKeys.session)) {
+        await adoptLocale(loaded.language);
+      }
+
+      return loaded;
+    },
     enabled: !!token,
     staleTime: 60_000,
   });
@@ -66,12 +78,25 @@ export function SessionProvider({ token, identities, children }: SessionProvider
   }, [grants, queryClient]);
 
   const signIn = useCallback(
-    (auth: AuthResponse) => {
+    async (auth: AuthResponse) => {
+      await adoptLocale(auth.session.language);
       signInToken(auth.accessToken);
       // 写进新身份的缓存：这个组件拿着的是上一个身份的。
       identities.current().queryClient.setQueryData(queryKeys.session, auth.session);
     },
     [identities],
+  );
+
+  const setLanguage = useCallback(
+    async (language: string | null) => {
+      const saved = await api.auth.setLanguage({ language: language ?? undefined });
+      // Titles of modules and actions, stage names and the like came from the server in the old language.
+      await whenSubmitted(queryClient);
+      queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== queryKeys.session[0] });
+      queryClient.setQueryData(queryKeys.session, saved);
+      await adoptLocale(saved.language);
+    },
+    [queryClient],
   );
 
   const switchTenant = useCallback(
@@ -85,6 +110,7 @@ export function SessionProvider({ token, identities, children }: SessionProvider
       }
 
       identities.current().queryClient.setQueryData(queryKeys.session, auth.session);
+      await adoptLocale(auth.session.language);
       return true;
     },
     [queryClient, identities],
@@ -102,10 +128,11 @@ export function SessionProvider({ token, identities, children }: SessionProvider
       retrying,
       signIn,
       signOut: signOutToken,
+      setLanguage,
       switchTenant,
       can: (feature) => sessionCan(session, feature),
     }),
-    [token, session, isPending, error, refetch, retrying, hydrated, signIn, switchTenant],
+    [token, session, isPending, error, refetch, retrying, hydrated, signIn, setLanguage, switchTenant],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { t } from '@ainative/i18n';
 import { EmptyState } from '@/components/app/empty-state';
 import { firstAllowedEntry } from '@/components/app/navigation';
 import { useSession } from '@/components/app/session-provider';
@@ -24,7 +25,7 @@ export default function HomePage() {
 
   return (
     <div className='p-6'>
-      <EmptyState title='暂时没有可以使用的功能' description='你在这个空间的角色还没有被授予任何功能权限，请联系空间管理员分配角色，或者切换到其他空间。' />
+      <EmptyState title={t('app.nothingAvailable')} description={t('app.nothingAvailableHint')} />
     </div>
   );
 }

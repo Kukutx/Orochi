@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { t } from '@ainative/i18n';
 import { cn } from '@/lib/utils';
 
 /** Markdown 语法树里用到的部分。 */
@@ -98,7 +99,7 @@ const components: Components = {
   img: ({ src, alt }) =>
     typeof src === 'string' && src ? (
       <a href={src} target='_blank' rel='noreferrer' className='text-primary underline underline-offset-4'>
-        图片：{alt || src}
+        {t('app.image')}{alt || src}
       </a>
     ) : null,
 };

@@ -11,6 +11,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { t } from '@ainative/i18n';
 import { buttonVariants } from '@/components/ui/button';
 
 export interface ConfirmOptions {
@@ -66,9 +67,9 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
             {options?.description ? <AlertDialogDescription>{options.description}</AlertDialogDescription> : null}
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>{options?.cancelLabel ?? '取消'}</AlertDialogCancel>
+            <AlertDialogCancel>{options?.cancelLabel ?? t('common.cancel')}</AlertDialogCancel>
             <AlertDialogAction className={buttonVariants({ variant: destructive ? 'destructive' : 'default' })} onClick={() => settle(true)}>
-              {options?.confirmLabel ?? '确定'}
+              {options?.confirmLabel ?? t('common.confirm')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

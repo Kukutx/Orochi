@@ -23,198 +23,199 @@ import type {
   WorkflowStepStatus,
   WorkflowTriggerKind,
 } from '@ainative/api-client';
+import { formatDateTime, formatDay, formatNumber, getFormatLocale, t } from '@ainative/i18n';
 import { today } from './dates';
 
 /** 状态徽标的色调：success 表示顺利完成，warning 表示需要留意但不算失败。 */
 export type Tone = 'default' | 'secondary' | 'destructive' | 'outline' | 'success' | 'warning';
 
 export const agentStatus: Record<AgentStatus, { label: string; tone: Tone }> = {
-  idle: { label: '空闲', tone: 'secondary' },
-  running: { label: '工作中', tone: 'default' },
-  paused: { label: '已暂停', tone: 'outline' },
-  error: { label: '出错', tone: 'destructive' },
-  terminated: { label: '已终止', tone: 'outline' },
+  idle: { get label() { return t('labels.agentStatus.idle'); }, tone: 'secondary' },
+  running: { get label() { return t('labels.agentStatus.running'); }, tone: 'default' },
+  paused: { get label() { return t('labels.agentStatus.paused'); }, tone: 'outline' },
+  error: { get label() { return t('labels.agentStatus.error'); }, tone: 'destructive' },
+  terminated: { get label() { return t('labels.agentStatus.terminated'); }, tone: 'outline' },
 };
 
 export const workItemStatus: Record<WorkItemStatus, { label: string; tone: Tone }> = {
-  backlog: { label: '待规划', tone: 'outline' },
-  todo: { label: '待办', tone: 'secondary' },
-  in_progress: { label: '进行中', tone: 'default' },
-  in_review: { label: '待验收', tone: 'default' },
-  blocked: { label: '受阻', tone: 'destructive' },
-  done: { label: '已完成', tone: 'success' },
-  cancelled: { label: '已取消', tone: 'outline' },
+  backlog: { get label() { return t('labels.workItemStatus.backlog'); }, tone: 'outline' },
+  todo: { get label() { return t('labels.workItemStatus.todo'); }, tone: 'secondary' },
+  in_progress: { get label() { return t('labels.workItemStatus.in_progress'); }, tone: 'default' },
+  in_review: { get label() { return t('labels.workItemStatus.in_review'); }, tone: 'default' },
+  blocked: { get label() { return t('labels.workItemStatus.blocked'); }, tone: 'destructive' },
+  done: { get label() { return t('labels.workItemStatus.done'); }, tone: 'success' },
+  cancelled: { get label() { return t('labels.workItemStatus.cancelled'); }, tone: 'outline' },
 };
 
 export const projectStatus: Record<ProjectStatus, { label: string; tone: Tone }> = {
-  planned: { label: '计划中', tone: 'outline' },
-  active: { label: '进行中', tone: 'default' },
-  on_hold: { label: '暂停', tone: 'warning' },
-  completed: { label: '已完成', tone: 'success' },
-  cancelled: { label: '已取消', tone: 'outline' },
+  planned: { get label() { return t('labels.projectStatus.planned'); }, tone: 'outline' },
+  active: { get label() { return t('labels.projectStatus.active'); }, tone: 'default' },
+  on_hold: { get label() { return t('labels.projectStatus.on_hold'); }, tone: 'warning' },
+  completed: { get label() { return t('labels.projectStatus.completed'); }, tone: 'success' },
+  cancelled: { get label() { return t('labels.projectStatus.cancelled'); }, tone: 'outline' },
 };
 
 export const boardColumns: WorkItemStatus[] = ['backlog', 'todo', 'in_progress', 'in_review', 'blocked', 'done'];
 
 export const priority: Record<WorkItemPriority, string> = {
-  low: '低',
-  medium: '中',
-  high: '高',
-  urgent: '紧急',
+  get low() { return t('labels.priority.low'); },
+  get medium() { return t('labels.priority.medium'); },
+  get high() { return t('labels.priority.high'); },
+  get urgent() { return t('labels.priority.urgent'); },
 };
 
 export const runStatus: Record<RunStatus, { label: string; tone: Tone }> = {
-  queued: { label: '排队中', tone: 'outline' },
-  running: { label: '执行中', tone: 'default' },
-  succeeded: { label: '成功', tone: 'success' },
-  failed: { label: '失败', tone: 'destructive' },
-  cancelled: { label: '已取消', tone: 'outline' },
-  timed_out: { label: '超时', tone: 'warning' },
+  queued: { get label() { return t('labels.runStatus.queued'); }, tone: 'outline' },
+  running: { get label() { return t('labels.runStatus.running'); }, tone: 'default' },
+  succeeded: { get label() { return t('labels.runStatus.succeeded'); }, tone: 'success' },
+  failed: { get label() { return t('labels.runStatus.failed'); }, tone: 'destructive' },
+  cancelled: { get label() { return t('labels.runStatus.cancelled'); }, tone: 'outline' },
+  timed_out: { get label() { return t('labels.runStatus.timed_out'); }, tone: 'warning' },
 };
 
 export const approvalStatus: Record<ApprovalStatus, { label: string; tone: Tone }> = {
-  pending: { label: '待审批', tone: 'default' },
-  approved: { label: '已批准', tone: 'success' },
-  rejected: { label: '已驳回', tone: 'destructive' },
+  pending: { get label() { return t('labels.approvalStatus.pending'); }, tone: 'default' },
+  approved: { get label() { return t('labels.approvalStatus.approved'); }, tone: 'success' },
+  rejected: { get label() { return t('labels.approvalStatus.rejected'); }, tone: 'destructive' },
 };
 
 export const wakeupSource: Record<WakeupSource, string> = {
-  on_demand: '手动唤醒',
-  assignment: '任务指派',
-  comment: '新评论',
-  approval: '审批结果',
-  timer: '定时心跳',
-  delegation: '同事委派',
-  automation: '自动化',
-  dependency: '前置任务完成',
+  get on_demand() { return t('labels.wakeupSource.on_demand'); },
+  get assignment() { return t('labels.wakeupSource.assignment'); },
+  get comment() { return t('labels.wakeupSource.comment'); },
+  get approval() { return t('labels.wakeupSource.approval'); },
+  get timer() { return t('labels.wakeupSource.timer'); },
+  get delegation() { return t('labels.wakeupSource.delegation'); },
+  get automation() { return t('labels.wakeupSource.automation'); },
+  get dependency() { return t('labels.wakeupSource.dependency'); },
 };
 
 export const memoryScope: Record<MemoryScope, { label: string; tone: Tone }> = {
-  tenant: { label: '共享', tone: 'default' },
-  user: { label: '成员', tone: 'secondary' },
-  agent: { label: '智能体', tone: 'outline' },
+  tenant: { get label() { return t('labels.memoryScope.tenant'); }, tone: 'default' },
+  user: { get label() { return t('labels.memoryScope.user'); }, tone: 'secondary' },
+  agent: { get label() { return t('labels.memoryScope.agent'); }, tone: 'outline' },
 };
 
 export const workflowRunStatus: Record<WorkflowRunStatus, { label: string; tone: Tone }> = {
-  queued: { label: '排队中', tone: 'outline' },
-  running: { label: '运行中', tone: 'default' },
-  waiting: { label: '等待中', tone: 'default' },
-  succeeded: { label: '成功', tone: 'success' },
-  failed: { label: '失败', tone: 'destructive' },
-  cancelled: { label: '已取消', tone: 'outline' },
+  queued: { get label() { return t('labels.workflowRunStatus.queued'); }, tone: 'outline' },
+  running: { get label() { return t('labels.workflowRunStatus.running'); }, tone: 'default' },
+  waiting: { get label() { return t('labels.workflowRunStatus.waiting'); }, tone: 'default' },
+  succeeded: { get label() { return t('labels.workflowRunStatus.succeeded'); }, tone: 'success' },
+  failed: { get label() { return t('labels.workflowRunStatus.failed'); }, tone: 'destructive' },
+  cancelled: { get label() { return t('labels.workflowRunStatus.cancelled'); }, tone: 'outline' },
 };
 
 export const workflowStepStatus: Record<WorkflowStepStatus, { label: string; tone: Tone }> = {
-  running: { label: '执行中', tone: 'default' },
-  waiting: { label: '等待中', tone: 'default' },
-  succeeded: { label: '成功', tone: 'success' },
-  failed: { label: '失败', tone: 'destructive' },
-  skipped: { label: '已跳过', tone: 'outline' },
+  running: { get label() { return t('labels.workflowStepStatus.running'); }, tone: 'default' },
+  waiting: { get label() { return t('labels.workflowStepStatus.waiting'); }, tone: 'default' },
+  succeeded: { get label() { return t('labels.workflowStepStatus.succeeded'); }, tone: 'success' },
+  failed: { get label() { return t('labels.workflowStepStatus.failed'); }, tone: 'destructive' },
+  skipped: { get label() { return t('labels.workflowStepStatus.skipped'); }, tone: 'outline' },
 };
 
 export const workflowTriggerKind: Record<WorkflowTriggerKind, string> = {
-  manual: '手动运行',
-  event: '事件触发',
-  schedule: '定时运行',
+  get manual() { return t('labels.workflowTriggerKind.manual'); },
+  get event() { return t('labels.workflowTriggerKind.event'); },
+  get schedule() { return t('labels.workflowTriggerKind.schedule'); },
   webhook: 'Webhook',
 };
 
 export const workflowStepKind: Record<WorkflowStepKind, { label: string; hint: string }> = {
-  action: { label: '执行动作', hint: '调用平台动作，例如创建任务、写评论。' },
-  agent_task: { label: '派给智能体', hint: '建一个任务交给智能体，可以等它完成后再继续。' },
-  llm: { label: '模型处理', hint: '让模型总结、分类或改写文本，内容是 JSON 时可以直接取字段。' },
-  delay: { label: '等待', hint: '暂停一段时间再继续。' },
-  http: { label: 'HTTP 请求', hint: '调用外部接口，例如通知其他系统或查询外部数据。返回 JSON 时可以直接取字段，非 2xx 视为失败。' },
-  branch: { label: '条件分支', hint: '按顺序判断各分支的条件，只执行第一个成立的分支。最后一个分支不写条件时表示其他情况。' },
-  for_each: { label: '遍历列表', hint: '对列表里的每一项依次执行下面的步骤，用 item 引用当前项、index 引用序号。' },
+  action: { get label() { return t('labels.workflowStepKind.action'); }, get hint() { return t('labels.workflowStepKind.action.hint'); } },
+  agent_task: { get label() { return t('labels.workflowStepKind.agent_task'); }, get hint() { return t('labels.workflowStepKind.agent_task.hint'); } },
+  llm: { get label() { return t('labels.workflowStepKind.llm'); }, get hint() { return t('labels.workflowStepKind.llm.hint'); } },
+  delay: { get label() { return t('labels.workflowStepKind.delay'); }, get hint() { return t('labels.workflowStepKind.delay.hint'); } },
+  http: { get label() { return t('labels.workflowStepKind.http'); }, get hint() { return t('labels.workflowStepKind.http.hint'); } },
+  branch: { get label() { return t('labels.workflowStepKind.branch'); }, get hint() { return t('labels.workflowStepKind.branch.hint'); } },
+  for_each: { get label() { return t('labels.workflowStepKind.for_each'); }, get hint() { return t('labels.workflowStepKind.for_each.hint'); } },
 };
 
 /** 可以包含子步骤的步骤类型。 */
 export const workflowControlKinds: WorkflowStepKind[] = ['branch', 'for_each'];
 
 export const crmDealStatus: Record<CrmDealStatus, { label: string; tone: Tone }> = {
-  open: { label: '进行中', tone: 'default' },
-  won: { label: '赢单', tone: 'success' },
-  lost: { label: '输单', tone: 'outline' },
+  open: { get label() { return t('labels.crmDealStatus.open'); }, tone: 'default' },
+  won: { get label() { return t('labels.crmDealStatus.won'); }, tone: 'success' },
+  lost: { get label() { return t('labels.crmDealStatus.lost'); }, tone: 'outline' },
 };
 
 export const crmStageKind: Record<CrmStageKind, string> = {
-  open: '进行中',
-  won: '赢单',
-  lost: '输单',
+  get open() { return t('labels.crmStageKind.open'); },
+  get won() { return t('labels.crmStageKind.won'); },
+  get lost() { return t('labels.crmStageKind.lost'); },
 };
 
 export const crmActivityKind: Record<CrmActivityKind, string> = {
-  note: '备注',
-  call: '电话',
-  meeting: '会议',
-  email: '邮件',
-  stage_change: '阶段变化',
+  get note() { return t('labels.crmActivityKind.note'); },
+  get call() { return t('labels.crmActivityKind.call'); },
+  get meeting() { return t('labels.crmActivityKind.meeting'); },
+  get email() { return t('labels.crmActivityKind.email'); },
+  get stage_change() { return t('labels.crmActivityKind.stage_change'); },
 };
 
 export const crmRecordType: Record<CrmRecordType, string> = {
-  company: '客户',
-  contact: '联系人',
-  deal: '商机',
+  get company() { return t('labels.crmRecordType.company'); },
+  get contact() { return t('labels.crmRecordType.contact'); },
+  get deal() { return t('labels.crmRecordType.deal'); },
 };
 
 export const customFieldType: Record<CustomFieldType, { label: string; hint: string }> = {
-  text: { label: '文本', hint: '一段文字，最多 2000 字' },
-  long_text: { label: '长文本', hint: '多行说明，最多 20000 字' },
-  number: { label: '数字', hint: '可以有小数和负数' },
-  date: { label: '日期', hint: '年月日' },
-  select: { label: '单选', hint: '从选项里选一个' },
-  multi_select: { label: '多选', hint: '从选项里选多个' },
-  checkbox: { label: '是否', hint: '勾选或不勾选' },
-  link: { label: '关联', hint: '指向客户、成员、项目或别的业务对象' },
+  text: { get label() { return t('labels.customFieldType.text'); }, get hint() { return t('labels.customFieldType.text.hint'); } },
+  long_text: { get label() { return t('labels.customFieldType.long_text'); }, get hint() { return t('labels.customFieldType.long_text.hint'); } },
+  number: { get label() { return t('labels.customFieldType.number'); }, get hint() { return t('labels.customFieldType.number.hint'); } },
+  date: { get label() { return t('labels.customFieldType.date'); }, get hint() { return t('labels.customFieldType.date.hint'); } },
+  select: { get label() { return t('labels.customFieldType.select'); }, get hint() { return t('labels.customFieldType.select.hint'); } },
+  multi_select: { get label() { return t('labels.customFieldType.multi_select'); }, get hint() { return t('labels.customFieldType.multi_select.hint'); } },
+  checkbox: { get label() { return t('labels.customFieldType.checkbox'); }, get hint() { return t('labels.customFieldType.checkbox.hint'); } },
+  link: { get label() { return t('labels.customFieldType.link'); }, get hint() { return t('labels.customFieldType.link.hint'); } },
 };
 
 /** 客户管理的自定义字段支持的类型。 */
 export const crmFieldTypes = ['text', 'number', 'date', 'select', 'multi_select', 'checkbox'] as const satisfies readonly CustomFieldType[];
 
 export const crmImportDuplicateMode: Record<CrmImportDuplicateMode, { label: string; hint: string }> = {
-  skip: { label: '跳过', hint: '已有的记录保持不变' },
-  update: { label: '更新', hint: '用表格里有值的列更新已有记录' },
-  create: { label: '仍然新建', hint: '不检查重复，每行都新建' },
+  skip: { get label() { return t('labels.crmImportDuplicateMode.skip'); }, get hint() { return t('labels.crmImportDuplicateMode.skip.hint'); } },
+  update: { get label() { return t('labels.crmImportDuplicateMode.update'); }, get hint() { return t('labels.crmImportDuplicateMode.update.hint'); } },
+  create: { get label() { return t('labels.crmImportDuplicateMode.create'); }, get hint() { return t('labels.crmImportDuplicateMode.create.hint'); } },
 };
 
 export const erpSalesOrderStatus: Record<ErpSalesOrderStatus, { label: string; tone: Tone }> = {
-  draft: { label: '草稿', tone: 'outline' },
-  confirmed: { label: '待发货', tone: 'default' },
-  partially_shipped: { label: '部分发货', tone: 'default' },
-  shipped: { label: '已发货', tone: 'success' },
-  cancelled: { label: '已取消', tone: 'outline' },
+  draft: { get label() { return t('labels.erpSalesOrderStatus.draft'); }, tone: 'outline' },
+  confirmed: { get label() { return t('labels.erpSalesOrderStatus.confirmed'); }, tone: 'default' },
+  partially_shipped: { get label() { return t('labels.erpSalesOrderStatus.partially_shipped'); }, tone: 'default' },
+  shipped: { get label() { return t('labels.erpSalesOrderStatus.shipped'); }, tone: 'success' },
+  cancelled: { get label() { return t('labels.erpSalesOrderStatus.cancelled'); }, tone: 'outline' },
 };
 
 export const erpPurchaseOrderStatus: Record<ErpPurchaseOrderStatus, { label: string; tone: Tone }> = {
-  draft: { label: '草稿', tone: 'outline' },
-  ordered: { label: '待收货', tone: 'default' },
-  partially_received: { label: '部分到货', tone: 'default' },
-  received: { label: '已入库', tone: 'success' },
-  cancelled: { label: '已取消', tone: 'outline' },
+  draft: { get label() { return t('labels.erpPurchaseOrderStatus.draft'); }, tone: 'outline' },
+  ordered: { get label() { return t('labels.erpPurchaseOrderStatus.ordered'); }, tone: 'default' },
+  partially_received: { get label() { return t('labels.erpPurchaseOrderStatus.partially_received'); }, tone: 'default' },
+  received: { get label() { return t('labels.erpPurchaseOrderStatus.received'); }, tone: 'success' },
+  cancelled: { get label() { return t('labels.erpPurchaseOrderStatus.cancelled'); }, tone: 'outline' },
 };
 
 export const erpMovementKind: Record<ErpStockMovementKind, string> = {
-  purchase: '采购入库',
-  sale: '销售出库',
-  adjustment: '库存调整',
-  transfer_in: '调拨入库',
-  transfer_out: '调拨出库',
-  sales_return: '客户退货',
-  purchase_return: '退给供应商',
+  get purchase() { return t('labels.erpMovementKind.purchase'); },
+  get sale() { return t('labels.erpMovementKind.sale'); },
+  get adjustment() { return t('labels.erpMovementKind.adjustment'); },
+  get transfer_in() { return t('labels.erpMovementKind.transfer_in'); },
+  get transfer_out() { return t('labels.erpMovementKind.transfer_out'); },
+  get sales_return() { return t('labels.erpMovementKind.sales_return'); },
+  get purchase_return() { return t('labels.erpMovementKind.purchase_return'); },
 };
 
 export const erpStockDocumentKind: Record<ErpStockDocumentKind, string> = {
-  shipment: '发货单',
-  receipt: '收货单',
-  sales_return: '客户退货单',
-  purchase_return: '采购退货单',
+  get shipment() { return t('labels.erpStockDocumentKind.shipment'); },
+  get receipt() { return t('labels.erpStockDocumentKind.receipt'); },
+  get sales_return() { return t('labels.erpStockDocumentKind.sales_return'); },
+  get purchase_return() { return t('labels.erpStockDocumentKind.purchase_return'); },
 };
 
 export const mcpApprovalMode: Record<McpApprovalMode, { label: string; hint: string }> = {
-  writes_only: { label: '只读工具免审批', hint: '管理员确认为只读的工具直接执行，其余工具智能体调用前先提交审批。服务自己标注的只读只作参考。' },
-  always: { label: '全部需审批', hint: '智能体调用这个服务的任何工具前都先提交审批。' },
-  never: { label: '不需审批', hint: '智能体可以直接调用全部工具。只在完全信任这个服务时选择。' },
+  writes_only: { get label() { return t('labels.mcpApprovalMode.writes_only'); }, get hint() { return t('labels.mcpApprovalMode.writes_only.hint'); } },
+  always: { get label() { return t('labels.mcpApprovalMode.always'); }, get hint() { return t('labels.mcpApprovalMode.always.hint'); } },
+  never: { get label() { return t('labels.mcpApprovalMode.never'); }, get hint() { return t('labels.mcpApprovalMode.never.hint'); } },
 };
 
 /** 数量最多 4 位小数，整数不显示小数部分。 */
@@ -223,12 +224,12 @@ export function formatQuantity(value: number | null | undefined, unit?: string) 
     return '—';
   }
 
-  const text = value.toLocaleString('zh-CN', { maximumFractionDigits: 4 });
+  const text = formatNumber(value, { maximumFractionDigits: 4 });
   return unit ? `${text} ${unit}` : text;
 }
 
 /**
- * 金额按货币格式化；compact 用于看板等空间紧张的地方（例如 ¥12万）。
+ * 金额按货币格式化；compact 用于看板等空间紧张的地方（例如 ¥12万、€12K）。
  * 不到一万时紧凑写法没有千位分隔（¥8000），与别处的 ¥8,000 不一致，所以照常显示。
  */
 export function formatAmount(amount: number | null | undefined, currency: string, compact = false) {
@@ -238,7 +239,7 @@ export function formatAmount(amount: number | null | undefined, currency: string
 
   const shorten = compact && Math.abs(amount) >= 10_000;
   try {
-    return new Intl.NumberFormat('zh-CN', {
+    return new Intl.NumberFormat(getFormatLocale(), {
       style: 'currency',
       currency,
       notation: shorten ? 'compact' : 'standard',
@@ -246,7 +247,7 @@ export function formatAmount(amount: number | null | undefined, currency: string
       maximumFractionDigits: shorten ? 1 : compact ? 0 : 2,
     }).format(amount);
   } catch {
-    return `${currency} ${amount.toLocaleString('zh-CN')}`;
+    return `${currency} ${formatNumber(amount)}`;
   }
 }
 
@@ -262,7 +263,7 @@ export function formatDate(value?: string | null) {
   }
 
   const [year, month, day] = value.split('-').map(Number);
-  return new Date(year, month - 1, day).toLocaleDateString('zh-CN');
+  return formatDay(new Date(year, month - 1, day));
 }
 
 /** 截止日期是否已过（按本地日期比较，当天不算逾期）。 */
@@ -279,7 +280,7 @@ export function formatTime(value?: string | null) {
     return '—';
   }
 
-  return new Date(value).toLocaleString('zh-CN', { hour12: false });
+  return formatDateTime(new Date(value));
 }
 
 export function formatUsd(value: number) {

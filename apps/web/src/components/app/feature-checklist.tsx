@@ -3,6 +3,7 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { isGranted, type FeatureDto, type ModuleDto } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { InlineError } from '@/components/app/query-state';
 import { Icons } from '@/components/icons';
 import { Badge } from '@/components/ui/badge';
@@ -42,7 +43,7 @@ export function useFeatureCatalog() {
     const names = new Map(features.map((f) => [f.key, f.name]));
     return (key: string) => {
       if (key === ALL) {
-        return '全部权限';
+        return t('app.allPermissions');
       }
 
       if (!key.endsWith('.*')) {
@@ -52,7 +53,7 @@ export function useFeatureCatalog() {
       const covered = coveredBy(key, features);
       const owner = list.find((m) => m.key === key.slice(0, -2));
       if (owner && covered.length === owner.features.length) {
-        return `${owner.name}（全部）`;
+        return t('app.nameAll', { name: owner.name });
       }
 
       if (!covered.length) {
@@ -60,11 +61,11 @@ export function useFeatureCatalog() {
       }
 
       return covered.length <= 3
-        ? covered.map((f) => f.name).join('、')
-        : `${covered
+        ? covered.map((f) => f.name).join(t('common.listSeparator'))
+        : t('app.andMore', { list: covered
             .slice(0, 2)
             .map((f) => f.name)
-            .join('、')}等 ${covered.length} 项`;
+            .join(t('common.listSeparator')), count: covered.length });
     };
   }, [modules.data]);
 
@@ -101,8 +102,8 @@ export function FeatureChecklist({ value, onChange, disabled }: { value: string[
       {value.includes(ALL) ? (
         <label className='bg-muted/50 flex items-center gap-2 rounded-md border p-3 text-sm font-medium'>
           <input type='checkbox' className='accent-primary size-4' checked disabled={disabled} onChange={() => remove([ALL])} />
-          全部权限
-          <span className='text-muted-foreground text-xs font-normal'>包含所有模块现在和以后新增的权限</span>
+          {t('app.allPermissions')}
+          <span className='text-muted-foreground text-xs font-normal'>{t('app.allPermissionsHint')}</span>
         </label>
       ) : null}
       {modules.data
@@ -125,8 +126,8 @@ export function FeatureChecklist({ value, onChange, disabled }: { value: string[
                       : remove(wildcards)
                   }
                 />
-                {group.name}（全部）
-                {group.enabled ? null : <Badge variant='outline'>未启用</Badge>}
+                {t('app.nameAll', { name: group.name })}
+                {group.enabled ? null : <Badge variant='outline'>{t('settings.moduleOff')}</Badge>}
               </label>
               <div className='grid gap-1 sm:grid-cols-2'>
                 {group.features.map((f) => {
@@ -153,7 +154,7 @@ export function FeatureChecklist({ value, onChange, disabled }: { value: string[
         })}
       {unknown.length ? (
         <div className='space-y-2 rounded-md border border-dashed p-3 text-sm'>
-          <p className='text-muted-foreground text-xs'>以下权限不在当前的功能目录里，会原样保留：</p>
+          <p className='text-muted-foreground text-xs'>{t('app.unknownPermissions')}</p>
           <div className='flex flex-wrap gap-1'>
             {unknown.map((g) => (
               <Badge key={g} variant='secondary' className='gap-1 pr-1 font-mono text-[11px]'>
@@ -165,7 +166,7 @@ export function FeatureChecklist({ value, onChange, disabled }: { value: string[
                   className='size-4'
                   disabled={disabled}
                   onClick={() => remove([g])}
-                  aria-label={`移除权限 ${g}`}
+                  aria-label={t('app.removePermission', { feature: g })}
                 >
                   <Icons.close className='size-3' />
                 </Button>

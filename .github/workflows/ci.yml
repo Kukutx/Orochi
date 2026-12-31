@@ -86,6 +86,8 @@ jobs:
           node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Check the languages
+        run: pnpm i18n:check
       - run: pnpm type-check
       - run: pnpm lint
       - name: Unit tests of the shared client and the web app

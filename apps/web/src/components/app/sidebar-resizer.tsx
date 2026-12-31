@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { t } from '@ainative/i18n';
 import { useSidebar } from '@/components/ui/sidebar';
 import {
   SIDEBAR_ICON_WIDTH,
@@ -214,12 +215,12 @@ export function SidebarResizer({ width, onWidthChange }: { width: number; onWidt
       role='separator'
       tabIndex={0}
       aria-orientation='vertical'
-      aria-label='调整侧栏宽度'
+      aria-label={t('app.resizeSidebar')}
       aria-valuemin={SIDEBAR_ICON_WIDTH}
       aria-valuemax={SIDEBAR_MAX_WIDTH}
       aria-valuenow={open ? width : SIDEBAR_ICON_WIDTH}
-      aria-valuetext={open ? `${width} 像素` : '已收起'}
-      title={open ? '拖动调整宽度，点击收起' : '拖动或点击展开'}
+      aria-valuetext={open ? t('app.pixels', { width }) : t('app.collapsed')}
+      title={open ? t('app.resizeHint') : t('app.expandHint')}
       onPointerDown={startDrag}
       onKeyDown={onKeyDown}
       className='group/resizer absolute inset-y-0 -right-2.5 z-20 hidden w-3 cursor-col-resize touch-none outline-hidden select-none md:block'

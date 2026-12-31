@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import { t } from '@ainative/i18n';
 import { AppSidebar } from '@/components/app/app-sidebar';
 import { firstAllowedEntry, navigationEntryFor } from '@/components/app/navigation';
 import { useSession } from '@/components/app/session-provider';
@@ -58,7 +59,7 @@ function WorkbenchFrame({ children }: { children: React.ReactNode }) {
       <AppSidebar width={sidebar.width} onWidthChange={(width) => setSidebar({ width })} />
       <SidebarInset className='min-w-0'>
         <header className='flex h-12 shrink-0 items-center gap-2 border-b px-4 md:hidden'>
-          <SidebarTrigger aria-label='打开菜单' />
+          <SidebarTrigger aria-label={t('app.openMenu')} />
         </header>
         <div className='flex min-h-0 flex-1 flex-col'>{children}</div>
       </SidebarInset>
@@ -76,23 +77,23 @@ function SessionError() {
         <CardHeader>
           <CardTitle className='flex items-center gap-2'>
             <Icons.warning className='text-destructive size-5' />
-            无法连接工作台服务
+            {t('app.serviceUnreachable')}
           </CardTitle>
           <CardDescription>{errorMessage(error)}</CardDescription>
         </CardHeader>
         <CardContent className='space-y-2 text-sm'>
-          <p className='text-muted-foreground'>当前连接的接口地址：</p>
-          <p className='bg-muted rounded-md px-3 py-2 font-mono text-xs break-all'>{API_URL || `${absoluteApiUrl('')}（与页面同源）`}</p>
-          <p className='text-muted-foreground text-xs'>请确认后端服务已经启动、地址可以访问；地址不对时需要重新构建或修改部署配置。</p>
+          <p className='text-muted-foreground'>{t('app.currentApi')}</p>
+          <p className='bg-muted rounded-md px-3 py-2 font-mono text-xs break-all'>{API_URL || t('app.sameOrigin', { url: absoluteApiUrl('') })}</p>
+          <p className='text-muted-foreground text-xs'>{t('app.serviceUnreachableHint')}</p>
         </CardContent>
         <CardFooter className='flex flex-wrap justify-end gap-2'>
           <Button variant='outline' onClick={signOut}>
             <Icons.logout />
-            退出登录
+            {t('app.signOut')}
           </Button>
           <Button disabled={retrying} onClick={retry}>
             {retrying ? <Spinner /> : <Icons.refresh />}
-            重试
+            {t('app.retry')}
           </Button>
         </CardFooter>
       </Card>
@@ -121,13 +122,13 @@ function RouteGuard({ children }: { children: React.ReactNode }) {
           <EmptyMedia variant='icon'>
             <Icons.lock />
           </EmptyMedia>
-          <EmptyTitle>无权访问或模块未启用</EmptyTitle>
-          <EmptyDescription>你的角色没有「{entry.label}」的使用权限，或者这个模块没有在当前空间启用。需要时请联系空间管理员。</EmptyDescription>
+          <EmptyTitle>{t('app.noAccess')}</EmptyTitle>
+          <EmptyDescription>{t('app.noAccessHint', { label: entry.label })}</EmptyDescription>
         </EmptyHeader>
         {fallback ? (
           <EmptyContent>
             <Button variant='outline' asChild>
-              <Link href={fallback.href}>前往{fallback.label}</Link>
+              <Link href={fallback.href}>{t('app.goTo', { label: fallback.label })}</Link>
             </Button>
           </EmptyContent>
         ) : null}

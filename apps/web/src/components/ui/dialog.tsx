@@ -6,6 +6,7 @@ import { Dialog as DialogPrimitive } from "radix-ui"
 
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
+import { t } from '@ainative/i18n';
 
 function Dialog({
   ...props
@@ -50,7 +51,7 @@ function DialogOverlay({
 function DialogContent({
   className,
   children,
-  closeLabel = '关闭',
+  closeLabel = t('common.close'),
   showCloseButton = true,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
@@ -95,7 +96,7 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
 
 function DialogFooter({
   className,
-  closeLabel = '关闭',
+  closeLabel = t('common.close'),
   showCloseButton = false,
   children,
   ...props

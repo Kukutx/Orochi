@@ -1,3 +1,4 @@
+import { t } from '@ainative/i18n';
 import { Button } from '@/components/ui/button';
 
 export function Pager({ page, pageSize, total, onChange }: { page: number; pageSize: number; total: number; onChange: (page: number) => void }) {
@@ -9,13 +10,13 @@ export function Pager({ page, pageSize, total, onChange }: { page: number; pageS
   return (
     <div className='text-muted-foreground flex items-center justify-end gap-2 pt-4 text-sm'>
       <span>
-        第 {page} / {pages} 页，共 {total} 条
+        {t('app.pageOf', { page, pages, total })}
       </span>
       <Button size='sm' variant='outline' disabled={page <= 1} onClick={() => onChange(page - 1)}>
-        上一页
+        {t('app.previousPage')}
       </Button>
       <Button size='sm' variant='outline' disabled={page >= pages} onClick={() => onChange(page + 1)}>
-        下一页
+        {t('app.nextPage')}
       </Button>
     </div>
   );

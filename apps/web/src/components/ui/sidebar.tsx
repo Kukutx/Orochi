@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { Slot as SlotPrimitive } from 'radix-ui';
 import { VariantProps, cva } from 'class-variance-authority';
+import { t } from '@ainative/i18n';
 import { Icons } from '@/components/icons';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
@@ -145,7 +146,7 @@ function Sidebar({
   children,
   mobileTitle,
   mobileDescription,
-  mobileCloseLabel = '关闭',
+  mobileCloseLabel = t('common.close'),
   ...props
 }: React.ComponentProps<'div'> & {
   side?: 'left' | 'right';
