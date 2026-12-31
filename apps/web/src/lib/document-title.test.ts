@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { showTitle } from './document-title.ts';
+import { showTitle } from './document-title';
 
 /** A document as browsers have it: reading the title strips and collapses its spaces, every write is a change to observe. */
 function browserDocument() {

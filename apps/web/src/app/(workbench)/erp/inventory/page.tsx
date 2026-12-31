@@ -82,7 +82,7 @@ function Inventory() {
             value={warehouseId}
             onChange={(next) => setFilters({ warehouse: next ?? '', page: 1, mpage: 1 })}
             allLabel={t('erp.allWarehouses')}
-            className='w-40'
+            className='w-auto min-w-36'
           />
         </div>
         <TabsContent value='levels' className='mt-4'>

@@ -25,7 +25,6 @@ export interface MessageParams {
   'agents.emptyHint': undefined;
   'agents.noInstructionsInList': undefined;
   'agents.modelAndSpend': { model: string | number; spent: string | number };
-  'agents.wokenByHand': undefined;
   'agents.woken': undefined;
   'agents.paused': undefined;
   'agents.resumed': undefined;
@@ -168,6 +167,7 @@ export interface MessageParams {
   'analytics.openAndRuns': { tasks: string | number; runs: string | number };
   'analytics.failedTail': { failed: string | number };
   'analytics.trendOf': { name: string | number };
+  'analytics.failedRuns': undefined;
   'app.pageError': undefined;
   'app.pageErrorHint': undefined;
   'app.retry': undefined;
@@ -257,6 +257,7 @@ export interface MessageParams {
   'approvals.restrictedMobile': undefined;
   'approvals.noteOptional': undefined;
   'approvals.waitForApprover': undefined;
+  'approvals.all': undefined;
   'auth.login': undefined;
   'auth.welcomeBack': undefined;
   'auth.loginHint': undefined;
@@ -322,6 +323,7 @@ export interface MessageParams {
   'chat.tryThisMobile': undefined;
   'chat.inputMobile': undefined;
   'chat.toolFailedMobile': undefined;
+  'chat.withDefault': undefined;
   'common.email': undefined;
   'common.workspaceName': undefined;
   'common.settings': undefined;
@@ -379,7 +381,6 @@ export interface MessageParams {
   'common.createdBy': { name: string | number; createdAt: string | number };
   'common.information': undefined;
   'common.amount': undefined;
-  'common.mine': undefined;
   'common.open': undefined;
   'common.allTypes': undefined;
   'common.viewAll': undefined;
@@ -611,6 +612,8 @@ export interface MessageParams {
   'crm.expectedAmountIn': { currency: string | number };
   'crm.content': undefined;
   'crm.searchOptional': undefined;
+  'crm.mine': undefined;
+  'crm.openTotals': undefined;
   'erp.inventoryIntro': undefined;
   'erp.transfer': undefined;
   'erp.adjustStock': undefined;
@@ -860,6 +863,7 @@ export interface MessageParams {
   'erp.marginTail': { amount: string | number };
   'erp.returnedTail': { count: string | number };
   'erp.salesOrderCount': { count: string | number };
+  'erp.value': undefined;
   'errors.unreachable': undefined;
   'errors.forbidden': undefined;
   'errors.notFound': undefined;
@@ -1471,6 +1475,7 @@ export interface MessageParams {
   'projects.beforePredecessorTail': undefined;
   'projects.moreInGantt': { count: number };
   'projects.scheduleLegend': undefined;
+  'projects.thisMember': undefined;
   'runs.intro': undefined;
   'runs.filterByAgent': undefined;
   'runs.allAgents': undefined;
@@ -1667,6 +1672,8 @@ export interface MessageParams {
   'tasks.seeRuns': undefined;
   'tasks.predecessors': undefined;
   'tasks.successors': undefined;
+  'tasks.mine': undefined;
+  'tasks.all': undefined;
   'templates.rentalPrefix': undefined;
   'templates.bookingPrefix': undefined;
   'templates.serviceTicketPrefix': undefined;
@@ -1922,6 +1929,7 @@ export interface MessageParams {
   'workflows.inputExampleMobile': undefined;
   'workflows.runNow': undefined;
   'workflows.namePrefix': { name: string | number };
+  'workflows.createdAt': undefined;
 }
 
 export type MessageKey = keyof MessageParams;

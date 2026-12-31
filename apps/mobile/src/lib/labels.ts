@@ -224,7 +224,7 @@ export function formatAmount(amount: number | null | undefined, currency: string
   }
 
   try {
-    return formatNumber(amount, { style: 'currency', currency, minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    return formatNumber(amount, { style: 'currency', currency, minimumFractionDigits: Number.isInteger(amount) ? 0 : 2, maximumFractionDigits: 2 });
   } catch {
     // Not a currency code the engine knows.
     return `${formatNumber(amount, { maximumFractionDigits: 2 })} ${currency}`;

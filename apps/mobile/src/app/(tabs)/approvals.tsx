@@ -36,7 +36,7 @@ function ApprovalsScreen() {
         ListHeaderComponent={
           <View style={styles.filters}>
             <Chip label={t('approvals.pending')} active={pendingOnly} onPress={() => setPendingOnly(true)} />
-            <Chip label={t('common.all')} active={!pendingOnly} onPress={() => setPendingOnly(false)} />
+            <Chip label={t('approvals.all')} active={!pendingOnly} onPress={() => setPendingOnly(false)} />
           </View>
         }
         ListEmptyComponent={approvals.isPending ? undefined : <Empty title={pendingOnly ? t('approvals.nonePending') : t('approvals.none')} />}

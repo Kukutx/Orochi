@@ -137,7 +137,7 @@ function CrmScreen() {
                   <Card>
                     <View style={styles.summary}>
                       <View style={styles.summaryItem}>
-                        <Muted>{t('common.open')}</Muted>
+                        <Muted>{t('crm.openTotals')}</Muted>
                         <Text style={[styles.amount, { color: p.text }]}>{formatTotals(pipeline.data.openTotals, session.data?.tenant.defaultCurrency ?? '')}</Text>
                       </View>
                       <View style={styles.summaryItem}>

@@ -125,7 +125,7 @@ function ProjectDetail() {
             {project.targetDate ? <span className='text-muted-foreground'>{t('projects.targetOn', { date: formatDate(project.targetDate) })}</span> : null}
           </div>
         </div>
-        <div className='flex gap-2'>
+        <div className='flex flex-wrap gap-2'>
           {addTasks ? (
             <Button onClick={() => setNewTask({})}>
               <Icons.add />
@@ -321,7 +321,7 @@ function ProjectDetail() {
                                 aria-label={t('projects.removeMember')}
                                 disabled={removeMember.isPending}
                                 onClick={() =>
-                                  void confirm({ title: t('projects.removeMemberTitle', { name: m.member.name ?? 'TA' }), confirmLabel: t('projects.remove') }).then((ok) => ok && removeMember.mutate(m.id))
+                                  void confirm({ title: t('projects.removeMemberTitle', { name: m.member.name ?? t('projects.thisMember') }), confirmLabel: t('projects.remove') }).then((ok) => ok && removeMember.mutate(m.id))
                                 }
                               >
                                 <Icons.close />

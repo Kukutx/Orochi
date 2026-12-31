@@ -172,7 +172,7 @@ function McpServerDetail() {
                 <TableHead>{t('common.description')}</TableHead>
                 <TableHead>{t('common.type')}</TableHead>
                 <TableHead>{t('common.readOnly')}</TableHead>
-                <TableHead>{t('common.enable')}</TableHead>
+                <TableHead>{t('common.enabled')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

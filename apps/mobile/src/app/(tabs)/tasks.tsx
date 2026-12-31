@@ -53,7 +53,7 @@ function TasksScreen() {
         ListHeaderComponent={
           <View style={styles.filters}>
             <Chip label={t('analytics.openTasks')} active={openOnly} onPress={() => setOpenOnly(true)} />
-            <Chip label={t('common.all')} active={!openOnly} onPress={() => setOpenOnly(false)} />
+            <Chip label={t('tasks.all')} active={!openOnly} onPress={() => setOpenOnly(false)} />
           </View>
         }
         ListEmptyComponent={

@@ -62,7 +62,7 @@ function CrmCompanies() {
               onChange={(e) => setSearch(e.target.value)}
               placeholder={t('crm.companySearchHint')}
               aria-label={t('crm.searchCompanies')}
-              className='w-56'
+              className='w-72'
             />
             {can('crm.configure') ? (
               <Button variant='outline' onClick={() => setConfiguring(true)}>

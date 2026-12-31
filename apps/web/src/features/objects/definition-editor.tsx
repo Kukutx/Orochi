@@ -93,6 +93,9 @@ function suggestKey(name: string, prefix: string, taken: readonly string[]) {
   const base = name
     .trim()
     .toLowerCase()
+    // “Disponibilità” becomes disponibilita, not disponibilit.
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
     .replace(/[^a-z0-9]+/g, '_')
     .replace(/^[^a-z]+|_+$/g, '')
     .slice(0, 36);
@@ -440,7 +443,7 @@ function FieldRow({
           onValueChange={(type) => onChange({ type: type as CustomFieldType, showInList: type !== 'long_text' && field.showInList })}
           disabled={field.saved}
         >
-          <SelectTrigger className='w-32' aria-label={t('objects.fieldType', { name })}>
+          <SelectTrigger className='min-w-36' aria-label={t('objects.fieldType', { name })}>
             <span>{customFieldType[field.type].label}</span>
           </SelectTrigger>
           <SelectContent>

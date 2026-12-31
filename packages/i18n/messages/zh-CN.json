@@ -11,7 +11,6 @@
     "emptyHint": "招聘第一位 AI 员工，开始分配工作。",
     "noInstructionsInList": "（未填写岗位职责）",
     "modelAndSpend": "{model} · 本月 {spent}",
-    "wokenByHand": "手动唤醒",
     "woken": "已唤醒，稍后可在执行记录里看到过程",
     "paused": "已暂停",
     "resumed": "已恢复",
@@ -136,7 +135,7 @@
     "loadFailed": "加载失败。",
     "unchanged": "持平",
     "previousZero": "上期为 0",
-    "nothingToCompareFor": "{label}：无可比数据",
+    "nothingToCompareFor": "无可比数据（{label}）",
     "nothingToCompare": "无可比数据",
     "period": "统计区间",
     "time": "时间",
@@ -155,7 +154,8 @@
     "overdueTasks": "逾期任务 {overdue, plural, other {#}}",
     "openAndRuns": "待办 {tasks} · 执行 {runs}",
     "failedTail": " · 失败 {failed}",
-    "trendOf": "{name}趋势"
+    "trendOf": "{name}趋势",
+    "failedRuns": "失败"
   },
   "app": {
     "pageError": "这个页面出错了",
@@ -248,7 +248,8 @@
     "failedLine": "执行失败：{error}",
     "restrictedMobile": "涉及限制访问的业务对象，你没有查看它的权限，要由有权限的人处理。",
     "noteOptional": "审批意见（可选）",
-    "waitForApprover": "等待有审批权限的成员处理。"
+    "waitForApprover": "等待有审批权限的成员处理。",
+    "all": "全部"
   },
   "auth": {
     "login": "登录",
@@ -317,7 +318,8 @@
     "demoModelMobile": "当前使用内置演示模型，它只会复述你的话，不会真的执行操作。配置模型密钥后，就可以让我建任务、规划项目、查客户。",
     "tryThisMobile": "试试：“帮我建一个任务：整理本周客户反馈，交给小智”",
     "inputMobile": "输入消息",
-    "toolFailedMobile": "没有执行成功"
+    "toolFailedMobile": "没有执行成功",
+    "withDefault": "与默认助理对话"
   },
   "common": {
     "email": "邮箱",
@@ -377,7 +379,6 @@
     "createdBy": "{name} 创建于 {createdAt}",
     "information": "详情",
     "amount": "金额",
-    "mine": "我负责的",
     "open": "进行中",
     "allTypes": "全部类型",
     "viewAll": "查看全部",
@@ -610,7 +611,9 @@
     "dealNameExampleMobile": "例如：星火科技年度采购",
     "expectedAmountIn": "预计金额（{currency}）",
     "content": "内容",
-    "searchOptional": "输入名称搜索；可以不选"
+    "searchOptional": "输入名称搜索；可以不选",
+    "mine": "我负责的",
+    "openTotals": "进行中"
   },
   "erp": {
     "inventoryIntro": "各仓库的现有、已预留和可用数量与库存金额（移动加权平均成本），以及每一笔出入库流水。",
@@ -861,7 +864,8 @@
     "shippedAmount": "已发货 {amount}",
     "marginTail": " · 毛利 {amount}",
     "returnedTail": " · 已退 {count}",
-    "salesOrderCount": "销售订单 {count}"
+    "salesOrderCount": "销售订单 {count}",
+    "value": "金额"
   },
   "errors": {
     "unreachable": "无法连接服务器，请检查网络后重试。",
@@ -1488,7 +1492,8 @@
     "criticalTail": " · 关键",
     "beforePredecessorTail": " · 早于前置任务",
     "moreInGantt": "还有 {count, plural, other {#}} 个任务，完整的甘特图请在 Web 端查看。",
-    "scheduleLegend": "橙色为关键路径（它晚一天项目就晚一天），红色为开始早于前置任务截止的任务。"
+    "scheduleLegend": "橙色为关键路径（它晚一天项目就晚一天），红色为开始早于前置任务截止的任务。",
+    "thisMember": "该成员"
   },
   "runs": {
     "intro": "智能体每次被唤醒都会留下一条完整的执行记录：思考、调用了哪些动作、花了多少钱。",
@@ -1690,7 +1695,9 @@
     "seeProject": "查看所属项目",
     "seeRuns": "查看智能体的执行过程",
     "predecessors": "前置任务",
-    "successors": "后续任务"
+    "successors": "后续任务",
+    "mine": "我负责的",
+    "all": "全部"
   },
   "templates": {
     "rentalPrefix": "ZL",
@@ -1949,6 +1956,7 @@
     "inputJsonLabel": "运行参数（JSON）",
     "inputExampleMobile": "'{'\"customer\": \"星火科技\"'}'",
     "runNow": "立即运行",
-    "namePrefix": "{name}："
+    "namePrefix": "{name}：",
+    "createdAt": "创建时间"
   }
 }

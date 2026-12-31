@@ -90,7 +90,7 @@ function WorkflowRunDetail() {
               <ValueRow label={t('workflows.runsAs')} value={`${run.owner.name ?? '—'}${run.owner.kind === 'agent' ? t('common.agentSuffix') : ''}`} />
               <ValueRow label={t('workflows.version')} value={run.workflowVersion} />
               <ValueRow label={t('common.progress')} value={`${Math.min(summary.currentStep, summary.stepCount)} / ${summary.stepCount}`} />
-              <ValueRow label={t('common.create')} value={formatTime(summary.createdAt)} />
+              <ValueRow label={t('workflows.createdAt')} value={formatTime(summary.createdAt)} />
               <ValueRow label={t('common.startedAt')} value={formatTime(summary.startedAt)} />
               <ValueRow label={t('common.finishedAt')} value={formatTime(summary.finishedAt)} />
               {summary.error ? <p className='text-destructive pt-2 whitespace-pre-wrap'>{summary.error}</p> : null}
