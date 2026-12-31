@@ -168,7 +168,7 @@ function* sources(directory, wanted) {
 function checkSources() {
   const used = new Set();
   const keys = flatten(files[REFERENCE]);
-  for (const app of ['apps/web/src', 'apps/mobile/src']) {
+  for (const app of ['apps/web/src', 'apps/mobile/src', 'packages/api-client/src']) {
     for (const path of sources(join(root, app), (file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file))) {
       const name = relative(root, path).replaceAll('\\', '/');
       const source = ts.createSourceFile(name, readFileSync(path, 'utf8'), ts.ScriptTarget.Latest, true, name.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);

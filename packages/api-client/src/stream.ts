@@ -30,14 +30,14 @@ export async function* streamChat(
   });
 
   if (!response.ok || !response.body) {
-    let title = `请求失败（${response.status}）`;
+    let title: string | undefined;
     try {
-      title = ((await response.json()) as { title?: string }).title ?? title;
+      title = ((await response.json()) as { title?: string }).title;
     } catch {
-      // 非 JSON 错误体，保留默认提示。
+      // 非 JSON 错误体（例如网关报错）：没有后端提示，由界面用成员的语言给出通用说明。
     }
 
-    yield { type: 'error', text: title };
+    yield title ? { type: 'error', text: title } : { type: 'error' };
     return;
   }
 
