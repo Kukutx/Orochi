@@ -483,10 +483,10 @@ function FieldRow({
               <SelectValue placeholder={t('common.pleaseChoose')} />
             </SelectTrigger>
             <SelectContent>
-              {targets.map((t) => (
-                <SelectItem key={t.key} value={t.key}>
-                  {t.name}
-                  {t.key === selfTarget ? <span className='text-muted-foreground text-xs'>{t('objects.itself')}</span> : null}
+              {targets.map((target) => (
+                <SelectItem key={target.key} value={target.key}>
+                  {target.name}
+                  {target.key === selfTarget ? <span className='text-muted-foreground text-xs'>{t('objects.itself')}</span> : null}
                 </SelectItem>
               ))}
               {field.linkTarget && !known ? <SelectItem value={field.linkTarget}>{t('objects.unavailableTarget', { target: field.linkTarget })}</SelectItem> : null}

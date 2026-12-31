@@ -115,8 +115,8 @@ export function MemoriesTab() {
               <div className='min-w-0 flex-1 space-y-1'>
                 <p className='text-sm whitespace-pre-wrap'>{m.content}</p>
                 <p className='text-muted-foreground text-xs'>
-                  {m.owner && m.owner.id !== m.createdBy.id ? t('knowledge.belongsTo', { name: m.owner.name }) : null}
-                  {t('knowledge.notedBy', { name: m.createdBy.name, time: formatTime(m.createdAt) })}
+                  {m.owner && m.owner.id !== m.createdBy.id ? t('knowledge.belongsTo', { name: m.owner.name ?? '—' }) : null}
+                  {t('knowledge.notedBy', { name: m.createdBy.name ?? t('common.system'), time: formatTime(m.createdAt) })}
                   {m.recallCount > 0 ? t('knowledge.recalled', { count: m.recallCount }) : null}
                   {m.tags.length ? ` · ${m.tags.join(t('common.listSeparator'))}` : null}
                 </p>

@@ -60,7 +60,7 @@ function DocumentDetail() {
               </Badge>
             ))}
             <span>
-              {t('knowledge.documentMeta', { name: document.createdBy.name, time: formatTime(document.updatedAt), characters: formatNumber(document.contentLength), passages: document.chunkCount })}
+              {t('knowledge.documentMeta', { name: document.createdBy.name ?? t('common.system'), time: formatTime(document.updatedAt), characters: formatNumber(document.contentLength), passages: document.chunkCount })}
             </span>
           </div>
         </div>

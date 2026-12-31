@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import type { ProjectMilestoneDto, ProjectScheduleDto, ScheduledTaskDto, WorkItemStatus } from '@ainative/api-client';
-import { formatDay } from '@ainative/i18n';
+import { formatDay as formatDayParts } from '@ainative/i18n';
 import { t } from '@ainative/i18n';
 import { Icons } from '@/components/icons';
 import { Badge } from '@/components/ui/badge';
@@ -69,7 +69,7 @@ function monthOf(day: number, offset = 0) {
   return Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + offset, 1) / DAY_MS;
 }
 
-function formatDay(day: number) {
+function dayText(day: number) {
   return formatDate(fromDay(day));
 }
 
@@ -147,11 +147,11 @@ function headerCells(range: { start: number; days: number }, zoom: Zoom, today: 
   const bottom: Cell[] = [];
   if (zoom === 'month') {
     for (let year = new Date(range.start * DAY_MS).getUTCFullYear(); Date.UTC(year, 0, 1) / DAY_MS < end; year++) {
-      top.push(cell(`y${year}`, formatDay(new Date(Date.UTC(year, 0, 1)), { year: 'numeric', timeZone: 'UTC' }), Date.UTC(year, 0, 1) / DAY_MS, Date.UTC(year + 1, 0, 1) / DAY_MS));
+      top.push(cell(`y${year}`, formatDayParts(new Date(Date.UTC(year, 0, 1)), { year: 'numeric', timeZone: 'UTC' }), Date.UTC(year, 0, 1) / DAY_MS, Date.UTC(year + 1, 0, 1) / DAY_MS));
     }
 
     for (let month = range.start; month < end; month = monthOf(month, 1)) {
-      bottom.push(cell(`m${month}`, formatDay(new Date(month * DAY_MS), { month: 'short', timeZone: 'UTC' }), month, monthOf(month, 1)));
+      bottom.push(cell(`m${month}`, formatDayParts(new Date(month * DAY_MS), { month: 'short', timeZone: 'UTC' }), month, monthOf(month, 1)));
     }
 
     return { top, bottom };
@@ -159,7 +159,7 @@ function headerCells(range: { start: number; days: number }, zoom: Zoom, today: 
 
   for (let month = monthOf(range.start); month < end; month = monthOf(month, 1)) {
     const date = new Date(month * DAY_MS);
-    top.push(cell(`m${month}`, formatDay(date, { year: 'numeric', month: 'short', timeZone: 'UTC' }), month, monthOf(month, 1)));
+    top.push(cell(`m${month}`, formatDayParts(date, { year: 'numeric', month: 'short', timeZone: 'UTC' }), month, monthOf(month, 1)));
   }
 
   for (let day = range.start; day < end; day += zoom === 'day' ? 1 : 7) {
@@ -167,7 +167,7 @@ function headerCells(range: { start: number; days: number }, zoom: Zoom, today: 
     bottom.push(
       zoom === 'day'
         ? { ...cell(`d${day}`, String(date.getUTCDate()), day, day + 1, weekday(day) >= 5), today: day === today }
-        : cell(`w${day}`, formatDay(date, { month: 'numeric', day: 'numeric', timeZone: 'UTC' }), day, day + 7),
+        : cell(`w${day}`, formatDayParts(date, { month: 'numeric', day: 'numeric', timeZone: 'UTC' }), day, day + 7),
     );
   }
 
@@ -485,7 +485,7 @@ export function GanttChart({ data, editable }: { data: ProjectScheduleDto; edita
                 const top = index * ROW_HEIGHT + (ROW_HEIGHT - BAR_HEIGHT) / 2;
                 const tooltip = [
                   `${task.key} ${task.title}`,
-                  t('projects.spanAndDays', { start: formatDay(span.start), end: formatDay(span.end), days: span.end - span.start + 1 }),
+                  t('projects.spanAndDays', { start: dayText(span.start), end: dayText(span.end), days: span.end - span.start + 1 }),
                   workItemStatus[task.status].label + (task.assignee?.name ? ` · ${task.assignee.name}` : ''),
                   task.critical ? t('projects.criticalHint') : null,
                   task.waitingOn ? t('projects.waitingOn', { count: task.waitingOn }) : null,
@@ -498,7 +498,7 @@ export function GanttChart({ data, editable }: { data: ProjectScheduleDto; edita
                     <div
                       role='button'
                       tabIndex={0}
-                      aria-label={t('projects.barLabel', { key: task.key, title: task.title, start: formatDay(span.start), end: formatDay(span.end), hint: movable ? t('projects.barMovable') : '' })}
+                      aria-label={t('projects.barLabel', { key: task.key, title: task.title, start: dayText(span.start), end: dayText(span.end), hint: movable ? t('projects.barMovable') : '' })}
                       title={tooltip}
                       className={cn(
                         'focus-visible:outline-ring absolute z-[3] touch-none rounded-sm shadow-sm select-none focus-visible:outline-2 focus-visible:outline-offset-2',

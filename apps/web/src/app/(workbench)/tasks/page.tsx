@@ -118,7 +118,7 @@ function Tasks() {
       <TaskFilterBar filters={filters} onChange={setFilters} members={names.members} agents={names.agents} />
       {truncated ? (
         <p className='text-muted-foreground text-xs'>
-          {t('tasks.limited', { count: tasks.data?.items.length, total: tasks.data?.total })}
+          {t('tasks.limited', { count: tasks.data?.items.length ?? 0, total: tasks.data?.total ?? 0 })}
         </p>
       ) : null}
       {tasks.isPending ? (
