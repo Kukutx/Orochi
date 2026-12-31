@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { WorkflowRunSummaryDto } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { RestrictedLabel } from '@/components/app/restricted-note';
 import { StatusBadge } from '@/components/app/status-badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -10,12 +11,12 @@ export function WorkflowRunTable({ runs, showWorkflow = true }: { runs: Workflow
     <Table>
       <TableHeader>
         <TableRow>
-          {showWorkflow ? <TableHead>工作流</TableHead> : null}
-          <TableHead>状态</TableHead>
-          <TableHead>进度</TableHead>
-          <TableHead>触发</TableHead>
-          <TableHead>说明</TableHead>
-          <TableHead>开始时间</TableHead>
+          {showWorkflow ? <TableHead>{t('nouns.workflow')}</TableHead> : null}
+          <TableHead>{t('common.status')}</TableHead>
+          <TableHead>{t('common.progress')}</TableHead>
+          <TableHead>{t('workflows.trigger')}</TableHead>
+          <TableHead>{t('common.description')}</TableHead>
+          <TableHead>{t('runs.startTime')}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -40,7 +41,7 @@ export function WorkflowRunTable({ runs, showWorkflow = true }: { runs: Workflow
             </TableCell>
             <TableCell className='max-w-sm'>
               <Link href={`/workflows/run?id=${run.id}`} className='line-clamp-1 hover:underline'>
-                {run.error ?? (run.contentHidden ? <RestrictedLabel /> : '查看详情')}
+                {run.error ?? (run.contentHidden ? <RestrictedLabel /> : t('workflows.viewDetails'))}
               </Link>
             </TableCell>
             <TableCell className='text-muted-foreground'>{formatTime(run.startedAt ?? run.createdAt)}</TableCell>

@@ -1,6 +1,7 @@
 'use client';
 
 import type { ErpOrderLineDto, ErpOrderLineRequest, ErpProductDto } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { Icons } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -89,10 +90,10 @@ export function OrderLinesEditor({
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>产品</TableHead>
-                <TableHead className='w-28'>数量</TableHead>
-                <TableHead className='w-32'>单价</TableHead>
-                <TableHead className='w-28 text-right'>金额</TableHead>
+                <TableHead>{t('nouns.product')}</TableHead>
+                <TableHead className='w-28'>{t('common.quantity')}</TableHead>
+                <TableHead className='w-32'>{t('erp.unitPrice')}</TableHead>
+                <TableHead className='w-28 text-right'>{t('common.amount')}</TableHead>
                 <TableHead className='w-10' />
               </TableRow>
             </TableHeader>
@@ -105,7 +106,7 @@ export function OrderLinesEditor({
                       <p className='truncate font-medium'>{line.name}</p>
                       <p className={short ? 'text-destructive text-xs' : 'text-muted-foreground text-xs'}>
                         {line.sku}
-                        {line.available !== undefined && showAvailability ? ` · 可用 ${formatQuantity(line.available, line.unit)}` : ''}
+                        {line.available !== undefined && showAvailability ? t('erp.availableTail', { count: formatQuantity(line.available, line.unit) }) : ''}
                       </p>
                     </TableCell>
                     <TableCell>
@@ -117,7 +118,7 @@ export function OrderLinesEditor({
                         value={line.quantity}
                         onChange={(e) => update(index, { quantity: e.target.value })}
                         className='h-8'
-                        aria-label={`${line.name} 数量`}
+                        aria-label={t('erp.quantityOf', { name: line.name })}
                       />
                     </TableCell>
                     <TableCell>
@@ -127,9 +128,9 @@ export function OrderLinesEditor({
                         step='any'
                         value={line.unitPrice}
                         onChange={(e) => update(index, { unitPrice: e.target.value })}
-                        placeholder='按产品价格'
+                        placeholder={t('erp.byProductPrice')}
                         className='h-8'
-                        aria-label={`${line.name} 单价`}
+                        aria-label={t('erp.unitPriceOf', { name: line.name })}
                       />
                     </TableCell>
                     <TableCell className='text-right tabular-nums'>{formatAmount(lineAmount(line), currency)}</TableCell>
@@ -140,7 +141,7 @@ export function OrderLinesEditor({
                         variant='ghost'
                         className='size-7'
                         onClick={() => onChange(lines.filter((_, i) => i !== index))}
-                        aria-label='删除这一行'
+                        aria-label={t('erp.removeLine')}
                       >
                         <Icons.close className='size-4' />
                       </Button>
@@ -151,7 +152,7 @@ export function OrderLinesEditor({
             </TableBody>
             <TableFooter>
               <TableRow>
-                <TableCell colSpan={3}>合计</TableCell>
+                <TableCell colSpan={3}>{t('common.total')}</TableCell>
                 <TableCell className='text-right tabular-nums'>{formatAmount(total, currency)}</TableCell>
                 <TableCell />
               </TableRow>
@@ -159,7 +160,7 @@ export function OrderLinesEditor({
           </Table>
         </div>
       ) : null}
-      <ProductPicker onPick={add} placeholder={lines.length ? '继续添加产品' : '搜索产品名称或编码，添加到订单'} />
+      <ProductPicker onPick={add} placeholder={lines.length ? t('erp.addMoreProducts') : t('erp.addProductHint')} />
     </div>
   );
 }

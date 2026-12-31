@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { t } from '@ainative/i18n';
 import { useConfirm } from '@/components/app/confirm-provider';
 import { EmptyState } from '@/components/app/empty-state';
 import { ErrorState } from '@/components/app/query-state';
@@ -24,7 +25,12 @@ const ACCEPTED = '.pdf,.docx,.xlsx,.pptx,.md,.markdown,.txt,.text,.csv,.tsv,.jso
 const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 
 /** 页数在不同格式里的含义。 */
-const PAGE_UNITS: Record<string, string> = { PDF: '页', Excel: '个工作表', PowerPoint: '页幻灯片' };
+/** How the length of a file is told, by its format. */
+const lengthOf: Record<string, (count: number) => string> = {
+  PDF: (count) => t('knowledge.pages', { count }),
+  Excel: (count) => t('knowledge.sheets', { count }),
+  PowerPoint: (count) => t('knowledge.slides', { count }),
+};
 
 export function DocumentsTab() {
   const { can } = useSession();
@@ -49,13 +55,13 @@ export function DocumentsTab() {
   const extract = useMutation({
     mutationFn: (file: File) => api.knowledge.extractFile({ data: file, fileName: file.name }),
     onSuccess: (result) => {
-      const unit = result.pages ? PAGE_UNITS[result.format] : undefined;
+      const length = result.pages ? lengthOf[result.format]?.(result.pages) : undefined;
       setDraft({
         title: result.title,
         content: result.content,
         fileName: result.fileName,
         tags: [],
-        source: `已从 ${result.fileName} 提取正文（${result.format}${unit ? `，${result.pages} ${unit}` : ''}），保存前可以修改。`,
+        source: t('knowledge.extracted', { file: result.fileName, format: [result.format, length].filter(Boolean).join(t('common.listSeparator')) }),
         warnings: result.warnings,
       });
     },
@@ -64,7 +70,7 @@ export function DocumentsTab() {
   function upload(file: File) {
     setUploadError(null);
     if (file.size > MAX_UPLOAD_BYTES) {
-      setUploadError('文件超过 20 MB，请拆分后再上传。');
+      setUploadError(t('knowledge.tooLarge'));
       return;
     }
 
@@ -74,7 +80,7 @@ export function DocumentsTab() {
   return (
     <div className='space-y-4'>
       <div className='flex flex-wrap items-center justify-between gap-2'>
-        <Input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder='按标题或标签筛选' className='w-56' aria-label='筛选文档' />
+        <Input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={t('knowledge.filterHint')} className='w-56' aria-label={t('knowledge.filter')} />
         {manage ? (
           <div className='flex gap-2'>
             <input
@@ -92,11 +98,11 @@ export function DocumentsTab() {
             />
             <Button variant='outline' disabled={extract.isPending} onClick={() => fileInput.current?.click()}>
               {extract.isPending ? <Icons.spinner className='animate-spin' /> : <Icons.upload />}
-              {extract.isPending ? '正在读取文件…' : '上传文件'}
+              {extract.isPending ? t('crm.importReading') : t('knowledge.upload')}
             </Button>
             <Button onClick={() => setDraft(emptyDraft)}>
               <Icons.add />
-              新建文档
+              {t('knowledge.newDocument')}
             </Button>
           </div>
         ) : null}
@@ -110,11 +116,11 @@ export function DocumentsTab() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>标题</TableHead>
-              <TableHead>标签</TableHead>
-              <TableHead>片段</TableHead>
-              <TableHead>创建人</TableHead>
-              <TableHead>更新时间</TableHead>
+              <TableHead>{t('common.title')}</TableHead>
+              <TableHead>{t('nouns.tag')}</TableHead>
+              <TableHead>{t('knowledge.passagesColumn')}</TableHead>
+              <TableHead>{t('common.createdByColumn')}</TableHead>
+              <TableHead>{t('common.updatedAt')}</TableHead>
               <TableHead />
             </TableRow>
           </TableHeader>
@@ -136,7 +142,7 @@ export function DocumentsTab() {
                 </TableCell>
                 <TableCell className='text-muted-foreground text-sm'>
                   {d.chunkCount}
-                  {d.embeddedChunkCount < d.chunkCount ? <span className='ml-1 text-xs'>（向量化中 {d.embeddedChunkCount}/{d.chunkCount}）</span> : null}
+                  {d.embeddedChunkCount < d.chunkCount ? <span className='ml-1 text-xs'>{t('knowledge.indexingProgress', { done: d.embeddedChunkCount, total: d.chunkCount })}</span> : null}
                 </TableCell>
                 <TableCell className='text-sm'>{d.createdBy.name}</TableCell>
                 <TableCell className='text-muted-foreground text-sm'>{formatTime(d.updatedAt)}</TableCell>
@@ -146,8 +152,8 @@ export function DocumentsTab() {
                       size='sm'
                       variant='ghost'
                       disabled={remove.isPending}
-                      aria-label={`删除《${d.title}》`}
-                      onClick={() => void confirm({ title: `删除《${d.title}》？`, confirmLabel: '删除' }).then((ok) => ok && remove.mutate(d.id))}
+                      aria-label={t('knowledge.deleteItem', { title: d.title })}
+                      onClick={() => void confirm({ title: t('knowledge.deleteDocumentTitle', { title: d.title }), confirmLabel: t('common.delete') }).then((ok) => ok && remove.mutate(d.id))}
                     >
                       <Icons.trash />
                     </Button>
@@ -159,8 +165,8 @@ export function DocumentsTab() {
         </Table>
       ) : (
         <EmptyState
-          title={term ? '没有匹配的文档' : '知识库还是空的'}
-          description='把制度、流程、产品资料放进来，智能体和对话会在需要时自动检索。'
+          title={term ? t('knowledge.noneMatch') : t('knowledge.empty')}
+          description={t('knowledge.emptyHint')}
         />
       )}
       <DocumentFormDialog draft={draft} onClose={() => setDraft(null)} />

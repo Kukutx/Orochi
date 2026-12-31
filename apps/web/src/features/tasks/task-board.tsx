@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import type { WorkItemDto, WorkItemStatus } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { Icons } from '@/components/icons';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -55,7 +56,7 @@ export function TaskBoard({
     }
 
     onMove(task, status);
-    setAnnouncement(`已把 ${task.key} 移到「${workItemStatus[status].label}」`);
+    setAnnouncement(t('tasks.moved', { key: task.key, label: workItemStatus[status].label }));
   };
 
   return (
@@ -69,7 +70,7 @@ export function TaskBoard({
         return (
           <section
             key={status}
-            aria-label={`${workItemStatus[status].label}，${column.length} 个任务`}
+            aria-label={t('tasks.columnLabel', { label: workItemStatus[status].label, count: column.length })}
             className={cn(
               'bg-muted/40 flex w-72 shrink-0 flex-col rounded-xl p-2 transition-colors',
               dropTarget === status && 'bg-primary/10 ring-primary/40 ring-2',
@@ -152,7 +153,7 @@ function TaskCard({
       <Link href={`/tasks/view?id=${task.id}`} draggable={false} className='block'>
         <div className='text-muted-foreground mb-1 flex items-center gap-2 pr-6 font-mono text-xs'>
           {task.key}
-          {task.checkoutRunId ? <Badge variant='default'>执行中</Badge> : null}
+          {task.checkoutRunId ? <Badge variant='default'>{t('tasks.runningNow')}</Badge> : null}
         </div>
         <p className='line-clamp-2 font-medium'>{task.title}</p>
         {project ? (
@@ -164,16 +165,16 @@ function TaskCard({
         {task.dueDate ? (
           <p className={cn('mt-1 flex items-center gap-1 text-xs', !isClosed(task.status) && isPastDate(task.dueDate) ? 'text-warning' : 'text-muted-foreground')}>
             <Icons.calendar className='size-3' />
-            {formatDate(task.dueDate)} 截止
+            {t('common.dueOn', { date: formatDate(task.dueDate) })}
           </p>
         ) : null}
         <div className='text-muted-foreground mt-2 flex items-center justify-between gap-2 text-xs'>
           <span className='flex min-w-0 items-center gap-1'>
             {task.assigneeAgentId ? <Icons.agent className='size-3 shrink-0' /> : task.assigneeUserId ? <Icons.user className='size-3 shrink-0' /> : null}
-            <span className='truncate'>{assignee ?? '未指派'}</span>
+            <span className='truncate'>{assignee ?? t('tasks.unassigned')}</span>
           </span>
           <span className={cn('shrink-0', task.priority === 'urgent' && 'text-destructive', task.priority === 'high' && 'text-warning')}>
-            优先级 {priority[task.priority]}
+            {t('tasks.priorityLine', { priority: priority[task.priority] })}
           </span>
         </div>
       </Link>
@@ -184,13 +185,13 @@ function TaskCard({
               size='icon'
               variant='ghost'
               className='absolute top-2 right-2 size-6 opacity-100 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 md:opacity-0'
-              aria-label={`把 ${task.key} 移动到其他状态`}
+              aria-label={t('tasks.moveToOther', { key: task.key })}
             >
               <Icons.dots className='size-4' />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align='end'>
-            <DropdownMenuLabel className='text-muted-foreground text-xs'>移动到</DropdownMenuLabel>
+            <DropdownMenuLabel className='text-muted-foreground text-xs'>{t('crm.moveToMenu')}</DropdownMenuLabel>
             <DropdownMenuSeparator />
             {allStatuses.map((status) => (
               <DropdownMenuItem key={status} disabled={status === task.status} onSelect={() => onMove(status)}>

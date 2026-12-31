@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { t } from '@ainative/i18n';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -41,22 +42,22 @@ function MemberForm({ projectId, exclude, onClose }: { projectId: string; exclud
       }}
     >
       <DialogHeader>
-        <DialogTitle>添加成员</DialogTitle>
+        <DialogTitle>{t('common.addMember')}</DialogTitle>
       </DialogHeader>
       <div className='grid gap-2'>
-        <Label htmlFor='project-member'>成员或智能体</Label>
+        <Label htmlFor='project-member'>{t('projects.memberOrAgent')}</Label>
         <ActorSelect id='project-member' value={member} onChange={setMember} exclude={exclude} />
       </div>
       <div className='grid gap-2'>
-        <Label htmlFor='project-responsibility'>职责</Label>
-        <Input id='project-responsibility' value={responsibility} onChange={(e) => setResponsibility(e.target.value)} maxLength={100} placeholder='例如：前端开发、测试' />
+        <Label htmlFor='project-responsibility'>{t('projects.responsibility')}</Label>
+        <Input id='project-responsibility' value={responsibility} onChange={(e) => setResponsibility(e.target.value)} maxLength={100} placeholder={t('projects.responsibilityExample')} />
       </div>
       <DialogFooter>
         <Button type='button' variant='outline' onClick={onClose}>
-          取消
+          {t('common.cancel')}
         </Button>
         <Button type='submit' disabled={add.isPending || (!member.userId && !member.agentId)}>
-          添加
+          {t('common.add')}
         </Button>
       </DialogFooter>
     </form>

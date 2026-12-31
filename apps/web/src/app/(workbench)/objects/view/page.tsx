@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ObjectDefinitionDto } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { useConfirm } from '@/components/app/confirm-provider';
 import { CustomFieldList } from '@/components/app/custom-fields';
 import { DetailState } from '@/components/app/query-state';
@@ -36,7 +37,7 @@ function ObjectRecord() {
   const definitions = useObjectDefinitions();
   const definition = definitions.data?.find((d) => d.key === key);
   if (!definition) {
-    return <DetailState id={definitions.data ? null : key} query={definitions} subject='业务对象' back={{ href: objectPaths.overview, label: '业务对象' }} />;
+    return <DetailState id={definitions.data ? null : key} query={definitions} subject={t('nouns.customObject')} back={{ href: objectPaths.overview, label: t('nouns.customObjects') }} />;
   }
 
   return <RecordDetail key={id} definition={definition} id={id} />;
@@ -82,19 +83,19 @@ function RecordDetail({ definition, id }: { definition: ObjectDefinitionDto; id:
           <div className='flex gap-2'>
             <Button variant='outline' onClick={() => setEditing(true)}>
               <Icons.edit />
-              编辑
+              {t('common.edit')}
             </Button>
             <Button
               variant='outline'
               disabled={remove.isPending}
               onClick={() =>
-                void confirm({ title: `删除${definition.name}「${record.title}」？`, description: '其他记录里关联它的字段会显示为已被删除，不能恢复。', confirmLabel: '删除' }).then(
+                void confirm({ title: t('objects.deleteRecord', { name: definition.name, title: record.title }), description: t('objects.deleteRecordHint'), confirmLabel: t('common.delete') }).then(
                   (ok) => ok && remove.mutate(),
                 )
               }
             >
               <Icons.trash />
-              删除
+              {t('common.delete')}
             </Button>
           </div>
         ) : null}
@@ -102,7 +103,7 @@ function RecordDetail({ definition, id }: { definition: ObjectDefinitionDto; id:
       <div className='grid gap-6 lg:grid-cols-3'>
         <Card className='h-fit lg:col-span-2'>
           <CardHeader>
-            <CardTitle>资料</CardTitle>
+            <CardTitle>{t('common.details')}</CardTitle>
           </CardHeader>
           <CardContent className='space-y-4 text-sm'>
             <CustomFieldList
@@ -112,8 +113,8 @@ function RecordDetail({ definition, id }: { definition: ObjectDefinitionDto; id:
               renderLink={(field) => (record.links[field.key] ? <LinkValue link={record.links[field.key]} /> : null)}
             />
             <p className='text-muted-foreground border-t pt-3 text-xs'>
-              {record.createdBy.name ?? '系统'} 创建于 {formatTime(record.createdAt)}
-              {record.updatedAt !== record.createdAt ? `，更新于 ${formatTime(record.updatedAt)}` : null}
+              {t('common.createdBy', { name: record.createdBy.name ?? t('common.system'), createdAt: formatTime(record.createdAt) })}
+              {record.updatedAt !== record.createdAt ? t('objects.updatedTail', { time: formatTime(record.updatedAt) }) : null}
             </p>
           </CardContent>
         </Card>

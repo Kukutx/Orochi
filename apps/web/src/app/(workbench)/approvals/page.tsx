@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import type { ApprovalDto } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { EmptyState } from '@/components/app/empty-state';
 import { PageHeader } from '@/components/app/page-header';
 import { ErrorState } from '@/components/app/query-state';
@@ -43,13 +44,13 @@ function Approvals() {
   return (
     <div className='space-y-6 p-6'>
       <PageHeader
-        title='审批'
-        description='智能体执行高风险动作（招聘新智能体、超出权限的操作等）前，需要人工批准。批准后动作以申请人的身份执行。'
+        title={t('nouns.approvals')}
+        description={t('approvals.intro')}
         actions={
           <Tabs value={tab} onValueChange={(v) => setFilters({ tab: v })}>
             <TabsList>
-              <TabsTrigger value='pending'>待处理</TabsTrigger>
-              <TabsTrigger value='all'>全部</TabsTrigger>
+              <TabsTrigger value='pending'>{t('approvals.pending')}</TabsTrigger>
+              <TabsTrigger value='all'>{t('common.all')}</TabsTrigger>
             </TabsList>
           </Tabs>
         }
@@ -65,7 +66,7 @@ function Approvals() {
           ))}
         </div>
       ) : (
-        <EmptyState title={tab === 'pending' ? '没有待处理的审批' : '还没有审批记录'} />
+        <EmptyState title={tab === 'pending' ? t('approvals.nonePending') : t('approvals.none')} />
       )}
     </div>
   );
@@ -79,11 +80,11 @@ function ApprovalCard({ approval }: { approval: ApprovalDto }) {
     mutationFn: (approve: boolean) => api.approvals.decide(approval.id, { approve, note: note.trim() || undefined }),
     onSuccess: (decided, approve) => {
       if (!approve) {
-        toast.success('已驳回');
+        toast.success(t('approvals.rejected'));
       } else if (decided.executionError) {
-        toast.warning(`已批准，但执行失败：${decided.executionError}`);
+        toast.warning(t('approvals.approvedButFailed', { error: decided.executionError }));
       } else {
-        toast.success('已批准并执行');
+        toast.success(t('approvals.approvedAndRun'));
       }
 
       return queryClient.invalidateQueries({ queryKey: ['approvals'] });
@@ -101,7 +102,7 @@ function ApprovalCard({ approval }: { approval: ApprovalDto }) {
             </RawKeyTooltip>
           </CardTitle>
           <p className='text-muted-foreground text-xs'>
-            {approval.requestedBy.name ?? '系统'} 申请于 {formatTime(approval.createdAt)}
+            {t('approvals.requestedBy', { name: approval.requestedBy.name ?? t('common.system'), time: formatTime(approval.createdAt) })}
           </p>
         </div>
         <StatusBadge meta={approvalStatus[approval.status]} />
@@ -109,17 +110,17 @@ function ApprovalCard({ approval }: { approval: ApprovalDto }) {
       <CardContent className='space-y-4 text-sm'>
         {approval.rationale ? (
           <div>
-            <p className='text-muted-foreground mb-1 text-xs'>理由</p>
+            <p className='text-muted-foreground mb-1 text-xs'>{t('approvals.reason')}</p>
             <p className='whitespace-pre-wrap'>{approval.rationale}</p>
           </div>
         ) : null}
         {approval.contentHidden ? (
-          <RestrictedNote>这张审批单涉及限制访问的业务对象，你没有查看它的权限。要由有权限的人处理，可以请空间管理员看一下。</RestrictedNote>
+          <RestrictedNote>{t('approvals.restricted')}</RestrictedNote>
         ) : (
           <>
             {approval.actionKey.startsWith('objects.') ? <ActionSubject input={approval.input} /> : null}
             <div>
-              <p className='text-muted-foreground mb-1 text-xs'>参数</p>
+              <p className='text-muted-foreground mb-1 text-xs'>{t('common.arguments')}</p>
               <pre className='bg-muted max-h-64 overflow-auto rounded-md p-3 font-mono text-xs'>{JSON.stringify(approval.input, null, 2)}</pre>
             </div>
           </>
@@ -128,33 +129,33 @@ function ApprovalCard({ approval }: { approval: ApprovalDto }) {
           {/* 执行过程同样是隐藏的，点进去什么也看不到。 */}
           {approval.runId && !approval.contentHidden ? (
             <Link href={`/runs/view?id=${approval.runId}`} className='underline'>
-              查看申请时的执行过程
+              {t('approvals.seeRun')}
             </Link>
           ) : null}
           {approval.workItemId ? (
             <Link href={`/tasks/view?id=${approval.workItemId}`} className='underline'>
-              关联任务
+              {t('approvals.linkedTask')}
             </Link>
           ) : null}
         </div>
         {pending && !approval.contentHidden && can('approvals.decide') ? (
           <div className='space-y-2'>
-            <Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder='审批意见（可选，会转达给智能体）' rows={2} aria-label='审批意见' />
+            <Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('approvals.notePlaceholder')} rows={2} aria-label={t('approvals.note')} />
             <div className='flex gap-2'>
               <Button disabled={decide.isPending} onClick={() => decide.mutate(true)}>
-                批准并执行
+                {t('approvals.approve')}
               </Button>
               <Button variant='outline' disabled={decide.isPending} onClick={() => decide.mutate(false)}>
-                驳回
+                {t('approvals.reject')}
               </Button>
             </div>
           </div>
         ) : null}
         {!pending ? (
           <div className='space-y-1 border-t pt-3'>
-            <p className='text-muted-foreground text-xs'>处理于 {formatTime(approval.decidedAt)}</p>
-            {approval.decisionNote ? <p>意见：{approval.decisionNote}</p> : null}
-            {approval.executionError ? <p className='text-destructive'>执行失败：{approval.executionError}</p> : null}
+            <p className='text-muted-foreground text-xs'>{t('approvals.decidedAt', { time: formatTime(approval.decidedAt) })}</p>
+            {approval.decisionNote ? <p>{t('approvals.noteLine', { note: approval.decisionNote })}</p> : null}
+            {approval.executionError ? <p className='text-destructive'>{t('approvals.failedLine', { error: approval.executionError })}</p> : null}
             {approval.result !== undefined && approval.result !== null ? (
               <pre className='bg-muted max-h-48 overflow-auto rounded-md p-3 font-mono text-xs'>{JSON.stringify(approval.result, null, 2)}</pre>
             ) : null}

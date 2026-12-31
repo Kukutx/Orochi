@@ -1,6 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
+import { t } from '@ainative/i18n';
 import { useSession } from '@/components/app/session-provider';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { api } from '@/lib/api';
@@ -52,14 +53,14 @@ export function ActorSelect({
   return (
     <Select value={current} onValueChange={(v) => onChange(decodeActor(v))} disabled={disabled}>
       <SelectTrigger id={id} className='w-full'>
-        <SelectValue placeholder='请选择' />
+        <SelectValue placeholder={t('common.pleaseChoose')} />
       </SelectTrigger>
       <SelectContent>
         {noneLabel ? <SelectItem value={NOBODY}>{noneLabel}</SelectItem> : null}
-        {unlisted ? <SelectItem value={current}>{value.userId ? '其他成员' : '其他智能体'}</SelectItem> : null}
+        {unlisted ? <SelectItem value={current}>{value.userId ? t('projects.otherMembers') : t('projects.otherAgents')}</SelectItem> : null}
         {people.length ? (
           <SelectGroup>
-            <SelectLabel>成员</SelectLabel>
+            <SelectLabel>{t('nouns.members')}</SelectLabel>
             {people.map((m) => (
               <SelectItem key={m.userId} value={`user:${m.userId}`}>
                 {m.displayName}
@@ -69,7 +70,7 @@ export function ActorSelect({
         ) : null}
         {bots.length ? (
           <SelectGroup>
-            <SelectLabel>智能体</SelectLabel>
+            <SelectLabel>{t('nouns.agents')}</SelectLabel>
             {bots.map((a) => (
               <SelectItem key={a.id} value={`agent:${a.id}`}>
                 {a.name} · {a.title}

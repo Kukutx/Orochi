@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { CrmDealDto } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { CurrencySelect } from '@/components/app/currency-select';
 import { EditConflictAlert, isEditConflict, ReloadableForm, useEditVersion } from '@/components/app/edit-conflict';
 import { useSession } from '@/components/app/session-provider';
@@ -78,10 +79,10 @@ function DealForm({
   const stages = useQuery({ ...catalogQueries.crmStages(), enabled: !deal });
   const [title, setTitle] = useState(deal?.title ?? '');
   const [company, setCompany] = useState<PickedRecord | null>(
-    deal?.companyId ? { id: deal.companyId, name: deal.companyName ?? '客户' } : (defaults?.company ?? null),
+    deal?.companyId ? { id: deal.companyId, name: deal.companyName ?? t('nouns.customer') } : (defaults?.company ?? null),
   );
   const [contact, setContact] = useState<PickedRecord | null>(
-    deal?.contactId ? { id: deal.contactId, name: deal.contactName ?? '联系人' } : (defaults?.contact ?? null),
+    deal?.contactId ? { id: deal.contactId, name: deal.contactName ?? t('nouns.contact') } : (defaults?.contact ?? null),
   );
   const [stageId, setStageId] = useState(defaults?.stageId);
   const [amount, setAmount] = useState(deal?.amount?.toString() ?? '');
@@ -129,15 +130,15 @@ function DealForm({
       }}
     >
       <DialogHeader>
-        <DialogTitle>{deal ? '编辑商机' : '新建商机'}</DialogTitle>
+        <DialogTitle>{deal ? t('crm.editDeal') : t('crm.newDeal')}</DialogTitle>
       </DialogHeader>
       <div className='grid gap-2'>
-        <Label htmlFor='deal-title'>名称</Label>
-        <Input id='deal-title' value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={200} placeholder='例如：星火科技 2027 年度软件采购' />
+        <Label htmlFor='deal-title'>{t('common.name')}</Label>
+        <Input id='deal-title' value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={200} placeholder={t('crm.dealNameExample')} />
       </div>
       <div className='grid gap-4 sm:grid-cols-2'>
         <div className='grid gap-2'>
-          <Label>客户</Label>
+          <Label>{t('nouns.customer')}</Label>
           <RecordPicker
             kind='company'
             value={company}
@@ -151,15 +152,15 @@ function DealForm({
           />
         </div>
         <div className='grid gap-2'>
-          <Label>主要联系人</Label>
+          <Label>{t('crm.mainContact')}</Label>
           <RecordPicker kind='contact' value={contact} onChange={setContact} companyId={company?.id} />
         </div>
         {deal ? null : (
           <div className='grid gap-2'>
-            <Label>阶段</Label>
+            <Label>{t('nouns.stage')}</Label>
             <Select value={stageId ?? stages.data?.find((s) => s.kind === 'open')?.id ?? ''} onValueChange={setStageId}>
               <SelectTrigger className='w-full'>
-                <SelectValue placeholder='第一个进行中的阶段' />
+                <SelectValue placeholder={t('crm.firstOpenStage')} />
               </SelectTrigger>
               <SelectContent>
                 {stages.data?.map((s) => (
@@ -172,11 +173,11 @@ function DealForm({
           </div>
         )}
         <div className='grid gap-2'>
-          <Label htmlFor='deal-close'>预计成交日期</Label>
+          <Label htmlFor='deal-close'>{t('crm.expectedCloseDate')}</Label>
           <Input id='deal-close' type='date' value={expectedCloseDate} onChange={(e) => setExpectedCloseDate(e.target.value)} />
         </div>
         <div className='grid gap-2'>
-          <Label htmlFor='deal-amount'>预计金额</Label>
+          <Label htmlFor='deal-amount'>{t('crm.expectedAmount')}</Label>
           <div className='flex gap-2'>
             <Input id='deal-amount' type='number' min={0} step='0.01' value={amount} onChange={(e) => setAmount(e.target.value)} className='flex-1' />
             <CurrencySelect value={currency} onChange={setCurrency} />
@@ -185,17 +186,17 @@ function DealForm({
         <OwnerSelect value={owner} onChange={setOwner} allowNone={!!deal} />
       </div>
       <div className='grid gap-2'>
-        <Label htmlFor='deal-description'>描述</Label>
-        <Textarea id='deal-description' value={description} onChange={(e) => setDescription(e.target.value)} rows={4} placeholder='需求、竞争情况、关键决策人等' />
+        <Label htmlFor='deal-description'>{t('common.longDescription')}</Label>
+        <Textarea id='deal-description' value={description} onChange={(e) => setDescription(e.target.value)} rows={4} placeholder={t('crm.dealDescriptionHint')} />
       </div>
       <CustomFieldInputs fields={custom.fields} values={custom.values} onChange={custom.onChange} />
-      <EditConflictAlert edit={edit} subject='商机' onLoadLatest={onReload} onOverwrite={() => save.mutate()} disabled={save.isPending} />
+      <EditConflictAlert edit={edit} subject={t('nouns.deal')} onLoadLatest={onReload} onOverwrite={() => save.mutate()} disabled={save.isPending} />
       <DialogFooter>
         <Button type='button' variant='outline' onClick={onClose}>
-          取消
+          {t('common.cancel')}
         </Button>
         <Button type='submit' disabled={save.isPending || edit.conflict}>
-          保存
+          {t('common.save')}
         </Button>
       </DialogFooter>
     </form>

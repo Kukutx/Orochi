@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ProjectMilestoneDto, WorkItemDto } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { DetailState } from '@/components/app/query-state';
 import { useConfirm } from '@/components/app/confirm-provider';
 import { useSession } from '@/components/app/session-provider';
@@ -93,10 +94,10 @@ function ProjectDetail() {
     return byMilestone;
   }, [tasks.data]);
 
-  useDocumentTitle(detail.data?.project.name ?? '项目');
+  useDocumentTitle(detail.data?.project.name ?? t('nouns.project'));
 
   if (!detail.data) {
-    return <DetailState id={id} query={detail} subject='项目' back={{ href: '/projects', label: '项目' }} />;
+    return <DetailState id={id} query={detail} subject={t('nouns.project')} back={{ href: '/projects', label: t('nouns.projects') }} />;
   }
 
   const { project, milestones, members } = detail.data;
@@ -110,7 +111,7 @@ function ProjectDetail() {
     <div className='space-y-6 p-6'>
       <Link href='/projects' className='text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm'>
         <Icons.chevronLeft className='size-4' />
-        项目
+        {t('nouns.projects')}
       </Link>
       <div className='flex flex-wrap items-start justify-between gap-4'>
         <div className='space-y-2'>
@@ -120,66 +121,66 @@ function ProjectDetail() {
           </h1>
           <div className='flex flex-wrap items-center gap-2 text-sm'>
             <StatusBadge meta={projectStatus[project.status]} />
-            {project.isOverdue ? <Badge variant='destructive'>已逾期</Badge> : null}
-            {project.targetDate ? <span className='text-muted-foreground'>目标 {formatDate(project.targetDate)}</span> : null}
+            {project.isOverdue ? <Badge variant='destructive'>{t('common.overdue')}</Badge> : null}
+            {project.targetDate ? <span className='text-muted-foreground'>{t('projects.targetOn', { date: formatDate(project.targetDate) })}</span> : null}
           </div>
         </div>
         <div className='flex gap-2'>
           {addTasks ? (
             <Button onClick={() => setNewTask({})}>
               <Icons.add />
-              新建任务
+              {t('common.newTask')}
             </Button>
           ) : null}
           {manage ? (
             <>
               <Button variant='outline' onClick={() => setEditing(true)}>
                 <Icons.edit />
-                编辑
+                {t('common.edit')}
               </Button>
               <Button
                 variant='ghost'
                 disabled={remove.isPending}
                 onClick={() =>
-                  void confirm({ title: `删除项目「${project.name}」？`, description: '里程碑和成员会一并删除，项目里的任务保留下来。', confirmLabel: '删除' }).then(
+                  void confirm({ title: t('projects.delete', { name: project.name }), description: t('projects.deleteHint'), confirmLabel: t('common.delete') }).then(
                     (ok) => ok && remove.mutate(),
                   )
                 }
               >
                 <Icons.trash />
-                删除
+                {t('common.delete')}
               </Button>
             </>
           ) : null}
         </div>
       </div>
       <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
-        <StatCard label='完成进度' value={`${progress.percent}%`} detail={`${progress.done}/${progress.total} 个任务已完成`} />
-        <StatCard label='进行中' value={String(progress.inProgress)} detail='含待验收' />
-        <StatCard label='受阻' value={String(progress.blocked)} tone={progress.blocked ? 'warning' : undefined} />
-        <StatCard label='逾期' value={String(progress.overdue)} detail='截止日期已过、仍未完成' tone={progress.overdue ? 'warning' : undefined} />
+        <StatCard label={t('projects.completion')} value={`${progress.percent}%`} detail={t('projects.tasksDone', { done: progress.done, total: progress.total })} />
+        <StatCard label={t('common.open')} value={String(progress.inProgress)} detail={t('projects.inclReview')} />
+        <StatCard label={t('common.blocked')} value={String(progress.blocked)} tone={progress.blocked ? 'warning' : undefined} />
+        <StatCard label={t('projects.overdueStat')} value={String(progress.overdue)} detail={t('projects.overdueStatHint')} tone={progress.overdue ? 'warning' : undefined} />
       </div>
       <Tabs
         value={view}
         onValueChange={(v) => router.replace(v === 'gantt' ? `/projects/view?id=${id}&view=gantt` : `/projects/view?id=${id}`, { scroll: false })}
       >
         <TabsList>
-          <TabsTrigger value='overview'>概览</TabsTrigger>
-          {canSchedule ? <TabsTrigger value='gantt'>甘特图</TabsTrigger> : null}
+          <TabsTrigger value='overview'>{t('common.overview')}</TabsTrigger>
+          {canSchedule ? <TabsTrigger value='gantt'>{t('projects.gantt')}</TabsTrigger> : null}
         </TabsList>
         <TabsContent value='overview' className='mt-4'>
           <div className='grid gap-6 lg:grid-cols-3'>
             <div className='space-y-6 lg:col-span-2'>
               <div className='flex items-center justify-between'>
-                <h2 className='text-lg font-semibold'>里程碑</h2>
+                <h2 className='text-lg font-semibold'>{t('nouns.milestones')}</h2>
                 {editMilestones ? (
                   <Button size='sm' variant='outline' onClick={() => setMilestoneDialog({ milestone: null })}>
                     <Icons.add />
-                    添加里程碑
+                    {t('projects.addMilestone')}
                   </Button>
                 ) : null}
               </div>
-              {milestones.length === 0 ? <p className='text-muted-foreground text-sm'>还没有里程碑。把项目拆成几个阶段性目标，进度会更清楚。</p> : null}
+              {milestones.length === 0 ? <p className='text-muted-foreground text-sm'>{t('projects.noMilestones')}</p> : null}
               {milestones.map((m) => (
                 <Card key={m.id} className={cn(m.completedAt && 'opacity-80')}>
                   <CardHeader className='space-y-3'>
@@ -188,11 +189,11 @@ function ProjectDetail() {
                         <CardTitle className='flex items-center gap-2'>
                           <Icons.milestone className='text-muted-foreground size-4' />
                           {m.name}
-                          {m.completedAt ? <Badge variant='success'>已完成</Badge> : m.isOverdue ? <Badge variant='destructive'>已逾期</Badge> : null}
+                          {m.completedAt ? <Badge variant='success'>{t('common.completed')}</Badge> : m.isOverdue ? <Badge variant='destructive'>{t('common.overdue')}</Badge> : null}
                         </CardTitle>
                         <p className='text-muted-foreground text-xs'>
-                          {m.dueDate ? `${formatDate(m.dueDate)} 截止` : '没有截止日期'}
-                          {m.completedAt ? ` · ${formatTime(m.completedAt)} 完成` : null}
+                          {m.dueDate ? t('common.dueOn', { date: formatDate(m.dueDate) }) : t('projects.noDueDate')}
+                          {m.completedAt ? t('projects.completedOn', { time: formatTime(m.completedAt) }) : null}
                         </p>
                         {m.description ? <p className='text-muted-foreground text-sm whitespace-pre-wrap'>{m.description}</p> : null}
                       </div>
@@ -200,7 +201,7 @@ function ProjectDetail() {
                         {addTasks && !m.completedAt ? (
                           <Button size='sm' variant='ghost' onClick={() => setNewTask({ milestoneId: m.id })}>
                             <Icons.add />
-                            任务
+                            {t('nouns.tasks')}
                           </Button>
                         ) : null}
                         {editMilestones ? (
@@ -211,24 +212,24 @@ function ProjectDetail() {
                               disabled={milestoneAction.isPending}
                               onClick={() => milestoneAction.mutate({ milestone: m, action: m.completedAt ? 'reopen' : 'complete' })}
                             >
-                              {m.completedAt ? '重新打开' : '标记完成'}
+                              {m.completedAt ? t('projects.reopen') : t('projects.markDone')}
                             </Button>
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
-                                <Button size='icon' variant='ghost' aria-label='更多操作'>
+                                <Button size='icon' variant='ghost' aria-label={t('common.moreActions')}>
                                   <Icons.dots />
                                 </Button>
                               </DropdownMenuTrigger>
                               <DropdownMenuContent align='end'>
-                                <DropdownMenuItem onSelect={() => setMilestoneDialog({ milestone: m })}>编辑</DropdownMenuItem>
+                                <DropdownMenuItem onSelect={() => setMilestoneDialog({ milestone: m })}>{t('common.edit')}</DropdownMenuItem>
                                 <DropdownMenuItem
                                   onSelect={() =>
-                                    void confirm({ title: `删除里程碑「${m.name}」？`, description: '里面的任务会留在项目里。', confirmLabel: '删除' }).then(
+                                    void confirm({ title: t('projects.deleteMilestone', { name: m.name }), description: t('projects.deleteMilestoneHint'), confirmLabel: t('common.delete') }).then(
                                       (ok) => ok && milestoneAction.mutate({ milestone: m, action: 'delete' }),
                                     )
                                   }
                                 >
-                                  删除
+                                  {t('common.delete')}
                                 </DropdownMenuItem>
                               </DropdownMenuContent>
                             </DropdownMenu>
@@ -239,56 +240,56 @@ function ProjectDetail() {
                     {m.progress.total ? <ProgressBar progress={m.progress} /> : null}
                   </CardHeader>
                   <CardContent>
-                    <TaskList items={groups.get(m.id) ?? []} empty='这个里程碑下还没有任务。' />
+                    <TaskList items={groups.get(m.id) ?? []} empty={t('projects.milestoneEmpty')} />
                   </CardContent>
                 </Card>
               ))}
               {unplaced.length || milestones.length === 0 ? (
                 <Card>
                   <CardHeader>
-                    <CardTitle>{milestones.length ? '未归入里程碑的任务' : '任务'}</CardTitle>
+                    <CardTitle>{milestones.length ? t('projects.withoutMilestone') : t('nouns.tasks')}</CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <TaskList items={unplaced} empty='项目里还没有任务。' />
+                    <TaskList items={unplaced} empty={t('projects.noTasks')} />
                   </CardContent>
                 </Card>
               ) : null}
-              {(tasks.data?.total ?? 0) > TASK_LIMIT ? <p className='text-muted-foreground text-xs'>只显示了前 {TASK_LIMIT} 个任务。</p> : null}
+              {(tasks.data?.total ?? 0) > TASK_LIMIT ? <p className='text-muted-foreground text-xs'>{t('projects.firstTasks', { count: TASK_LIMIT })}</p> : null}
             </div>
             <div className='space-y-6'>
               <Card>
                 <CardHeader>
-                  <CardTitle>资料</CardTitle>
+                  <CardTitle>{t('common.details')}</CardTitle>
                 </CardHeader>
                 <CardContent className='space-y-3 text-sm'>
-                  <InfoRow icon={Icons.user} label='负责人'>
+                  <InfoRow icon={Icons.user} label={t('common.owner')}>
                     {project.lead ? (
                       <>
                         {project.lead.name}
-                        {project.lead.kind === 'agent' ? <span className='text-muted-foreground ml-1 text-xs'>智能体</span> : null}
+                        {project.lead.kind === 'agent' ? <span className='text-muted-foreground ml-1 text-xs'>{t('nouns.agent')}</span> : null}
                       </>
                     ) : null}
                   </InfoRow>
-                  <InfoRow icon={Icons.calendar} label='开始'>
+                  <InfoRow icon={Icons.calendar} label={t('common.startedAt')}>
                     {project.startDate ? formatDate(project.startDate) : null}
                   </InfoRow>
-                  <InfoRow icon={Icons.calendar} label='目标'>
+                  <InfoRow icon={Icons.calendar} label={t('projects.target')}>
                     {project.targetDate ? formatDate(project.targetDate) : null}
                   </InfoRow>
                   {project.description ? <p className='text-muted-foreground border-t pt-3 whitespace-pre-wrap'>{project.description}</p> : null}
                   <p className='text-muted-foreground border-t pt-3 text-xs'>
-                    {project.createdBy.name ?? '系统'} 创建于 {formatTime(project.createdAt)}
-                    {project.closedAt ? `，${formatTime(project.closedAt)} 结束` : null}
+                    {t('common.createdBy', { name: project.createdBy.name ?? t('common.system'), createdAt: formatTime(project.createdAt) })}
+                    {project.closedAt ? t('projects.closedOn', { time: formatTime(project.closedAt) }) : null}
                   </p>
                 </CardContent>
               </Card>
               <Card>
                 <CardHeader className='flex flex-row items-center justify-between'>
-                  <CardTitle>成员 {members.length ? <span className='text-muted-foreground font-normal'>{members.length}</span> : null}</CardTitle>
+                  <CardTitle>{t('nouns.members')} {members.length ? <span className='text-muted-foreground font-normal'>{members.length}</span> : null}</CardTitle>
                   {manage ? (
                     <Button size='sm' variant='outline' onClick={() => setAddingMember(true)}>
                       <Icons.add />
-                      添加
+                      {t('common.add')}
                     </Button>
                   ) : null}
                 </CardHeader>
@@ -302,25 +303,25 @@ function ProjectDetail() {
                             <div className='min-w-0 flex-1'>
                               <p className='flex items-center gap-1 font-medium'>
                                 <span className='truncate'>{m.member.name ?? '—'}</span>
-                                {m.member.kind === 'agent' ? <span className='text-muted-foreground text-xs font-normal'>智能体</span> : null}
+                                {m.member.kind === 'agent' ? <span className='text-muted-foreground text-xs font-normal'>{t('nouns.agent')}</span> : null}
                                 {isLead ? (
                                   <Badge variant='secondary' className='shrink-0'>
-                                    负责人
+                                    {t('common.owner')}
                                   </Badge>
                                 ) : null}
                               </p>
                               <p className='text-muted-foreground text-xs'>
-                                {[m.responsibility, m.openTasks ? `${m.openTasks} 个未完成任务` : null].filter(Boolean).join(' · ') || '—'}
+                                {[m.responsibility, m.openTasks ? t('projects.openTaskCount', { count: m.openTasks }) : null].filter(Boolean).join(' · ') || '—'}
                               </p>
                             </div>
                             {manage && !isLead ? (
                               <Button
                                 size='icon'
                                 variant='ghost'
-                                aria-label='移出项目'
+                                aria-label={t('projects.removeMember')}
                                 disabled={removeMember.isPending}
                                 onClick={() =>
-                                  void confirm({ title: `把 ${m.member.name ?? 'TA'} 移出项目？`, confirmLabel: '移出' }).then((ok) => ok && removeMember.mutate(m.id))
+                                  void confirm({ title: t('projects.removeMemberTitle', { name: m.member.name ?? 'TA' }), confirmLabel: t('projects.remove') }).then((ok) => ok && removeMember.mutate(m.id))
                                 }
                               >
                                 <Icons.close />
@@ -331,7 +332,7 @@ function ProjectDetail() {
                       })}
                     </ul>
                   ) : (
-                    <p className='text-muted-foreground text-sm'>还没有成员。</p>
+                    <p className='text-muted-foreground text-sm'>{t('projects.noMembers')}</p>
                   )}
                 </CardContent>
               </Card>

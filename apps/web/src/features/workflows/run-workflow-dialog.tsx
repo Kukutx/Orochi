@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMutation } from '@tanstack/react-query';
 import type { WorkflowDto } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
@@ -39,8 +40,8 @@ export function RunWorkflowDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className='sm:max-w-lg'>
         <DialogHeader>
-          <DialogTitle>运行「{workflow.name}」</DialogTitle>
-          <DialogDescription>运行参数是一个 JSON 对象，步骤里用 input.字段名 引用。</DialogDescription>
+          <DialogTitle>{t('workflows.runTitle', { name: workflow.name })}</DialogTitle>
+          <DialogDescription>{t('workflows.inputHint')}</DialogDescription>
         </DialogHeader>
         <form
           className='grid gap-4'
@@ -50,12 +51,12 @@ export function RunWorkflowDialog({
             try {
               input = text.trim() ? JSON.parse(text) : {};
             } catch {
-              setError('不是合法的 JSON。');
+              setError(t('workflows.badJson'));
               return;
             }
 
             if (typeof input !== 'object' || input === null || Array.isArray(input)) {
-              setError('运行参数必须是 JSON 对象，例如 {"customer": "星火科技"}。');
+              setError(t('workflows.inputInvalid'));
               return;
             }
 
@@ -64,7 +65,7 @@ export function RunWorkflowDialog({
           }}
         >
           <div className='grid gap-2'>
-            <Label htmlFor='run-input'>运行参数</Label>
+            <Label htmlFor='run-input'>{t('workflows.input')}</Label>
             <Textarea
               id='run-input'
               className='font-mono text-sm'
@@ -77,7 +78,7 @@ export function RunWorkflowDialog({
           </div>
           <DialogFooter>
             <Button type='submit' disabled={start.isPending}>
-              运行
+              {t('workflows.run')}
             </Button>
           </DialogFooter>
         </form>
@@ -100,7 +101,7 @@ export function RunWorkflowButton({ workflow, size = 'sm', variant = 'outline' }
   return (
     <>
       <Button size={size} variant={variant} disabled={start.isPending} onClick={() => (usesInput(workflow) ? setOpen(true) : start.mutate())}>
-        运行
+        {t('workflows.run')}
       </Button>
       {open ? <RunWorkflowDialog workflow={workflow} open={open} onOpenChange={setOpen} /> : null}
     </>

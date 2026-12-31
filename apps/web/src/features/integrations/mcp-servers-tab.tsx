@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
+import { t } from '@ainative/i18n';
 import { ErrorState } from '@/components/app/query-state';
 import { useSession } from '@/components/app/session-provider';
 import { EmptyState } from '@/components/app/empty-state';
@@ -30,12 +31,12 @@ export function McpServersTab() {
     <div className='space-y-4'>
       <div className='flex flex-wrap items-start justify-between gap-4'>
         <p className='text-muted-foreground max-w-2xl text-sm'>
-          接入支持 MCP 的外部服务（GitHub、Notion、内部系统等），它们的工具会和内置动作一样出现在智能体、对话和工作流里，统一经过权限与审批检查。
+          {t('integrations.tabHint')}
         </p>
         {can('integrations.manage') ? (
           <Button onClick={() => setCreating(true)}>
             <Icons.add />
-            接入服务
+            {t('integrations.connectButton')}
           </Button>
         ) : null}
       </div>
@@ -43,11 +44,11 @@ export function McpServersTab() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>服务</TableHead>
-              <TableHead>工具</TableHead>
-              <TableHead>智能体调用</TableHead>
-              <TableHead>状态</TableHead>
-              <TableHead>工具更新于</TableHead>
+              <TableHead>{t('integrations.service')}</TableHead>
+              <TableHead>{t('nouns.tool')}</TableHead>
+              <TableHead>{t('integrations.agentCalls')}</TableHead>
+              <TableHead>{t('common.status')}</TableHead>
+              <TableHead>{t('integrations.toolsUpdated')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -62,18 +63,18 @@ export function McpServersTab() {
                     <div className='text-muted-foreground font-mono text-xs'>{server.key}</div>
                   </TableCell>
                   <TableCell className='text-sm'>
-                    {enabledTools === server.tools.length ? `${server.tools.length} 个` : `${enabledTools} / ${server.tools.length} 个启用`}
+                    {enabledTools === server.tools.length ? t('integrations.toolCount', { count: server.tools.length }) : t('integrations.toolsEnabled', { enabled: enabledTools, count: server.tools.length })}
                   </TableCell>
                   <TableCell className='text-sm'>{mcpApprovalMode[server.approvalMode].label}</TableCell>
                   <TableCell>
                     {!server.isEnabled ? (
-                      <Badge variant='outline'>已停用</Badge>
+                      <Badge variant='outline'>{t('common.disabled')}</Badge>
                     ) : server.lastError ? (
                       <Badge variant='destructive' title={server.lastError}>
-                        连接异常
+                        {t('integrations.connectionProblem')}
                       </Badge>
                     ) : (
-                      <Badge variant='success'>正常</Badge>
+                      <Badge variant='success'>{t('common.active')}</Badge>
                     )}
                   </TableCell>
                   <TableCell className='text-muted-foreground text-sm'>{formatTime(server.toolsRefreshedAt)}</TableCell>
@@ -87,7 +88,7 @@ export function McpServersTab() {
       ) : servers.isError ? (
         <ErrorState query={servers} />
       ) : (
-        <EmptyState title='还没有接入外部服务' description='接入一个 MCP 服务，智能体就能调用它的工具，例如在 GitHub 上建 issue、查 Notion 页面。' />
+        <EmptyState title={t('integrations.noServices')} description={t('integrations.noServicesHint')} />
       )}
       <McpServerFormDialog open={creating} onOpenChange={setCreating} onSaved={(server) => router.push(`/integrations/mcp/view?id=${server.id}`)} />
     </div>

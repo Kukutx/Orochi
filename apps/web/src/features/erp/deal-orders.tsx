@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
+import { t } from '@ainative/i18n';
 import { StatusBadge } from '@/components/app/status-badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { api } from '@/lib/api';
@@ -23,7 +24,7 @@ export function DealOrders({ dealId }: { dealId: string }) {
     <Card>
       <CardHeader>
         <CardTitle>
-          销售订单 <span className='text-muted-foreground font-normal'>{orders.data.total}</span>
+          {t('nouns.salesOrders')} <span className='text-muted-foreground font-normal'>{orders.data.total}</span>
         </CardTitle>
       </CardHeader>
       <CardContent>
@@ -35,7 +36,7 @@ export function DealOrders({ dealId }: { dealId: string }) {
                   {o.number}
                 </Link>
                 <p className='text-muted-foreground text-xs'>
-                  {formatDate(o.orderDate)} · {o.lines.length} 种产品
+                  {t('erp.dateAndProducts', { date: formatDate(o.orderDate), count: o.lines.length })}
                 </p>
               </div>
               <span className='tabular-nums'>{formatAmount(o.total, o.currency)}</span>

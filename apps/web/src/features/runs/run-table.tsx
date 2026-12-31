@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { RunDto } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { RestrictedLabel } from '@/components/app/restricted-note';
 import { StatusBadge } from '@/components/app/status-badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -10,12 +11,12 @@ export function RunTable({ runs, showAgent = true }: { runs: RunDto[]; showAgent
     <Table>
       <TableHeader>
         <TableRow>
-          {showAgent ? <TableHead>智能体</TableHead> : null}
-          <TableHead>状态</TableHead>
-          <TableHead>总结</TableHead>
-          <TableHead className='text-right'>步数</TableHead>
-          <TableHead className='text-right'>花费</TableHead>
-          <TableHead>开始时间</TableHead>
+          {showAgent ? <TableHead>{t('nouns.agent')}</TableHead> : null}
+          <TableHead>{t('common.status')}</TableHead>
+          <TableHead>{t('runs.summary')}</TableHead>
+          <TableHead className='text-right'>{t('runs.stepCount')}</TableHead>
+          <TableHead className='text-right'>{t('common.cost')}</TableHead>
+          <TableHead>{t('runs.startTime')}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -27,7 +28,7 @@ export function RunTable({ runs, showAgent = true }: { runs: RunDto[]; showAgent
             </TableCell>
             <TableCell className='max-w-md'>
               <Link href={`/runs/view?id=${run.id}`} className='line-clamp-1 hover:underline'>
-                {run.error ?? run.summary ?? (run.contentHidden ? <RestrictedLabel /> : '查看过程')}
+                {run.error ?? run.summary ?? (run.contentHidden ? <RestrictedLabel /> : t('runs.seeDetails'))}
               </Link>
             </TableCell>
             <TableCell className='text-right'>{run.steps}</TableCell>

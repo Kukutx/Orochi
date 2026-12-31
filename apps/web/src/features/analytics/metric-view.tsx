@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { AnalyticsChart, AnalyticsInterval, AnalyticsKpiDto, AnalyticsRange, MetricResultDto } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { Icons } from '@/components/icons';
 import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -69,7 +70,7 @@ export function MetricChart({ result, chart, height }: { result: MetricResultDto
 export function ChangeBadge({ value, previous, isRatio, label }: { value?: number; previous?: number; isRatio: boolean; label?: string }) {
   const change = describeChange(value, previous, isRatio);
   if (!change) {
-    return <span className='text-muted-foreground text-xs'>{label ? `${label}：无可比数据` : '无可比数据'}</span>;
+    return <span className='text-muted-foreground text-xs'>{label ? t('analytics.nothingToCompareFor', { label }) : t('analytics.nothingToCompare')}</span>;
   }
 
   return (
@@ -106,7 +107,7 @@ export function KpiCard({ kpi, range }: { kpi: AnalyticsKpiDto; range: Analytics
 export function RangeSelect({ value, onChange, className }: { value: AnalyticsRange; onChange: (range: AnalyticsRange) => void; className?: string }) {
   return (
     <Select value={value} onValueChange={(v) => onChange(v as AnalyticsRange)}>
-      <SelectTrigger className={cn('w-32', className)} aria-label='统计区间'>
+      <SelectTrigger className={cn('w-32', className)} aria-label={t('analytics.period')}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -129,13 +130,13 @@ export function MetricTable({ result }: { result: MetricResultDto }) {
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className='min-w-32'>时间</TableHead>
+            <TableHead className='min-w-32'>{t('analytics.time')}</TableHead>
             {series.map((s) => (
               <TableHead key={s.key} className='text-right'>
                 {s.label}
               </TableHead>
             ))}
-            {showTotal ? <TableHead className='text-right'>{result.isRatio ? '整体' : '合计'}</TableHead> : null}
+            {showTotal ? <TableHead className='text-right'>{result.isRatio ? t('analytics.overall') : t('common.total')}</TableHead> : null}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -153,7 +154,7 @@ export function MetricTable({ result }: { result: MetricResultDto }) {
         </TableBody>
         <TableFooter>
           <TableRow>
-            <TableCell>{result.isRatio ? '整个区间' : '合计'}</TableCell>
+            <TableCell>{result.isRatio ? t('analytics.wholeRange') : t('common.total')}</TableCell>
             {series.map((s) => (
               <TableCell key={s.key} className='text-right tabular-nums'>
                 {formatMetric(s.total, result.unit, result.currency)}
@@ -171,8 +172,8 @@ export function MetricTable({ result }: { result: MetricResultDto }) {
 export function downloadCsv(result: MetricResultDto) {
   const series = chartSeries(result);
   const escape = (text: string) => (/[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text);
-  const unit = result.unit === 'amount' ? `（${result.currency ?? ''}）` : result.unit === 'percent' ? '（%）' : result.unit === 'usd' ? '（USD）' : '';
-  const header = ['日期', ...series.map((s) => `${s.label}${unit}`), ...(series.length > 1 ? [`${result.isRatio ? '整体' : '合计'}${unit}`] : [])];
+  const unit = result.unit === 'amount' ? t('analytics.unitCurrency', { currency: result.currency ?? '' }) : result.unit === 'percent' ? t('analytics.unitPercent') : result.unit === 'usd' ? t('analytics.unitUsd') : '';
+  const header = [t('common.date'), ...series.map((s) => `${s.label}${unit}`), ...(series.length > 1 ? [`${result.isRatio ? t('analytics.overall') : t('common.total')}${unit}`] : [])];
   const rows = result.points.map((point, i) => [
     point.date,
     ...series.map((s) => String(s.points[i]?.value ?? '')),

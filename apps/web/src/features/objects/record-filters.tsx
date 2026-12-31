@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import type { ObjectDefinitionDto, ObjectFieldDto, ObjectFilterOperator, ObjectRecordDto, ObjectRecordFilter } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { Icons } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -58,7 +59,7 @@ export function RecordFilters({
   const describe = (filter: ObjectRecordFilter) => {
     const field = definition.fields.find((f) => f.key === filter.field)!;
     if (valueless(filter.operator!)) {
-      return `${field.label}：${operatorLabels[filter.operator!]}`;
+      return t('objects.filterText', { label: field.label, operator: operatorLabels[filter.operator!] });
     }
 
     return `${field.label} ${operatorLabels[filter.operator!]} ${valueText(field, filter.value, names, records)}`;
@@ -71,18 +72,18 @@ export function RecordFilters({
           <button type='button' className='min-w-0 truncate py-1 pl-3 hover:underline' onClick={() => setEditing(index)}>
             {describe(filter)}
           </button>
-          <Button type='button' size='icon' variant='ghost' className='size-8' onClick={() => onChange(filters.filter((_, i) => i !== index))} aria-label={`去掉筛选：${describe(filter)}`}>
+          <Button type='button' size='icon' variant='ghost' className='size-8' onClick={() => onChange(filters.filter((_, i) => i !== index))} aria-label={t('objects.removeFilter', { filter: describe(filter) })}>
             <Icons.close className='size-3.5' />
           </Button>
         </span>
       ))}
       <Button type='button' size='sm' variant='outline' aria-expanded={editing === filters.length} onClick={() => setEditing(editing === filters.length ? undefined : filters.length)}>
         <Icons.adjustments />
-        添加筛选
+        {t('objects.addFilter')}
       </Button>
       {filters.length > 1 ? (
         <Button type='button' size='sm' variant='ghost' onClick={() => onChange([])}>
-          清空
+          {t('common.clearAll')}
         </Button>
       ) : null}
       {editing !== undefined ? (
@@ -108,19 +109,19 @@ export function RecordFilters({
 
 /** 关联条件存的是对方的 ID：名称来自刚才的选择，刷新页面以后从查到的记录里取。 */
 function valueName(filter: ObjectRecordFilter, names: Record<string, string>, records: ObjectRecordDto[]) {
-  return names[String(filter.value)] ?? records.map((r) => r.links[filter.field]).find((l) => l?.id === filter.value)?.title ?? '所选的记录';
+  return names[String(filter.value)] ?? records.map((r) => r.links[filter.field]).find((l) => l?.id === filter.value)?.title ?? t('objects.chosenRecord');
 }
 
 function valueText(field: ObjectFieldDto, value: unknown, names: Record<string, string>, records: ObjectRecordDto[]) {
   switch (field.type) {
     case 'link':
-      return `「${valueName({ field: field.key, value }, names, records)}」`;
+      return t('objects.quotedName', { name: valueName({ field: field.key, value }, names, records) });
     case 'checkbox':
-      return value === true ? '是' : '否';
+      return value === true ? t('common.yes') : t('common.no');
     case 'date':
       return formatDate(String(value));
     default:
-      return `「${String(value)}」`;
+      return t('objects.quotedValue', { value: String(value) });
   }
 }
 
@@ -167,7 +168,7 @@ function FilterForm({
           setPicked(undefined);
         }}
       >
-        <SelectTrigger className='w-40' aria-label='筛选字段'>
+        <SelectTrigger className='w-40' aria-label={t('objects.filterField')}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -179,7 +180,7 @@ function FilterForm({
         </SelectContent>
       </Select>
       <Select value={operator} onValueChange={(next) => setOperator(next as ObjectFilterOperator)}>
-        <SelectTrigger className='w-28' aria-label='比较方式'>
+        <SelectTrigger className='w-28' aria-label={t('objects.filterOperator')}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -194,11 +195,11 @@ function FilterForm({
         <div className='w-56 max-w-full'>
           {field.type === 'select' || field.type === 'multi_select' || field.type === 'checkbox' ? (
             <Select value={value} onValueChange={setValue}>
-              <SelectTrigger className='w-full' aria-label='筛选的值'>
-                <SelectValue placeholder='请选择' />
+              <SelectTrigger className='w-full' aria-label={t('objects.filterValue')}>
+                <SelectValue placeholder={t('common.pleaseChoose')} />
               </SelectTrigger>
               <SelectContent>
-                {(field.type === 'checkbox' ? [['true', '是'], ['false', '否']] : field.options.map((o) => [o, o])).map(([option, text]) => (
+                {(field.type === 'checkbox' ? [['true', t('common.yes')], ['false', t('common.no')]] : field.options.map((o) => [o, o])).map(([option, text]) => (
                   <SelectItem key={option} value={option}>
                     {text}
                   </SelectItem>
@@ -208,7 +209,7 @@ function FilterForm({
           ) : field.type === 'link' ? (
             <LinkPicker
               target={field.linkTarget!}
-              value={value ? { id: value, name: picked ?? '所选的记录' } : null}
+              value={value ? { id: value, name: picked ?? t('objects.chosenRecord') } : null}
               onChange={(record) => {
                 setValue(record?.id ?? '');
                 setPicked(record?.name);
@@ -217,7 +218,7 @@ function FilterForm({
           ) : (
             <Input
               autoFocus
-              aria-label='筛选的值'
+              aria-label={t('objects.filterValue')}
               type={field.type === 'number' ? 'number' : field.type === 'date' ? 'date' : 'text'}
               step='any'
               value={value}
@@ -232,10 +233,10 @@ function FilterForm({
         </div>
       ) : null}
       <Button type='button' size='sm' disabled={!complete} onClick={apply}>
-        应用
+        {t('objects.apply')}
       </Button>
       <Button type='button' size='sm' variant='ghost' onClick={onCancel}>
-        取消
+        {t('common.cancel')}
       </Button>
     </div>
   );

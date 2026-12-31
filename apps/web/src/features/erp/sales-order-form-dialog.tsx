@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { ErpSalesOrderDto } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { CurrencySelect } from '@/components/app/currency-select';
 import { EditConflictAlert, isEditConflict, ReloadableForm, useEditVersion } from '@/components/app/edit-conflict';
 import { useSession } from '@/components/app/session-provider';
@@ -76,12 +77,12 @@ function SalesOrderForm({
     const id = order!.id;
     return queryClient.fetchQuery({ queryKey: queryKeys.erpSalesOrder(id), queryFn: ({ signal }) => api.erp.salesOrders.get(id, signal), staleTime: 0 });
   });
-  const [deal, setDeal] = useState(order?.dealId ? { id: order.dealId, title: order.dealTitle ?? '商机' } : defaults?.deal);
+  const [deal, setDeal] = useState(order?.dealId ? { id: order.dealId, title: order.dealTitle ?? t('nouns.deal') } : defaults?.deal);
   const [company, setCompany] = useState<PickedRecord | null>(
-    order ? (order.companyId ? { id: order.companyId, name: order.companyName ?? '客户' } : null) : (defaults?.company ?? null),
+    order ? (order.companyId ? { id: order.companyId, name: order.companyName ?? t('nouns.customer') } : null) : (defaults?.company ?? null),
   );
   const [contact, setContact] = useState<PickedRecord | null>(
-    order ? (order.contactId ? { id: order.contactId, name: order.contactName ?? '联系人' } : null) : (defaults?.contact ?? null),
+    order ? (order.contactId ? { id: order.contactId, name: order.contactName ?? t('nouns.contact') } : null) : (defaults?.contact ?? null),
   );
   const [warehouseId, setWarehouseId] = useState(order?.warehouseId);
   const [currency, setCurrency] = useState(order?.currency ?? defaults?.deal?.currency ?? session?.tenant.defaultCurrency ?? '');
@@ -128,21 +129,21 @@ function SalesOrderForm({
       }}
     >
       <DialogHeader>
-        <DialogTitle>{order ? `编辑销售订单 ${order.number}` : '新建销售订单'}</DialogTitle>
+        <DialogTitle>{order ? t('erp.editSales', { number: order.number }) : t('erp.newSales')}</DialogTitle>
       </DialogHeader>
       {deal ? (
         <div className='bg-muted/50 flex items-center gap-2 rounded-md px-3 py-2 text-sm'>
           <Icons.crm className='text-muted-foreground size-4' />
-          <span className='text-muted-foreground'>关联商机</span>
+          <span className='text-muted-foreground'>{t('erp.linkedDeal')}</span>
           <span className='truncate font-medium'>{deal.title}</span>
-          <Button type='button' size='icon' variant='ghost' className='ml-auto size-6' onClick={() => setDeal(undefined)} aria-label='不关联商机'>
+          <Button type='button' size='icon' variant='ghost' className='ml-auto size-6' onClick={() => setDeal(undefined)} aria-label={t('erp.noDeal')}>
             <Icons.close className='size-4' />
           </Button>
         </div>
       ) : null}
       <div className='grid gap-4 sm:grid-cols-3'>
         <div className='grid gap-2'>
-          <Label>客户</Label>
+          <Label>{t('nouns.customer')}</Label>
           <RecordPicker
             kind='company'
             value={company}
@@ -152,46 +153,46 @@ function SalesOrderForm({
                 setContact(null);
               }
             }}
-            placeholder={deal ? '留空则用商机的客户' : undefined}
+            placeholder={deal ? t('erp.customerFromDeal') : undefined}
           />
         </div>
         <div className='grid gap-2'>
-          <Label>联系人</Label>
+          <Label>{t('nouns.contact')}</Label>
           <RecordPicker kind='contact' value={contact} onChange={setContact} companyId={company?.id} />
         </div>
         <OwnerSelect value={owner} onChange={setOwner} allowNone={!!order} />
         <div className='grid gap-2'>
-          <Label>发货仓库</Label>
+          <Label>{t('erp.shipWarehouse')}</Label>
           <WarehouseSelect value={warehouseId} onChange={setWarehouseId} allowDefault />
         </div>
         <div className='grid gap-2'>
-          <Label htmlFor='so-date'>下单日期</Label>
+          <Label htmlFor='so-date'>{t('erp.orderDate')}</Label>
           <Input id='so-date' type='date' value={orderDate} onChange={(e) => setOrderDate(e.target.value)} />
         </div>
         <div className='grid gap-2'>
-          <Label>货币</Label>
+          <Label>{t('common.currency')}</Label>
           <CurrencySelect value={currency} onChange={setCurrency} className='w-full' />
         </div>
       </div>
       <div className='grid gap-2'>
-        <Label>明细</Label>
+        <Label>{t('erp.lines')}</Label>
         <OrderLinesEditor lines={lines} onChange={setLines} currency={currency} priceOf={(p) => p.price} showAvailability />
       </div>
       <div className='grid gap-2'>
-        <Label htmlFor='so-note'>备注</Label>
-        <Textarea id='so-note' value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder='交付要求、开票信息等' />
+        <Label htmlFor='so-note'>{t('common.note')}</Label>
+        <Textarea id='so-note' value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder={t('erp.salesNoteHint')} />
       </div>
-      <EditConflictAlert edit={edit} subject='销售订单' onLoadLatest={onReload} onOverwrite={() => save.mutate(false)} disabled={save.isPending} />
+      <EditConflictAlert edit={edit} subject={t('nouns.salesOrder')} onLoadLatest={onReload} onOverwrite={() => save.mutate(false)} disabled={save.isPending} />
       <DialogFooter>
         <Button type='button' variant='outline' onClick={onClose}>
-          取消
+          {t('common.cancel')}
         </Button>
         <Button type='submit' value='save' variant={order ? 'default' : 'outline'} disabled={save.isPending || edit.conflict || !lines.length}>
-          {order ? '保存' : '保存草稿'}
+          {order ? t('common.save') : t('erp.saveDraft')}
         </Button>
         {order ? null : (
-          <Button type='submit' value='confirm' disabled={save.isPending || edit.conflict || !lines.length} title='保存后立即预留库存，库存不够时不会保存'>
-            保存并确认
+          <Button type='submit' value='confirm' disabled={save.isPending || edit.conflict || !lines.length} title={t('erp.saveAndConfirmHint')}>
+            {t('erp.saveAndConfirm')}
           </Button>
         )}
       </DialogFooter>

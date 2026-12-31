@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
+import { t } from '@ainative/i18n';
 import { EmptyState } from '@/components/app/empty-state';
 import { PageHeader } from '@/components/app/page-header';
 import { ErrorState } from '@/components/app/query-state';
@@ -29,21 +30,21 @@ export default function AgentsPage() {
   return (
     <div className='space-y-6 p-6'>
       <PageHeader
-        title='智能体'
-        description='你的 AI 员工：每位都有岗位、上级、权限和预算，被指派任务或收到消息时自动醒来工作。'
+        title={t('nouns.agents')}
+        description={t('agents.intro')}
         actions={
           can('agents.manage') ? (
             <Button onClick={() => setCreating(true)}>
               <Icons.add />
-              招聘智能体
+              {t('agents.hire')}
             </Button>
           ) : null
         }
       />
       <Tabs defaultValue='list'>
         <TabsList>
-          <TabsTrigger value='list'>成员</TabsTrigger>
-          <TabsTrigger value='org'>组织架构</TabsTrigger>
+          <TabsTrigger value='list'>{t('nouns.members')}</TabsTrigger>
+          <TabsTrigger value='org'>{t('agents.orgChart')}</TabsTrigger>
         </TabsList>
         <TabsContent value='list' className='mt-4'>
           {agents.isPending ? (
@@ -51,7 +52,7 @@ export default function AgentsPage() {
           ) : agents.isError && !agents.data ? (
             <ErrorState query={agents} />
           ) : active.length === 0 ? (
-            <EmptyState title='还没有智能体' description='招聘第一位 AI 员工，开始分配工作。' />
+            <EmptyState title={t('agents.empty')} description={t('agents.emptyHint')} />
           ) : (
             <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-3'>
               {active.map((agent) => (
@@ -67,9 +68,9 @@ export default function AgentsPage() {
                       </div>
                     </CardHeader>
                     <CardContent className='text-muted-foreground space-y-1 text-sm'>
-                      <p className='line-clamp-2'>{agent.instructions || '（未填写岗位职责）'}</p>
+                      <p className='line-clamp-2'>{agent.instructions || t('agents.noInstructionsInList')}</p>
                       <p>
-                        {agent.model} · 本月 {formatUsd(agent.spentThisMonthUsd)}
+                        {t('agents.modelAndSpend', { model: agent.model, spent: formatUsd(agent.spentThisMonthUsd) })}
                         {agent.monthlyBudgetUsd > 0 ? ` / ${formatUsd(agent.monthlyBudgetUsd)}` : ''}
                       </p>
                     </CardContent>

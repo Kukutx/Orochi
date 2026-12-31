@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import type { ObjectDefinitionDto, ObjectFieldDto, ObjectFilterOperator, ObjectLinkDto, ObjectRecordDto } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { formatCustomValue } from '@/components/app/custom-fields';
 import { useSession } from '@/components/app/session-provider';
 import { catalogQueries } from '@/lib/catalogs';
@@ -41,11 +42,11 @@ export function linkHref(target: string, id: string) {
 export function linkTitle(link: ObjectLinkDto) {
   switch (link.status) {
     case 'found':
-      return link.title ?? '未命名';
+      return link.title ?? t('objects.untitled');
     case 'missing':
-      return '已被删除';
+      return t('objects.deletedRecord');
     default:
-      return '没有权限查看';
+      return t('objects.hiddenRecord');
   }
 }
 
@@ -71,13 +72,13 @@ export function recordSummary(definition: ObjectDefinitionDto, record: ObjectRec
 }
 
 export const operatorLabels: Record<ObjectFilterOperator, string> = {
-  equals: '等于',
-  not_equals: '不等于',
-  contains: '包含',
-  at_least: '不小于',
-  at_most: '不大于',
-  empty: '没有填',
-  not_empty: '已填',
+  get equals() { return t('objects.opEquals'); },
+  get not_equals() { return t('objects.opNotEquals'); },
+  get contains() { return t('objects.opContains'); },
+  get at_least() { return t('objects.opAtLeast'); },
+  get at_most() { return t('objects.opAtMost'); },
+  get empty() { return t('objects.opEmpty'); },
+  get not_empty() { return t('objects.opNotEmpty'); },
 };
 
 /** 每种字段能用的比较方式，第一个是默认；和后端 ObjectRecordHandlers.Supports 一致。 */

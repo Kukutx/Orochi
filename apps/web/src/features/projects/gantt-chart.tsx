@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import type { ProjectMilestoneDto, ProjectScheduleDto, ScheduledTaskDto, WorkItemStatus } from '@ainative/api-client';
+import { formatDay } from '@ainative/i18n';
+import { t } from '@ainative/i18n';
 import { Icons } from '@/components/icons';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -24,7 +26,7 @@ type Cell = { key: string; label: string; x: number; width: number; muted?: bool
 type Row = { kind: 'milestone'; milestone: ProjectMilestoneDto } | { kind: 'group'; label: string } | { kind: 'task'; task: ScheduledTaskDto };
 
 const DAY_WIDTH: Record<Zoom, number> = { day: 36, week: 14, month: 5 };
-const ZOOM_LABEL: Record<Zoom, string> = { day: '日', week: '周', month: '月' };
+const ZOOM_LABEL: Record<Zoom, string> = { get day() { return t('projects.day'); }, get week() { return t('projects.week'); }, get month() { return t('projects.month'); } };
 const ROW_HEIGHT = 36;
 const BAR_HEIGHT = 20;
 /** 左侧任务列宽度（手机上窄一些），月份标签吸附在它右边。 */
@@ -145,11 +147,11 @@ function headerCells(range: { start: number; days: number }, zoom: Zoom, today: 
   const bottom: Cell[] = [];
   if (zoom === 'month') {
     for (let year = new Date(range.start * DAY_MS).getUTCFullYear(); Date.UTC(year, 0, 1) / DAY_MS < end; year++) {
-      top.push(cell(`y${year}`, `${year} 年`, Date.UTC(year, 0, 1) / DAY_MS, Date.UTC(year + 1, 0, 1) / DAY_MS));
+      top.push(cell(`y${year}`, formatDay(new Date(Date.UTC(year, 0, 1)), { year: 'numeric', timeZone: 'UTC' }), Date.UTC(year, 0, 1) / DAY_MS, Date.UTC(year + 1, 0, 1) / DAY_MS));
     }
 
     for (let month = range.start; month < end; month = monthOf(month, 1)) {
-      bottom.push(cell(`m${month}`, `${new Date(month * DAY_MS).getUTCMonth() + 1} 月`, month, monthOf(month, 1)));
+      bottom.push(cell(`m${month}`, formatDay(new Date(month * DAY_MS), { month: 'short', timeZone: 'UTC' }), month, monthOf(month, 1)));
     }
 
     return { top, bottom };
@@ -157,7 +159,7 @@ function headerCells(range: { start: number; days: number }, zoom: Zoom, today: 
 
   for (let month = monthOf(range.start); month < end; month = monthOf(month, 1)) {
     const date = new Date(month * DAY_MS);
-    top.push(cell(`m${month}`, `${date.getUTCFullYear()} 年 ${date.getUTCMonth() + 1} 月`, month, monthOf(month, 1)));
+    top.push(cell(`m${month}`, formatDay(date, { year: 'numeric', month: 'short', timeZone: 'UTC' }), month, monthOf(month, 1)));
   }
 
   for (let day = range.start; day < end; day += zoom === 'day' ? 1 : 7) {
@@ -165,7 +167,7 @@ function headerCells(range: { start: number; days: number }, zoom: Zoom, today: 
     bottom.push(
       zoom === 'day'
         ? { ...cell(`d${day}`, String(date.getUTCDate()), day, day + 1, weekday(day) >= 5), today: day === today }
-        : cell(`w${day}`, `${date.getUTCMonth() + 1}/${date.getUTCDate()}`, day, day + 7),
+        : cell(`w${day}`, formatDay(date, { month: 'numeric', day: 'numeric', timeZone: 'UTC' }), day, day + 7),
     );
   }
 
@@ -188,7 +190,7 @@ function buildRows(data: ProjectScheduleDto): Row[] {
 
   const rest = byMilestone.get('') ?? [];
   if (rest.length && data.milestones.length) {
-    rows.push({ kind: 'group', label: '未归入里程碑' });
+    rows.push({ kind: 'group', label: t('projects.noMilestone') });
   }
 
   rows.push(...rest.map((task) => ({ kind: 'task' as const, task })));
@@ -248,11 +250,11 @@ export function GanttChart({ data, editable }: { data: ProjectScheduleDto; edita
       api.workItems.schedule(task.id, { ...dates, shiftDependents: shift, expectedUpdatedAt: task.updatedAt }),
     onSuccess: (result) => {
       if (result.shifted.length) {
-        toast.success(`已顺延 ${result.shifted.length} 个后续任务`, {
+        toast.success(t('projects.shifted', { count: result.shifted.length }), {
           description: result.shifted
             .slice(0, 5)
-            .map((s) => `${s.key} 推迟 ${s.days} 天`)
-            .join('，'),
+            .map((s) => t('projects.postponed', { key: s.key, days: s.days }))
+            .join(t('common.tagSeparator')),
         });
       }
     },
@@ -278,14 +280,14 @@ export function GanttChart({ data, editable }: { data: ProjectScheduleDto; edita
   };
 
   if (!rows.length) {
-    return <p className='text-muted-foreground py-8 text-center text-sm'>项目里还没有任务和里程碑。</p>;
+    return <p className='text-muted-foreground py-8 text-center text-sm'>{t('projects.ganttEmpty')}</p>;
   }
 
   return (
     <div className='space-y-3'>
       <div className='flex flex-wrap items-center justify-between gap-3'>
         <div className='flex flex-wrap items-center gap-4'>
-          <div className='inline-flex rounded-md border p-0.5' role='group' aria-label='时间刻度'>
+          <div className='inline-flex rounded-md border p-0.5' role='group' aria-label={t('projects.timeScale')}>
             {(Object.keys(ZOOM_LABEL) as Zoom[]).map((z) => (
               <Button key={z} size='sm' variant={zoom === z ? 'secondary' : 'ghost'} className='h-7 px-3' aria-pressed={zoom === z} onClick={() => setZoom(z)}>
                 {ZOOM_LABEL[z]}
@@ -296,27 +298,27 @@ export function GanttChart({ data, editable }: { data: ProjectScheduleDto; edita
             <div className='flex items-center gap-2'>
               <Switch id='gantt-shift' checked={shift} onCheckedChange={setShift} />
               <Label htmlFor='gantt-shift' className='font-normal'>
-                顺延后续任务
+                {t('projects.shiftFollowing')}
               </Label>
             </div>
           ) : null}
         </div>
         <div className='text-muted-foreground flex flex-wrap items-center gap-3 text-xs'>
-          {data.conflicts ? <Badge variant='destructive'>{data.conflicts} 处排期冲突</Badge> : null}
-          {data.unscheduled ? <span>{data.unscheduled} 个任务未排期</span> : null}
+          {data.conflicts ? <Badge variant='destructive'>{t('projects.conflicts', { count: data.conflicts })}</Badge> : null}
+          {data.unscheduled ? <span>{t('projects.unscheduledTasks', { count: data.unscheduled })}</span> : null}
           <span className='flex items-center gap-1.5'>
             <span className='ring-offset-background inline-block h-2.5 w-5 rounded-sm bg-sky-500 ring-2 ring-red-500 ring-offset-1' />
-            关键路径
+            {t('projects.criticalPath')}
           </span>
           <span className='flex items-center gap-1.5'>
             <svg width='20' height='6' aria-hidden>
               <line x1='0' y1='3' x2='20' y2='3' className='stroke-red-500' strokeWidth='1.5' strokeDasharray='4 3' />
             </svg>
-            冲突的依赖
+            {t('projects.conflictingDependency')}
           </span>
           <span className='flex items-center gap-1.5'>
             <span className='inline-block h-3 w-px bg-red-500' />
-            今天
+            {t('common.today')}
           </span>
         </div>
       </div>
@@ -327,7 +329,7 @@ export function GanttChart({ data, editable }: { data: ProjectScheduleDto; edita
               className={cn('bg-background text-muted-foreground sticky left-0 z-30 flex items-end border-r px-3 pb-1.5 text-xs', LEFT_COLUMN)}
               style={{ height: 48 }}
             >
-              任务
+              {t('nouns.tasks')}
             </div>
             <div className='relative shrink-0' style={{ width, height: 48 }}>
               {header.top.map((c) => (
@@ -354,7 +356,7 @@ export function GanttChart({ data, editable }: { data: ProjectScheduleDto; edita
                 </div>
               ))}
               {inRange(today) ? (
-                <div className='absolute bottom-0 size-1.5 -translate-x-1/2 rounded-full bg-red-500' style={{ left: x(today) + dw / 2 }} title='今天' />
+                <div className='absolute bottom-0 size-1.5 -translate-x-1/2 rounded-full bg-red-500' style={{ left: x(today) + dw / 2 }} title={t('common.today')} />
               ) : null}
             </div>
           </div>
@@ -391,7 +393,7 @@ export function GanttChart({ data, editable }: { data: ProjectScheduleDto; edita
                     key={`bg${index}`}
                     className={cn('absolute inset-x-0 border-b', schedulable && 'hover:bg-accent/40 cursor-copy')}
                     style={{ top, height: ROW_HEIGHT }}
-                    title={schedulable ? '双击把这个任务安排到这一天' : undefined}
+                    title={schedulable ? t('projects.scheduleHere') : undefined}
                     onDoubleClick={(e) => {
                       if (!schedulable) {
                         return;
@@ -407,7 +409,7 @@ export function GanttChart({ data, editable }: { data: ProjectScheduleDto; edita
                 <div
                   className='border-primary/50 pointer-events-none absolute inset-y-0 border-l border-dashed'
                   style={{ left: x(toDay(data.project.targetDate) + 1) }}
-                  title={`项目目标 ${formatDate(data.project.targetDate)}`}
+                  title={t('projects.projectTarget', { date: formatDate(data.project.targetDate) })}
                 />
               ) : null}
               {inRange(today) ? <div className='pointer-events-none absolute inset-y-0 z-[1] w-px bg-red-500/70' style={{ left: x(today) + dw / 2 }} /> : null}
@@ -460,7 +462,7 @@ export function GanttChart({ data, editable }: { data: ProjectScheduleDto; edita
                         m.completedAt ? 'bg-success' : m.isOverdue ? 'bg-destructive' : 'bg-primary',
                       )}
                       style={{ left: x(toDay(m.dueDate)) + dw / 2 - 6, top: index * ROW_HEIGHT + ROW_HEIGHT / 2 - 6 }}
-                      title={`${m.name} · ${formatDate(m.dueDate)} 截止${m.completedAt ? '（已完成）' : m.isOverdue ? '（已逾期）' : ''}`}
+                      title={t('projects.milestoneTooltip', { name: m.name, date: formatDate(m.dueDate), state: m.completedAt ? t('projects.doneSuffix') : m.isOverdue ? t('projects.overdueSuffix') : '' })}
                     />
                   );
                 }
@@ -483,11 +485,11 @@ export function GanttChart({ data, editable }: { data: ProjectScheduleDto; edita
                 const top = index * ROW_HEIGHT + (ROW_HEIGHT - BAR_HEIGHT) / 2;
                 const tooltip = [
                   `${task.key} ${task.title}`,
-                  `${formatDay(span.start)} – ${formatDay(span.end)}（${span.end - span.start + 1} 天）`,
+                  t('projects.spanAndDays', { start: formatDay(span.start), end: formatDay(span.end), days: span.end - span.start + 1 }),
                   workItemStatus[task.status].label + (task.assignee?.name ? ` · ${task.assignee.name}` : ''),
-                  task.critical ? '关键路径：它晚一天，项目就跟着晚一天' : null,
-                  task.waitingOn ? `等待 ${task.waitingOn} 个前置任务关闭` : null,
-                  task.isOverdue ? '已逾期' : null,
+                  task.critical ? t('projects.criticalHint') : null,
+                  task.waitingOn ? t('projects.waitingOn', { count: task.waitingOn }) : null,
+                  task.isOverdue ? t('common.overdue') : null,
                 ]
                   .filter(Boolean)
                   .join('\n');
@@ -496,7 +498,7 @@ export function GanttChart({ data, editable }: { data: ProjectScheduleDto; edita
                     <div
                       role='button'
                       tabIndex={0}
-                      aria-label={`${task.key} ${task.title}，${formatDay(span.start)} 至 ${formatDay(span.end)}${movable ? '，拖动或用方向键调整日期' : ''}`}
+                      aria-label={t('projects.barLabel', { key: task.key, title: task.title, start: formatDay(span.start), end: formatDay(span.end), hint: movable ? t('projects.barMovable') : '' })}
                       title={tooltip}
                       className={cn(
                         'focus-visible:outline-ring absolute z-[3] touch-none rounded-sm shadow-sm select-none focus-visible:outline-2 focus-visible:outline-offset-2',
@@ -591,9 +593,9 @@ export function GanttChart({ data, editable }: { data: ProjectScheduleDto; edita
       </div>
       <p className='text-muted-foreground text-xs'>
         {editable
-          ? '拖动时间条调整日期，拖两端改开始或截止日期；选中时间条后可用 ← → 移动一天，Shift + ← → 改截止日期，回车打开任务。未排期的任务在它那一行双击即可安排。'
-          : '点击时间条打开任务。'}
-        {data.truncated ? ' 任务太多，只排了其中 500 个（优先未完成、截止早的）。' : null}
+          ? t('projects.ganttHelp')
+          : t('projects.ganttHelpReadOnly')}
+        {data.truncated ? t('projects.ganttTooMany') : null}
       </p>
     </div>
   );
@@ -606,7 +608,7 @@ function RowLabel({ row }: { row: Row }) {
       <div className='bg-muted/40 flex items-center gap-2 border-b px-3 text-sm font-medium' style={{ height: ROW_HEIGHT }}>
         <Icons.milestone className='text-muted-foreground size-4 shrink-0' />
         <span className='min-w-0 flex-1 truncate'>{m.name}</span>
-        <span className='text-muted-foreground shrink-0 text-xs font-normal tabular-nums'>{m.dueDate ? formatDate(m.dueDate) : '无截止'}</span>
+        <span className='text-muted-foreground shrink-0 text-xs font-normal tabular-nums'>{m.dueDate ? formatDate(m.dueDate) : t('projects.noDue')}</span>
       </div>
     );
   }
@@ -632,11 +634,11 @@ function RowLabel({ row }: { row: Row }) {
         {task.title}
       </Link>
       {task.waitingOn && !closed ? (
-        <span title={`等待 ${task.waitingOn} 个前置任务关闭`} className='shrink-0'>
-          <Icons.hourglass className='size-3.5 text-warning' aria-label={`等待 ${task.waitingOn} 个前置任务关闭`} />
+        <span title={t('projects.waitingOn', { count: task.waitingOn })} className='shrink-0'>
+          <Icons.hourglass className='size-3.5 text-warning' aria-label={t('projects.waitingOn', { count: task.waitingOn })} />
         </span>
       ) : null}
-      {!task.startDate && !task.dueDate ? <span className='text-muted-foreground shrink-0 text-xs'>未排期</span> : null}
+      {!task.startDate && !task.dueDate ? <span className='text-muted-foreground shrink-0 text-xs'>{t('projects.unscheduled')}</span> : null}
       {task.assignee?.name ? <span className='text-muted-foreground hidden max-w-20 shrink-0 truncate text-xs sm:inline'>{task.assignee.name}</span> : null}
     </div>
   );

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { CreateWorkItemRequest, WorkItemPriority } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -78,19 +79,19 @@ function TaskForm({ parentId, projectId, milestoneId, onClose }: { parentId?: st
       }}
     >
       <DialogHeader>
-        <DialogTitle>{parentId ? '新建子任务' : '新建任务'}</DialogTitle>
+        <DialogTitle>{parentId ? t('tasks.newSubtask') : t('common.newTask')}</DialogTitle>
       </DialogHeader>
       <div className='grid gap-2'>
-        <Label htmlFor='task-title'>标题</Label>
+        <Label htmlFor='task-title'>{t('common.title')}</Label>
         <Input id='task-title' value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required maxLength={300} />
       </div>
       <div className='grid gap-2'>
-        <Label htmlFor='task-description'>描述</Label>
+        <Label htmlFor='task-description'>{t('common.longDescription')}</Label>
         <Textarea id='task-description' value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={4} />
       </div>
       <div className='grid gap-4 sm:grid-cols-2'>
         <div className='grid gap-2'>
-          <Label>优先级</Label>
+          <Label>{t('common.priority')}</Label>
           <Select value={form.priority} onValueChange={(v) => setForm({ ...form, priority: v as WorkItemPriority })}>
             <SelectTrigger className='w-full'>
               <SelectValue />
@@ -105,11 +106,11 @@ function TaskForm({ parentId, projectId, milestoneId, onClose }: { parentId?: st
           </Select>
         </div>
         <div className='grid gap-2'>
-          <Label htmlFor='task-assignee'>负责人</Label>
+          <Label htmlFor='task-assignee'>{t('common.owner')}</Label>
           <ActorSelect
             id='task-assignee'
             value={{ userId: form.assigneeUserId, agentId: form.assigneeAgentId }}
-            noneLabel='暂不指派'
+            noneLabel={t('tasks.notAssignedYet')}
             onChange={(next) => setForm({ ...form, assigneeUserId: next.userId, assigneeAgentId: next.agentId })}
           />
         </div>
@@ -120,7 +121,7 @@ function TaskForm({ parentId, projectId, milestoneId, onClose }: { parentId?: st
           />
         )}
         <div className='grid gap-2'>
-          <Label htmlFor='task-start'>开始日期</Label>
+          <Label htmlFor='task-start'>{t('common.startDate')}</Label>
           <Input
             id='task-start'
             type='date'
@@ -130,7 +131,7 @@ function TaskForm({ parentId, projectId, milestoneId, onClose }: { parentId?: st
           />
         </div>
         <div className='grid gap-2'>
-          <Label htmlFor='task-due'>截止日期</Label>
+          <Label htmlFor='task-due'>{t('common.dueDate')}</Label>
           <Input
             id='task-due'
             type='date'
@@ -140,10 +141,10 @@ function TaskForm({ parentId, projectId, milestoneId, onClose }: { parentId?: st
           />
         </div>
       </div>
-      <p className='text-muted-foreground text-xs'>{parentId ? '子任务跟上级任务在同一个项目和里程碑里。' : null}指派给智能体后它会立即被唤醒并开始处理。</p>
+      <p className='text-muted-foreground text-xs'>{parentId ? t('tasks.subtaskPlace') : null}{t('tasks.assignWakes')}</p>
       <DialogFooter>
         <Button type='submit' disabled={create.isPending}>
-          创建
+          {t('common.create')}
         </Button>
       </DialogFooter>
     </form>

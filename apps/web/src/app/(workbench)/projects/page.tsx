@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { ProjectStatus } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { EmptyState } from '@/components/app/empty-state';
 import { PageHeader } from '@/components/app/page-header';
 import { Pager } from '@/components/app/pager';
@@ -56,15 +57,15 @@ function Projects() {
   return (
     <div className='space-y-6 p-6'>
       <PageHeader
-        title='项目'
-        description='把任务按项目和里程碑组织起来，进度、受阻和逾期实时统计。负责人可以是智能体。'
+        title={t('nouns.projects')}
+        description={t('projects.intro')}
         actions={
           <>
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder='搜索项目'
-              aria-label='搜索项目'
+              placeholder={t('projects.search')}
+              aria-label={t('projects.search')}
               className='w-48'
             />
             <Select
@@ -75,8 +76,8 @@ function Projects() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={OPEN}>未结束</SelectItem>
-                <SelectItem value={ALL}>全部</SelectItem>
+                <SelectItem value={OPEN}>{t('projects.notClosed')}</SelectItem>
+                <SelectItem value={ALL}>{t('common.all')}</SelectItem>
                 {Object.entries(projectStatus).map(([key, meta]) => (
                   <SelectItem key={key} value={key}>
                     {meta.label}
@@ -87,7 +88,7 @@ function Projects() {
             {can('projects.manage') ? (
               <Button onClick={() => setCreating(true)}>
                 <Icons.add />
-                新建项目
+                {t('projects.new')}
               </Button>
             ) : null}
           </>
@@ -103,12 +104,12 @@ function Projects() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>项目</TableHead>
-                  <TableHead>状态</TableHead>
-                  <TableHead className='w-64'>进度</TableHead>
-                  <TableHead>负责人</TableHead>
-                  <TableHead>目标日期</TableHead>
-                  <TableHead className='text-right'>里程碑</TableHead>
+                  <TableHead>{t('nouns.project')}</TableHead>
+                  <TableHead>{t('common.status')}</TableHead>
+                  <TableHead className='w-64'>{t('common.progress')}</TableHead>
+                  <TableHead>{t('common.owner')}</TableHead>
+                  <TableHead>{t('common.targetDate')}</TableHead>
+                  <TableHead className='text-right'>{t('nouns.milestones')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -128,13 +129,13 @@ function Projects() {
                     </TableCell>
                     <TableCell className='text-muted-foreground'>
                       {p.lead?.name ?? '—'}
-                      {p.lead?.kind === 'agent' ? <span className='ml-1 text-xs'>（智能体）</span> : null}
+                      {p.lead?.kind === 'agent' ? <span className='ml-1 text-xs'>{t('common.agentSuffix')}</span> : null}
                     </TableCell>
                     <TableCell className='text-muted-foreground'>
                       {formatDate(p.targetDate)}
                       {p.isOverdue ? (
                         <Badge variant='destructive' className='ml-2'>
-                          已逾期
+                          {t('common.overdue')}
                         </Badge>
                       ) : null}
                     </TableCell>
@@ -148,8 +149,8 @@ function Projects() {
         </Card>
       ) : (
         <EmptyState
-          title={term || filter !== OPEN ? '没有符合条件的项目' : '还没有项目'}
-          description={term || filter !== OPEN ? '换个条件试试。' : '新建项目并设好里程碑，或者在对话里让智能体帮你规划一个。'}
+          title={term || filter !== OPEN ? t('projects.noMatch') : t('projects.none')}
+          description={term || filter !== OPEN ? t('common.tryOtherFilters') : t('projects.noneHint')}
         />
       )}
       <ProjectFormDialog open={creating} onOpenChange={setCreating} onSaved={(id) => router.push(`/projects/view?id=${id}`)} />

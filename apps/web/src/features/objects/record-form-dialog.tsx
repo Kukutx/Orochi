@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { ObjectDefinitionDto, ObjectRecordDto } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { CustomFieldInputs, toFormValues, toRequestValues, type CustomValues } from '@/components/app/custom-fields';
 import { EditConflictAlert, isEditConflict, ReloadableForm, useEditVersion } from '@/components/app/edit-conflict';
 import { FieldMessage, useFieldErrors } from '@/components/app/field-errors';
@@ -111,10 +112,7 @@ function RecordForm({
       }}
     >
       <DialogHeader>
-        <DialogTitle>
-          {record ? '编辑' : '新建'}
-          {definition.name}
-        </DialogTitle>
+        <DialogTitle>{record ? t('objects.editRecord', { name: definition.name }) : t('objects.newRecord', { name: definition.name })}</DialogTitle>
         {definition.description ? <DialogDescription>{definition.description}</DialogDescription> : null}
       </DialogHeader>
       <div className='grid gap-2'>
@@ -132,7 +130,7 @@ function RecordForm({
           aria-invalid={errorOf('title') ? true : undefined}
           required={!numbered}
           maxLength={200}
-          placeholder={numbered && !record ? `留空自动编号，例如 ${definition.numberPrefix}-0001` : undefined}
+          placeholder={numbered && !record ? t('objects.autoNumberHint', { prefix: definition.numberPrefix }) : undefined}
         />
         <FieldMessage message={errorOf('title')} />
       </div>
@@ -150,7 +148,7 @@ function RecordForm({
           <LinkPicker
             id={`custom-${field.key}`}
             target={field.linkTarget!}
-            value={id ? { id, name: names[id] ?? '已选择' } : null}
+            value={id ? { id, name: names[id] ?? t('objects.chosen') } : null}
             invalid={!!errorOf(`values.${field.key}`)}
             onChange={(picked) => {
               if (picked) {
@@ -165,10 +163,10 @@ function RecordForm({
       <EditConflictAlert edit={edit} subject={definition.name} onLoadLatest={onReload} onOverwrite={() => save.mutate()} disabled={save.isPending} />
       <DialogFooter>
         <Button type='button' variant='outline' onClick={onClose}>
-          取消
+          {t('common.cancel')}
         </Button>
         <Button type='submit' disabled={save.isPending || edit.conflict}>
-          保存
+          {t('common.save')}
         </Button>
       </DialogFooter>
     </form>

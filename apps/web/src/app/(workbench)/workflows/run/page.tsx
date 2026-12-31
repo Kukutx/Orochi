@@ -4,6 +4,7 @@ import { Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { t } from '@ainative/i18n';
 import { DetailState } from '@/components/app/query-state';
 import { RestrictedNote } from '@/components/app/restricted-note';
 import { useConfirm } from '@/components/app/confirm-provider';
@@ -33,10 +34,10 @@ function WorkflowRunDetail() {
     onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.workflowRun(id) }),
   });
 
-  useDocumentTitle(detail.data ? `${detail.data.summary.workflowName} 的一次运行` : '运行记录');
+  useDocumentTitle(detail.data ? t('workflows.runOf', { name: detail.data.summary.workflowName }) : t('nouns.workflowRun'));
 
   if (!detail.data) {
-    return <DetailState id={id} query={detail} subject='运行记录' back={{ href: '/workflows', label: '自动化' }} />;
+    return <DetailState id={id} query={detail} subject={t('nouns.workflowRun')} back={{ href: '/workflows', label: t('common.automation') }} />;
   }
 
   const run = detail.data;
@@ -52,28 +53,28 @@ function WorkflowRunDetail() {
         <div className='flex flex-wrap items-center gap-3'>
           <h1 className='text-2xl font-semibold tracking-tight'>
             {summary.workflowName}
-            <span className='text-muted-foreground'> 的一次运行</span>
+            <span className='text-muted-foreground'> {t('workflows.runTail')}</span>
           </h1>
           <StatusBadge meta={workflowRunStatus[summary.status]} />
         </div>
         {active.has(summary.status) && can('workflows.run') ? (
           <Button variant='outline' disabled={cancel.isPending} onClick={() =>
-              void confirm({ title: '取消这次运行？', description: '已完成的步骤不会回滚。', confirmLabel: '取消运行', cancelLabel: '继续运行' }).then(
+              void confirm({ title: t('workflows.cancelRunTitle'), description: t('workflows.cancelRunHint'), confirmLabel: t('workflows.cancelRun'), cancelLabel: t('workflows.keepRunning') }).then(
                 (ok) => ok && cancel.mutate(),
               )
             }>
-            取消运行
+            {t('workflows.cancelRun')}
           </Button>
         ) : null}
       </div>
       <div className='grid gap-6 lg:grid-cols-3'>
         <Card className='lg:col-span-2'>
           <CardHeader>
-            <CardTitle>步骤</CardTitle>
+            <CardTitle>{t('nouns.steps')}</CardTitle>
           </CardHeader>
           <CardContent className='space-y-5'>
             {summary.contentHidden ? (
-              <RestrictedNote>这次运行用到了限制访问的业务对象，你没有查看它的权限，所以只显示各步骤的状态。</RestrictedNote>
+              <RestrictedNote>{t('workflows.restricted')}</RestrictedNote>
             ) : null}
             <RunSteps run={run} />
           </CardContent>
@@ -81,30 +82,30 @@ function WorkflowRunDetail() {
         <div className='space-y-6'>
           <Card>
             <CardHeader>
-              <CardTitle>概览</CardTitle>
+              <CardTitle>{t('common.overview')}</CardTitle>
             </CardHeader>
             <CardContent className='space-y-2 text-sm'>
-              <ValueRow label='触发' value={summary.eventType ? `${workflowTriggerKind[summary.triggerKind]} · ${summary.eventType}` : workflowTriggerKind[summary.triggerKind]} />
-              <ValueRow label='触发者' value={summary.triggeredBy.name ?? '—'} />
-              <ValueRow label='运行身份' value={`${run.owner.name ?? '—'}${run.owner.kind === 'agent' ? '（智能体）' : ''}`} />
-              <ValueRow label='工作流版本' value={run.workflowVersion} />
-              <ValueRow label='进度' value={`${Math.min(summary.currentStep, summary.stepCount)} / ${summary.stepCount}`} />
-              <ValueRow label='创建' value={formatTime(summary.createdAt)} />
-              <ValueRow label='开始' value={formatTime(summary.startedAt)} />
-              <ValueRow label='结束' value={formatTime(summary.finishedAt)} />
+              <ValueRow label={t('workflows.trigger')} value={summary.eventType ? `${workflowTriggerKind[summary.triggerKind]} · ${summary.eventType}` : workflowTriggerKind[summary.triggerKind]} />
+              <ValueRow label={t('workflows.startedBy')} value={summary.triggeredBy.name ?? '—'} />
+              <ValueRow label={t('workflows.runsAs')} value={`${run.owner.name ?? '—'}${run.owner.kind === 'agent' ? t('common.agentSuffix') : ''}`} />
+              <ValueRow label={t('workflows.version')} value={run.workflowVersion} />
+              <ValueRow label={t('common.progress')} value={`${Math.min(summary.currentStep, summary.stepCount)} / ${summary.stepCount}`} />
+              <ValueRow label={t('common.create')} value={formatTime(summary.createdAt)} />
+              <ValueRow label={t('common.startedAt')} value={formatTime(summary.startedAt)} />
+              <ValueRow label={t('common.finishedAt')} value={formatTime(summary.finishedAt)} />
               {summary.error ? <p className='text-destructive pt-2 whitespace-pre-wrap'>{summary.error}</p> : null}
             </CardContent>
           </Card>
           {summary.contentHidden ? null : (
             <Card>
               <CardHeader>
-                <CardTitle>触发数据</CardTitle>
+                <CardTitle>{t('workflows.triggerData')}</CardTitle>
               </CardHeader>
               <CardContent className='grid gap-3'>
                 <pre className='bg-muted max-h-72 overflow-auto rounded-md p-3 font-mono text-xs'>{JSON.stringify(run.trigger ?? {}, null, 2)}</pre>
                 {run.input && Object.keys(run.input as object).length ? (
                   <>
-                    <p className='text-sm font-medium'>运行参数</p>
+                    <p className='text-sm font-medium'>{t('workflows.input')}</p>
                     <pre className='bg-muted max-h-72 overflow-auto rounded-md p-3 font-mono text-xs'>{JSON.stringify(run.input, null, 2)}</pre>
                   </>
                 ) : null}

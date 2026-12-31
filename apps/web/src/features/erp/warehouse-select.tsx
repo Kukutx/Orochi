@@ -1,6 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
+import { t } from '@ainative/i18n';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { catalogQueries } from '@/lib/catalogs';
 import { cn } from '@/lib/utils';
@@ -27,14 +28,14 @@ export function WarehouseSelect({
   return (
     <Select value={value ?? (empty ? DEFAULT : '')} onValueChange={(v) => onChange(v === DEFAULT ? undefined : v)}>
       <SelectTrigger className={cn('w-full', className)}>
-        <SelectValue placeholder='选择仓库' />
+        <SelectValue placeholder={t('erp.chooseWarehouse')} />
       </SelectTrigger>
       <SelectContent>
-        {empty ? <SelectItem value={DEFAULT}>{allLabel ?? '默认仓库'}</SelectItem> : null}
+        {empty ? <SelectItem value={DEFAULT}>{allLabel ?? t('erp.defaultWarehouse')}</SelectItem> : null}
         {warehouses.data?.map((w) => (
           <SelectItem key={w.id} value={w.id}>
             {w.name}
-            {w.isDefault ? <span className='text-muted-foreground'>（默认）</span> : null}
+            {w.isDefault ? <span className='text-muted-foreground'>{t('erp.defaultSuffix')}</span> : null}
           </SelectItem>
         ))}
       </SelectContent>

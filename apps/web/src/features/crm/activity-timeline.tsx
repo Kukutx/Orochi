@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { CrmActivityDto, CrmActivityKind } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { useConfirm } from '@/components/app/confirm-provider';
 import { useSession } from '@/components/app/session-provider';
 import { Icons } from '@/components/icons';
@@ -64,7 +65,7 @@ export function ActivityTimeline({ scope }: { scope: TimelineScope }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>跟进记录</CardTitle>
+        <CardTitle>{t('crm.activities')}</CardTitle>
       </CardHeader>
       <CardContent className='space-y-5'>
         {manage ? (
@@ -77,7 +78,7 @@ export function ActivityTimeline({ scope }: { scope: TimelineScope }) {
               }
             }}
           >
-            <Textarea value={content} onChange={(e) => setContent(e.target.value)} rows={3} placeholder='沟通了什么、对方反馈、下一步计划' />
+            <Textarea value={content} onChange={(e) => setContent(e.target.value)} rows={3} placeholder={t('crm.activityHint')} />
             <div className='flex items-center gap-2'>
               <Select value={kind} onValueChange={(v) => setKind(v as CrmActivityKind)}>
                 <SelectTrigger className='w-28' size='sm'>
@@ -92,13 +93,13 @@ export function ActivityTimeline({ scope }: { scope: TimelineScope }) {
                 </SelectContent>
               </Select>
               <Button type='submit' size='sm' disabled={log.isPending || !content.trim()}>
-                记录
+                {t('crm.addActivity')}
               </Button>
             </div>
           </form>
         ) : null}
         {activities.isPending ? (
-          <p className='text-muted-foreground text-sm'>加载中…</p>
+          <p className='text-muted-foreground text-sm'>{t('common.loadingDots')}</p>
         ) : items.length ? (
           <ol className='relative space-y-5 border-l pl-6'>
             {items.map((activity) => (
@@ -106,16 +107,16 @@ export function ActivityTimeline({ scope }: { scope: TimelineScope }) {
                 key={activity.id}
                 activity={activity}
                 scope={scope}
-                onDelete={manage && activity.kind !== 'stage_change' ? () => void confirm({ title: '删除这条跟进记录？', confirmLabel: '删除' }).then((ok) => ok && remove.mutate(activity.id)) : undefined}
+                onDelete={manage && activity.kind !== 'stage_change' ? () => void confirm({ title: t('crm.deleteActivity'), confirmLabel: t('common.delete') }).then((ok) => ok && remove.mutate(activity.id)) : undefined}
               />
             ))}
           </ol>
         ) : (
-          <p className='text-muted-foreground text-sm'>还没有跟进记录。</p>
+          <p className='text-muted-foreground text-sm'>{t('crm.noActivities')}</p>
         )}
         {activities.hasNextPage ? (
           <Button variant='outline' size='sm' disabled={activities.isFetchingNextPage} onClick={() => void activities.fetchNextPage()}>
-            加载更早的记录
+            {t('crm.olderActivities')}
           </Button>
         ) : null}
       </CardContent>
@@ -127,10 +128,10 @@ function ActivityItem({ activity, scope, onDelete }: { activity: CrmActivityDto;
   const Icon = kindIcon[activity.kind];
   // 当前页面本身就是的那个对象不再重复链接。
   const links = [
-    activity.dealId && activity.dealId !== scope.dealId ? { href: `/crm/deals/view?id=${activity.dealId}`, label: activity.dealTitle ?? '商机' } : null,
-    activity.contactId && activity.contactId !== scope.contactId ? { href: `/crm/contacts/view?id=${activity.contactId}`, label: activity.contactName ?? '联系人' } : null,
+    activity.dealId && activity.dealId !== scope.dealId ? { href: `/crm/deals/view?id=${activity.dealId}`, label: activity.dealTitle ?? t('nouns.deal') } : null,
+    activity.contactId && activity.contactId !== scope.contactId ? { href: `/crm/contacts/view?id=${activity.contactId}`, label: activity.contactName ?? t('nouns.contact') } : null,
     activity.companyId && activity.companyId !== scope.companyId
-      ? { href: `/crm/companies/view?id=${activity.companyId}`, label: activity.companyName ?? '客户' }
+      ? { href: `/crm/companies/view?id=${activity.companyId}`, label: activity.companyName ?? t('nouns.customer') }
       : null,
   ].filter((link) => link !== null);
 
@@ -140,8 +141,8 @@ function ActivityItem({ activity, scope, onDelete }: { activity: CrmActivityDto;
         <Icon className='text-muted-foreground size-3.5' />
       </span>
       <div className='flex flex-wrap items-center gap-x-2 gap-y-1 text-sm'>
-        <span className='font-medium'>{activity.author.name ?? '系统'}</span>
-        {activity.author.kind === 'agent' ? <span className='text-muted-foreground text-xs'>智能体</span> : null}
+        <span className='font-medium'>{activity.author.name ?? t('common.system')}</span>
+        {activity.author.kind === 'agent' ? <span className='text-muted-foreground text-xs'>{t('nouns.agent')}</span> : null}
         <span className='text-muted-foreground text-xs'>
           {crmActivityKind[activity.kind]} · {formatTime(activity.occurredAt)}
         </span>
@@ -156,7 +157,7 @@ function ActivityItem({ activity, scope, onDelete }: { activity: CrmActivityDto;
             variant='ghost'
             className='ml-auto size-6 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100'
             onClick={onDelete}
-            aria-label='删除'
+            aria-label={t('common.delete')}
           >
             <Icons.trash className='size-3.5' />
           </Button>

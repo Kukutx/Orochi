@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { AnalyticsReportDto, SaveAnalyticsReportRequest } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { EditConflictAlert, isEditConflict, useEditVersion } from '@/components/app/edit-conflict';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -109,31 +110,31 @@ function ReportForm({
       }}
     >
       <DialogHeader>
-        <DialogTitle>{report ? '保存报表' : '保存为报表'}</DialogTitle>
-        <DialogDescription>报表保存的是指标、拆分方式和区间设置，每次打开都按最新数据计算，空间里有查看权限的人都能看到。</DialogDescription>
+        <DialogTitle>{report ? t('analytics.saveReport') : t('analytics.saveAsReport')}</DialogTitle>
+        <DialogDescription>{t('analytics.saveReportHint')}</DialogDescription>
       </DialogHeader>
       <div className='grid gap-2'>
-        <Label htmlFor='report-name'>名称</Label>
+        <Label htmlFor='report-name'>{t('common.name')}</Label>
         <Input id='report-name' value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} />
       </div>
       <div className='grid gap-2'>
-        <Label htmlFor='report-description'>说明</Label>
+        <Label htmlFor='report-description'>{t('common.description')}</Label>
         <Textarea
           id='report-description'
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           rows={3}
           maxLength={1000}
-          placeholder='这张报表回答什么问题（选填）'
+          placeholder={t('analytics.reportQuestion')}
         />
       </div>
-      <EditConflictAlert edit={edit} subject='报表' onLoadLatest={onLoadLatest} onOverwrite={() => save.mutate()} disabled={save.isPending} />
+      <EditConflictAlert edit={edit} subject={t('nouns.report')} onLoadLatest={onLoadLatest} onOverwrite={() => save.mutate()} disabled={save.isPending} />
       <DialogFooter>
         <Button type='button' variant='outline' onClick={onClose}>
-          取消
+          {t('common.cancel')}
         </Button>
         <Button type='submit' disabled={save.isPending || edit.conflict || !name.trim()}>
-          保存
+          {t('common.save')}
         </Button>
       </DialogFooter>
     </form>

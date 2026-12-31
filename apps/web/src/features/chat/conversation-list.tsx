@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { t } from '@ainative/i18n';
 import { useConfirm } from '@/components/app/confirm-provider';
 import { InlineError } from '@/components/app/query-state';
 import { Icons } from '@/components/icons';
@@ -23,7 +24,7 @@ export function ConversationList({ selected, onOpen }: { selected: string | null
   const agents = useChatAgents();
   const remove = useMutation({
     mutationFn: (id: string) => api.conversations.delete(id),
-    meta: { successMessage: '对话已删除' },
+    meta: { successMessage: t('chat.deleted') },
     onSuccess: async (_, id) => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.conversations });
       if (id === selected) {
@@ -37,10 +38,10 @@ export function ConversationList({ selected, onOpen }: { selected: string | null
       <div className='p-3'>
         <Button className='w-full justify-start' variant='outline' onClick={() => onOpen(null)}>
           <Icons.add />
-          新对话
+          {t('chat.new')}
         </Button>
       </div>
-      <nav className='flex-1 overflow-y-auto px-2 pb-3' aria-label='历史对话'>
+      <nav className='flex-1 overflow-y-auto px-2 pb-3' aria-label={t('chat.history')}>
         {conversations.isPending ? (
           <div className='space-y-2 px-1'>
             {Array.from({ length: 5 }, (_, i) => (
@@ -49,7 +50,7 @@ export function ConversationList({ selected, onOpen }: { selected: string | null
           </div>
         ) : null}
         {conversations.isError && !conversations.data ? <InlineError query={conversations} className='mx-1' /> : null}
-        {conversations.data?.length === 0 ? <p className='text-muted-foreground px-3 py-6 text-center text-sm'>还没有对话，发一条消息就会出现在这里。</p> : null}
+        {conversations.data?.length === 0 ? <p className='text-muted-foreground px-3 py-6 text-center text-sm'>{t('chat.none')}</p> : null}
         {conversations.data?.map((conversation) => (
           <div
             key={conversation.id}
@@ -75,7 +76,7 @@ export function ConversationList({ selected, onOpen }: { selected: string | null
                   size='icon'
                   variant='ghost'
                   className='mr-1 size-7 opacity-100 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 md:opacity-0'
-                  aria-label={`对话「${conversation.title}」的更多操作`}
+                  aria-label={t('chat.moreActions', { title: conversation.title })}
                 >
                   <Icons.dots />
                 </Button>
@@ -85,13 +86,13 @@ export function ConversationList({ selected, onOpen }: { selected: string | null
                   variant='destructive'
                   disabled={remove.isPending}
                   onSelect={() =>
-                    void confirm({ title: `删除对话「${conversation.title}」？`, description: '对话里的消息会一并删除，不能恢复。', confirmLabel: '删除' }).then(
+                    void confirm({ title: t('chat.deleteTitle', { title: conversation.title }), description: t('chat.deleteHint'), confirmLabel: t('common.delete') }).then(
                       (ok) => ok && remove.mutate(conversation.id),
                     )
                   }
                 >
                   <Icons.trash />
-                  删除
+                  {t('common.delete')}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>

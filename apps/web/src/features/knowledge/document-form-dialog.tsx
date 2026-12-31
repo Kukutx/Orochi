@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { KnowledgeDocumentDto, SaveKnowledgeDocumentRequest } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { Icons } from '@/components/icons';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -53,7 +54,7 @@ function DocumentForm({ draft, onClose, onSaved }: { draft: DocumentDraft; onClo
   const queryClient = useQueryClient();
   const [title, setTitle] = useState(draft.title);
   const [content, setContent] = useState(draft.content);
-  const [tags, setTags] = useState(draft.tags.join('，'));
+  const [tags, setTags] = useState(draft.tags.join(t('common.tagSeparator')));
   const save = useMutation({
     mutationFn: () => {
       const request: SaveKnowledgeDocumentRequest = { title, content, fileName: draft.fileName, tags: parseTags(tags) };
@@ -75,13 +76,13 @@ function DocumentForm({ draft, onClose, onSaved }: { draft: DocumentDraft; onClo
       }}
     >
       <DialogHeader>
-        <DialogTitle>{draft.id ? '编辑文档' : '新建文档'}</DialogTitle>
-        <DialogDescription>{draft.source ?? '保存后立即可以检索；支持 Markdown，标题层级会作为片段的上下文。'}</DialogDescription>
+        <DialogTitle>{draft.id ? t('knowledge.editDocument') : t('knowledge.newDocument')}</DialogTitle>
+        <DialogDescription>{draft.source ?? t('knowledge.documentHint')}</DialogDescription>
       </DialogHeader>
       {draft.warnings?.length ? (
         <Alert>
           <Icons.warning />
-          <AlertTitle>提取时发现的问题</AlertTitle>
+          <AlertTitle>{t('knowledge.extractionIssues')}</AlertTitle>
           <AlertDescription>
             <ul className='list-disc space-y-0.5 pl-4'>
               {draft.warnings.map((warning) => (
@@ -92,15 +93,15 @@ function DocumentForm({ draft, onClose, onSaved }: { draft: DocumentDraft; onClo
         </Alert>
       ) : null}
       <div className='grid gap-2'>
-        <Label htmlFor='doc-title'>标题</Label>
+        <Label htmlFor='doc-title'>{t('common.title')}</Label>
         <Input id='doc-title' value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={300} />
       </div>
       <div className='grid gap-2'>
-        <Label htmlFor='doc-tags'>标签</Label>
-        <Input id='doc-tags' value={tags} onChange={(e) => setTags(e.target.value)} placeholder='用逗号分隔，例如：财务，制度' />
+        <Label htmlFor='doc-tags'>{t('nouns.tag')}</Label>
+        <Input id='doc-tags' value={tags} onChange={(e) => setTags(e.target.value)} placeholder={t('knowledge.tagsHint')} />
       </div>
       <div className='grid gap-2'>
-        <Label htmlFor='doc-content'>正文</Label>
+        <Label htmlFor='doc-content'>{t('knowledge.text')}</Label>
         <Textarea
           id='doc-content'
           value={content}
@@ -112,10 +113,10 @@ function DocumentForm({ draft, onClose, onSaved }: { draft: DocumentDraft; onClo
       </div>
       <DialogFooter>
         <Button type='button' variant='outline' onClick={onClose}>
-          取消
+          {t('common.cancel')}
         </Button>
         <Button type='submit' disabled={save.isPending}>
-          保存
+          {t('common.save')}
         </Button>
       </DialogFooter>
     </form>

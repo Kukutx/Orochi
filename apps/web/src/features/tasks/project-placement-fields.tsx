@@ -2,6 +2,7 @@
 
 import { useId } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { t } from '@ainative/i18n';
 import { useSession } from '@/components/app/session-provider';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -41,13 +42,13 @@ export function ProjectPlacementFields({ value, onChange, disabled }: { value: P
   return (
     <>
       <div className='grid gap-2'>
-        <Label htmlFor={`${id}-project`}>项目</Label>
+        <Label htmlFor={`${id}-project`}>{t('nouns.project')}</Label>
         <Select value={value.projectId ?? NONE} disabled={disabled} onValueChange={(v) => onChange({ projectId: v === NONE ? undefined : v })}>
           <SelectTrigger id={`${id}-project`} className='w-full'>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={NONE}>不属于项目</SelectItem>
+            <SelectItem value={NONE}>{t('tasks.noProject')}</SelectItem>
             {current && !options.some((p) => p.id === current.id) ? <SelectItem value={current.id}>{current.name}</SelectItem> : null}
             {options.map((p) => (
               <SelectItem key={p.id} value={p.id}>
@@ -58,7 +59,7 @@ export function ProjectPlacementFields({ value, onChange, disabled }: { value: P
         </Select>
       </div>
       <div className='grid gap-2'>
-        <Label htmlFor={`${id}-milestone`}>里程碑</Label>
+        <Label htmlFor={`${id}-milestone`}>{t('nouns.milestone')}</Label>
         <Select
           value={value.milestoneId ?? NONE}
           disabled={disabled || !value.projectId}
@@ -68,7 +69,7 @@ export function ProjectPlacementFields({ value, onChange, disabled }: { value: P
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={NONE}>不属于里程碑</SelectItem>
+            <SelectItem value={NONE}>{t('tasks.noMilestone')}</SelectItem>
             {milestones.map((m) => (
               <SelectItem key={m.id} value={m.id}>
                 {m.name}

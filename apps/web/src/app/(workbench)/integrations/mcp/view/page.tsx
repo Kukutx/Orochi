@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import type { McpServerDto, UpdateMcpToolRequest } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { useConfirm } from '@/components/app/confirm-provider';
 import { EmptyState } from '@/components/app/empty-state';
 import { DetailState } from '@/components/app/query-state';
@@ -43,9 +44,9 @@ function McpServerDetail() {
     onSuccess: async (server) => {
       await applied(server);
       if (server.lastError) {
-        toast.warning(`刷新失败：${server.lastError}`);
+        toast.warning(t('integrations.refreshFailed', { error: server.lastError }));
       } else {
-        toast.success(`已刷新，共 ${server.tools.length} 个工具`);
+        toast.success(t('integrations.refreshed', { count: server.tools.length }));
       }
     },
   });
@@ -58,16 +59,16 @@ function McpServerDetail() {
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['integrations'] });
       await queryClient.invalidateQueries({ queryKey: queryKeys.actions });
-      toast.success('已删除');
+      toast.success(t('common.deleted'));
       router.push('/integrations');
     },
   });
 
-  useDocumentTitle(detail.data?.name ?? '外部服务');
+  useDocumentTitle(detail.data?.name ?? t('nouns.externalService'));
 
   const server = detail.data;
   if (!server) {
-    return <DetailState id={id} query={detail} subject='外部服务' back={{ href: '/integrations', label: '集成' }} />;
+    return <DetailState id={id} query={detail} subject={t('nouns.externalService')} back={{ href: '/integrations', label: t('common.integrations') }} />;
   }
 
   return (
@@ -76,37 +77,37 @@ function McpServerDetail() {
         <div className='space-y-2'>
           <Link href='/integrations' className='text-muted-foreground inline-flex items-center gap-1 text-sm hover:underline'>
             <Icons.chevronLeft className='size-4' />
-            集成
+            {t('common.integrations')}
           </Link>
           <div className='flex flex-wrap items-center gap-2'>
             <h1 className='text-2xl font-semibold tracking-tight'>{server.name}</h1>
-            {server.isEnabled ? null : <Badge variant='outline'>已停用</Badge>}
+            {server.isEnabled ? null : <Badge variant='outline'>{t('common.disabled')}</Badge>}
           </div>
           <div className='text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-sm'>
             <span className='font-mono'>{server.key}</span>
             <span className='font-mono break-all'>{server.url}</span>
-            <span>工具更新于 {formatTime(server.toolsRefreshedAt)}</span>
+            <span>{t('integrations.toolsRefreshedAt', { time: formatTime(server.toolsRefreshedAt) })}</span>
           </div>
         </div>
         {manage ? (
           <div className='flex gap-2'>
             <Button variant='outline' disabled={refresh.isPending} onClick={() => refresh.mutate()}>
               {refresh.isPending ? <Icons.spinner className='animate-spin' /> : <Icons.refresh />}
-              刷新工具
+              {t('integrations.refreshTools')}
             </Button>
             <Button variant='outline' onClick={() => setEditing(true)}>
               <Icons.edit />
-              编辑
+              {t('common.edit')}
             </Button>
             <Button
               variant='ghost'
-              aria-label='删除服务'
+              aria-label={t('integrations.deleteService')}
               disabled={remove.isPending}
               onClick={() =>
                 void confirm({
-                  title: `删除「${server.name}」？`,
-                  description: '它的工具会从动作列表里移除；被工作流引用时无法删除。',
-                  confirmLabel: '删除',
+                  title: t('integrations.deleteTitle', { name: server.name }),
+                  description: t('integrations.deleteHint'),
+                  confirmLabel: t('common.delete'),
                 }).then((ok) => ok && remove.mutate())
               }
             >
@@ -119,7 +120,7 @@ function McpServerDetail() {
       {server.lastError ? (
         <Alert variant='destructive'>
           <Icons.warning />
-          <AlertTitle>{server.toolsRefreshedAt ? '最近一次刷新失败，正在沿用上次读取的工具' : '还没能连上这个服务'}</AlertTitle>
+          <AlertTitle>{server.toolsRefreshedAt ? t('integrations.staleTools') : t('integrations.neverConnected')}</AlertTitle>
           <AlertDescription>{server.lastError}</AlertDescription>
         </Alert>
       ) : null}
@@ -127,7 +128,7 @@ function McpServerDetail() {
       <div className='grid gap-4 md:grid-cols-2'>
         <Card>
           <CardHeader>
-            <CardTitle className='text-base'>智能体调用</CardTitle>
+            <CardTitle className='text-base'>{t('integrations.agentCalls')}</CardTitle>
           </CardHeader>
           <CardContent className='space-y-1 text-sm'>
             <div className='font-medium'>{mcpApprovalMode[server.approvalMode].label}</div>
@@ -137,7 +138,7 @@ function McpServerDetail() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle className='text-base'>请求头</CardTitle>
+            <CardTitle className='text-base'>{t('integrations.headers')}</CardTitle>
           </CardHeader>
           <CardContent className='text-sm'>
             {server.headers.length ? (
@@ -150,7 +151,7 @@ function McpServerDetail() {
                 ))}
               </dl>
             ) : (
-              <p className='text-muted-foreground'>没有设置请求头。</p>
+              <p className='text-muted-foreground'>{t('integrations.noHeaders')}</p>
             )}
           </CardContent>
         </Card>
@@ -158,20 +159,20 @@ function McpServerDetail() {
 
       <section className='space-y-3'>
         <div className='flex flex-wrap items-baseline justify-between gap-2'>
-          <h2 className='text-lg font-semibold'>工具</h2>
+          <h2 className='text-lg font-semibold'>{t('nouns.tools')}</h2>
           <p className='text-muted-foreground max-w-2xl text-sm'>
-            停用的工具不会出现在智能体、对话和工作流的动作列表里。确认为只读的工具，在「只读工具免审批」模式下智能体可以直接调用；服务自己标注的只读只作参考，确认前请看清工具说明。
+            {t('integrations.toolsHint')}
           </p>
         </div>
         {server.tools.length ? (
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>工具</TableHead>
-                <TableHead>说明</TableHead>
-                <TableHead>类型</TableHead>
-                <TableHead>只读</TableHead>
-                <TableHead>启用</TableHead>
+                <TableHead>{t('nouns.tool')}</TableHead>
+                <TableHead>{t('common.description')}</TableHead>
+                <TableHead>{t('common.type')}</TableHead>
+                <TableHead>{t('common.readOnly')}</TableHead>
+                <TableHead>{t('common.enable')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -184,24 +185,24 @@ function McpServerDetail() {
                   <TableCell className='max-w-md align-top'>
                     <p className='text-muted-foreground line-clamp-3 text-sm whitespace-pre-wrap'>{tool.description || '—'}</p>
                     <details className='mt-1'>
-                      <summary className='text-muted-foreground hover:text-foreground cursor-pointer text-xs'>参数</summary>
+                      <summary className='text-muted-foreground hover:text-foreground cursor-pointer text-xs'>{t('common.arguments')}</summary>
                       <pre className='bg-muted mt-1 max-h-64 overflow-auto rounded-md p-2 font-mono text-xs'>{JSON.stringify(tool.inputSchema, null, 2)}</pre>
                     </details>
                   </TableCell>
                   <TableCell className='align-top'>
                     <div className='flex flex-wrap gap-1'>
-                      <Badge variant={tool.readOnly ? 'secondary' : 'outline'}>{tool.readOnly ? '只读' : '可能修改数据'}</Badge>
+                      <Badge variant={tool.readOnly ? 'secondary' : 'outline'}>{tool.readOnly ? t('common.readOnly') : t('integrations.mayChange')}</Badge>
                       {tool.readOnlyHint && !tool.readOnly ? (
-                        <Badge variant='outline' title='服务自己声明这个工具只读，只作参考；确认后打开「只读」。'>
-                          服务标注只读
+                        <Badge variant='outline' title={t('integrations.claimsReadOnlyHint')}>
+                          {t('integrations.claimsReadOnly')}
                         </Badge>
                       ) : null}
-                      {tool.requiresApproval ? <Badge variant='outline'>智能体需审批</Badge> : null}
+                      {tool.requiresApproval ? <Badge variant='outline'>{t('integrations.needsApproval')}</Badge> : null}
                     </div>
                   </TableCell>
                   <TableCell className='align-top'>
                     <Switch
-                      aria-label={`确认 ${tool.name} 只读`}
+                      aria-label={t('integrations.confirmReadOnly', { name: tool.name })}
                       checked={tool.readOnly}
                       disabled={!manage || updateTool.isPending}
                       onCheckedChange={(readOnly) => updateTool.mutate({ tool: tool.name, readOnly })}
@@ -209,7 +210,7 @@ function McpServerDetail() {
                   </TableCell>
                   <TableCell className='align-top'>
                     <Switch
-                      aria-label={`启用 ${tool.name}`}
+                      aria-label={t('integrations.turnOn', { name: tool.name })}
                       checked={tool.enabled}
                       disabled={!manage || updateTool.isPending}
                       onCheckedChange={(enabled) => updateTool.mutate({ tool: tool.name, enabled })}
@@ -220,7 +221,7 @@ function McpServerDetail() {
             </TableBody>
           </Table>
         ) : (
-          <EmptyState title='还没有读取到工具' description={server.lastError ? '连上服务后点「刷新工具」重新读取。' : '这个服务没有提供工具。'} />
+          <EmptyState title={t('integrations.toolsNotRead')} description={server.lastError ? t('integrations.toolsNotReadHint') : t('integrations.noTools')} />
         )}
       </section>
 

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import type { AgentDto, ChatMessageDto } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { Markdown } from '@/components/app/markdown';
 import { useSession } from '@/components/app/session-provider';
 import { Icons } from '@/components/icons';
@@ -98,13 +99,13 @@ export function ConversationView({
           setDraft((d) => d && { ...d, tools: d.tools.map((t) => (t.callId === event.callId ? { ...t, status } : t)) });
         } else if (event.type === 'error') {
           failed = true;
-          toast.error(event.text ?? '对话出错了');
+          toast.error(event.text ?? t('chat.failed'));
         }
       }
     } catch (error) {
       if (!controller.signal.aborted) {
         failed = true;
-        toast.error(`对话中断：${errorMessage(error)}`);
+        toast.error(t('chat.interrupted', { error: errorMessage(error) }));
       }
     } finally {
       if (id) {
@@ -131,12 +132,12 @@ export function ConversationView({
           {messages.isLoading ? <Skeleton className='h-20 w-full' /> : null}
           {!messages.data?.length && !messages.isLoading && !draft ? (
             <div className='text-muted-foreground py-16 text-center text-sm'>
-              <p className='text-foreground mb-2 text-base font-medium'>{agent ? `和${agent.name}聊点什么？` : '有什么可以帮你？'}</p>
-              {agent ? <p className='mb-2'>{agent.title ? `${agent.title}。` : null}它按自己的岗位设定和模型回答，动手操作时用的是你的权限。</p> : null}
+              <p className='text-foreground mb-2 text-base font-medium'>{agent ? t('chat.greetingWith', { name: agent.name }) : t('chat.greeting')}</p>
+              {agent ? <p className='mb-2'>{agent.title ? t('chat.agentTitle', { title: agent.title }) : null}{t('chat.agentHint')}</p> : null}
               {demo ? (
-                <>当前使用内置演示模型，它只会复述你的话，不会真的执行操作。在后端配置 Ai:Providers 的模型密钥后，就可以让我建任务、规划项目、查客户。</>
+                <>{t('chat.demoModel')}</>
               ) : (
-                <>试试：“帮我建一个任务：整理本周客户反馈，交给小智”，或“现在团队里都有谁？”</>
+                <>{t('chat.tryThis')}</>
               )}
             </div>
           ) : null}
@@ -152,7 +153,7 @@ export function ConversationView({
                     ))}
                   </div>
                 ) : null}
-                {draft.text ? <Markdown>{draft.text}</Markdown> : <Icons.dots className='text-muted-foreground size-4 animate-pulse' aria-label='正在回复' />}
+                {draft.text ? <Markdown>{draft.text}</Markdown> : <Icons.dots className='text-muted-foreground size-4 animate-pulse' aria-label={t('chat.replying')} />}
               </Bubble>
             </>
           ) : null}
@@ -176,16 +177,16 @@ export function ConversationView({
                 void send();
               }
             }}
-            placeholder='输入消息，Enter 发送，Shift+Enter 换行'
+            placeholder={t('chat.inputHint')}
             className='max-h-48 min-h-11 resize-none'
             rows={1}
           />
           {draft ? (
-            <Button type='button' variant='outline' size='icon' onClick={() => abortRef.current?.abort()} aria-label='停止'>
+            <Button type='button' variant='outline' size='icon' onClick={() => abortRef.current?.abort()} aria-label={t('chat.stop')}>
               <Icons.close />
             </Button>
           ) : (
-            <Button type='submit' size='icon' disabled={!input.trim()} aria-label='发送'>
+            <Button type='submit' size='icon' disabled={!input.trim()} aria-label={t('common.send')}>
               <Icons.send />
             </Button>
           )}

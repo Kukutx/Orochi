@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { WorkItemDetailDto, WorkItemDto } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { EditConflictAlert, isEditConflict, useEditVersion } from '@/components/app/edit-conflict';
 import { fieldError, fieldErrorsOf, FieldMessage } from '@/components/app/field-errors';
 import { Button } from '@/components/ui/button';
@@ -33,7 +34,7 @@ export function TaskTextEditor({ item, onDone }: { item: WorkItemDto; onDone: ()
       const latest = queryClient.getQueryData<WorkItemDetailDto>(detailKey)?.item ?? item;
       return api.workItems.update(item.id, updateRequest(latest, { title: title.trim(), description: description.trim(), expectedUpdatedAt: edit.expected() }));
     },
-    meta: { handledError: isEditConflict, successMessage: '已保存' },
+    meta: { handledError: isEditConflict, successMessage: t('common.saved') },
     onError: edit.onError,
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: detailKey });
@@ -59,25 +60,25 @@ export function TaskTextEditor({ item, onDone }: { item: WorkItemDto; onDone: ()
       >
         <CardContent className='grid gap-4'>
           <div className='grid gap-2'>
-            <Label htmlFor='task-edit-title'>标题</Label>
+            <Label htmlFor='task-edit-title'>{t('common.title')}</Label>
             <Input id='task-edit-title' value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={300} autoFocus />
             <FieldMessage message={fieldError(errors, 'title')} />
           </div>
           <div className='grid gap-2'>
-            <Label htmlFor='task-edit-description'>描述</Label>
+            <Label htmlFor='task-edit-description'>{t('common.longDescription')}</Label>
             <Textarea
               id='task-edit-description'
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={10}
               maxLength={50_000}
-              placeholder='要做什么、验收标准、相关链接。支持 Markdown。'
+              placeholder={t('tasks.descriptionHint')}
             />
             <FieldMessage message={fieldError(errors, 'description')} />
           </div>
           <EditConflictAlert
             edit={edit}
-            subject='任务'
+            subject={t('nouns.task')}
             onLoadLatest={(latest) => {
               setTitle(latest.title);
               setDescription(latest.description);
@@ -88,11 +89,11 @@ export function TaskTextEditor({ item, onDone }: { item: WorkItemDto; onDone: ()
         </CardContent>
         <CardFooter className='justify-end gap-2'>
           <Button type='button' variant='outline' disabled={save.isPending} onClick={onDone}>
-            取消
+            {t('common.cancel')}
           </Button>
           <Button type='submit' disabled={save.isPending || edit.conflict || !title.trim()}>
             {save.isPending ? <Spinner /> : null}
-            保存
+            {t('common.save')}
           </Button>
         </CardFooter>
       </form>

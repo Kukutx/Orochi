@@ -6,6 +6,8 @@ import { useSearchParams } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { RunEventDto } from '@ainative/api-client';
 import type { RealtimeClient } from '@ainative/api-client/realtime';
+import { formatNumber } from '@ainative/i18n';
+import { t } from '@ainative/i18n';
 import { DetailState } from '@/components/app/query-state';
 import { RestrictedNote } from '@/components/app/restricted-note';
 import { StatusBadge } from '@/components/app/status-badge';
@@ -91,10 +93,10 @@ function RunDetail() {
     return [...merged.values()].sort((a, b) => a.seq - b.seq);
   }, [detail.data, live.events]);
 
-  useDocumentTitle(detail.data ? `${detail.data.run.agentName} 的一次执行` : '执行记录');
+  useDocumentTitle(detail.data ? t('runs.titleOf', { name: detail.data.run.agentName }) : t('nouns.run'));
 
   if (!detail.data) {
-    return <DetailState id={id} query={detail} subject='执行记录' back={{ href: '/runs', label: '执行记录' }} />;
+    return <DetailState id={id} query={detail} subject={t('nouns.run')} back={{ href: '/runs', label: t('nouns.runs') }} />;
   }
 
   const { run, wakeup } = detail.data;
@@ -103,51 +105,51 @@ function RunDetail() {
     <div className='space-y-6 p-6'>
       <Link href='/runs' className='text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm'>
         <Icons.chevronLeft className='size-4' />
-        执行记录
+        {t('nouns.runs')}
       </Link>
       <div className='flex flex-wrap items-center gap-3'>
         <h1 className='text-2xl font-semibold tracking-tight'>
           <Link href={`/agents/view?id=${run.agentId}`} className='hover:underline'>
             {run.agentName}
           </Link>
-          <span className='text-muted-foreground'> 的一次执行</span>
+          <span className='text-muted-foreground'> {t('runs.runTail')}</span>
         </h1>
         <StatusBadge meta={runStatus[run.status]} />
       </div>
       <div className='grid gap-6 lg:grid-cols-3'>
         <Card className='lg:col-span-2'>
           <CardHeader>
-            <CardTitle>过程</CardTitle>
+            <CardTitle>{t('runs.steps')}</CardTitle>
           </CardHeader>
           <CardContent>
             {run.contentHidden ? (
-              <RestrictedNote>这次执行用到了限制访问的业务对象，你没有查看它的权限，所以只显示概览。</RestrictedNote>
+              <RestrictedNote>{t('runs.restricted')}</RestrictedNote>
             ) : events.length || live.text ? (
               <RunTimeline events={events} liveText={active ? live.text : undefined} />
             ) : (
-              <p className='text-muted-foreground text-sm'>{active ? '等待智能体开始…' : '没有记录到过程事件。'}</p>
+              <p className='text-muted-foreground text-sm'>{active ? t('runs.waitingToStart') : t('runs.noEvents')}</p>
             )}
           </CardContent>
         </Card>
         <div className='space-y-6'>
           <Card>
             <CardHeader>
-              <CardTitle>概览</CardTitle>
+              <CardTitle>{t('common.overview')}</CardTitle>
             </CardHeader>
             <CardContent className='space-y-2 text-sm'>
-              <ValueRow label='模型' value={`${run.provider} / ${run.model}`} />
-              <ValueRow label='步数' value={run.steps} />
-              <ValueRow label='输入 tokens' value={run.inputTokens.toLocaleString()} />
-              <ValueRow label='输出 tokens' value={run.outputTokens.toLocaleString()} />
-              <ValueRow label='花费' value={formatUsd(run.costUsd)} />
-              <ValueRow label='开始' value={formatTime(run.startedAt)} />
-              <ValueRow label='结束' value={formatTime(run.finishedAt)} />
+              <ValueRow label={t('common.model')} value={`${run.provider} / ${run.model}`} />
+              <ValueRow label={t('runs.stepCount')} value={run.steps} />
+              <ValueRow label={t('runs.inputTokens')} value={formatNumber(run.inputTokens)} />
+              <ValueRow label={t('runs.outputTokens')} value={formatNumber(run.outputTokens)} />
+              <ValueRow label={t('common.cost')} value={formatUsd(run.costUsd)} />
+              <ValueRow label={t('common.startedAt')} value={formatTime(run.startedAt)} />
+              <ValueRow label={t('common.finishedAt')} value={formatTime(run.finishedAt)} />
               {run.workItemId ? (
                 <ValueRow
-                  label='关联任务'
+                  label={t('approvals.linkedTask')}
                   value={
                     <Link href={`/tasks/view?id=${run.workItemId}`} className='underline'>
-                      查看
+                      {t('common.view')}
                     </Link>
                   }
                 />
@@ -158,7 +160,7 @@ function RunDetail() {
           {wakeup ? (
             <Card>
               <CardHeader>
-                <CardTitle>唤醒原因</CardTitle>
+                <CardTitle>{t('agents.wakeReason')}</CardTitle>
               </CardHeader>
               <CardContent className='space-y-3 text-sm'>
                 {wakeup.items.map((item, index) => (
@@ -170,7 +172,7 @@ function RunDetail() {
                   </div>
                 ))}
                 {wakeup.coalescedCount > 0 ? (
-                  <p className='text-muted-foreground text-xs'>{wakeup.coalescedCount + 1} 次唤醒被合并为这一次执行。</p>
+                  <p className='text-muted-foreground text-xs'>{t('runs.coalesced', { count: wakeup.coalescedCount + 1 })}</p>
                 ) : null}
               </CardContent>
             </Card>

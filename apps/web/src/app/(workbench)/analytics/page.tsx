@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import type { AnalyticsOverviewDto, AnalyticsRange, MetricDefinitionDto } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { PageHeader } from '@/components/app/page-header';
 import { ErrorState } from '@/components/app/query-state';
 import { StatusBadge } from '@/components/app/status-badge';
@@ -37,11 +38,11 @@ export default function AnalyticsOverviewPage() {
   return (
     <div className='space-y-6 p-6'>
       <PageHeader
-        title='经营分析'
+        title={t('common.analytics')}
         description={
           overview.data
-            ? `${rangeLabels[range]}（${formatDate(overview.data.from)} – ${formatDate(overview.data.to)}），按空间时区 ${overview.data.timeZone} 统计。`
-            : '销售、库存、任务和智能体的关键数字，点任意指标进入自由分析。'
+            ? t('analytics.overviewBasis', { range: rangeLabels[range], from: formatDate(overview.data.from), to: formatDate(overview.data.to), timeZone: overview.data.timeZone })
+            : t('analytics.overviewHint')
         }
         actions={<RangeSelect value={range} onChange={setRange} />}
       />
@@ -89,7 +90,7 @@ function TrendCard({ metric, range }: { metric: MetricDefinitionDto; range: Anal
           <p className='text-2xl font-semibold tabular-nums'>{query.data ? formatMetric(query.data.total, query.data.unit, query.data.currency) : '—'}</p>
         </div>
         {query.data && query.data.currencies.length > 1 ? (
-          <span className='text-muted-foreground text-xs'>另有 {query.data.currencies.filter((c) => c !== query.data?.currency).join('、')}</span>
+          <span className='text-muted-foreground text-xs'>{t('analytics.alsoOther', { amounts: query.data.currencies.filter((c) => c !== query.data?.currency).join(t('common.listSeparator')) })}</span>
         ) : null}
       </CardHeader>
       <CardContent>{query.data ? <MetricChart result={query.data} chart={metric.unit === 'count' ? 'bar' : 'line'} height={180} /> : <Skeleton className='h-44' />}</CardContent>
@@ -104,7 +105,7 @@ function Sections({ overview }: { overview: AnalyticsOverviewDto }) {
       {overview.pipeline ? (
         <Card>
           <CardHeader>
-            <CardTitle className='text-sm font-medium'>销售漏斗（进行中的商机）</CardTitle>
+            <CardTitle className='text-sm font-medium'>{t('analytics.funnelOpen')}</CardTitle>
           </CardHeader>
           <CardContent className='space-y-3'>
             {overview.pipeline.map((stage) => {
@@ -117,7 +118,7 @@ function Sections({ overview }: { overview: AnalyticsOverviewDto }) {
                       <span className='text-muted-foreground ml-2 text-xs'>{stage.probability}%</span>
                     </span>
                     <span className='text-muted-foreground text-xs tabular-nums'>
-                      {stage.deals} 个 · {formatTotals(stage.amounts, session?.tenant.defaultCurrency ?? '', true)}
+                      {t('analytics.dealsAndAmounts', { deals: stage.deals, amounts: formatTotals(stage.amounts, session?.tenant.defaultCurrency ?? '', true) })}
                     </span>
                   </div>
                   <div className='bg-muted h-2 overflow-hidden rounded-full'>
@@ -132,17 +133,17 @@ function Sections({ overview }: { overview: AnalyticsOverviewDto }) {
       {overview.projects ? (
         <Card>
           <CardHeader>
-            <CardTitle className='text-sm font-medium'>项目进度</CardTitle>
+            <CardTitle className='text-sm font-medium'>{t('analytics.projectProgress')}</CardTitle>
           </CardHeader>
           <CardContent>
             {overview.projects.length ? (
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>项目</TableHead>
-                    <TableHead className='w-32'>进度</TableHead>
-                    <TableHead className='text-right'>未完成</TableHead>
-                    <TableHead className='text-right'>目标日期</TableHead>
+                    <TableHead>{t('nouns.project')}</TableHead>
+                    <TableHead className='w-32'>{t('common.progress')}</TableHead>
+                    <TableHead className='text-right'>{t('analytics.openTasks')}</TableHead>
+                    <TableHead className='text-right'>{t('common.targetDate')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -162,8 +163,8 @@ function Sections({ overview }: { overview: AnalyticsOverviewDto }) {
                       </TableCell>
                       <TableCell className='text-right text-xs tabular-nums'>
                         {project.openTasks}
-                        {project.blocked ? <span className='text-destructive block'>受阻 {project.blocked}</span> : null}
-                        {project.overdue ? <span className='block text-warning'>逾期 {project.overdue}</span> : null}
+                        {project.blocked ? <span className='text-destructive block'>{t('common.blockedCount', { blocked: project.blocked })}</span> : null}
+                        {project.overdue ? <span className='block text-warning'>{t('common.overdueCount', { overdue: project.overdue })}</span> : null}
                       </TableCell>
                       <TableCell className={cn('text-right text-xs', project.isOverdue && 'text-destructive')}>{formatDate(project.targetDate)}</TableCell>
                     </TableRow>
@@ -171,7 +172,7 @@ function Sections({ overview }: { overview: AnalyticsOverviewDto }) {
                 </TableBody>
               </Table>
             ) : (
-              <p className='text-muted-foreground text-sm'>没有进行中的项目。</p>
+              <p className='text-muted-foreground text-sm'>{t('analytics.noProjects')}</p>
             )}
           </CardContent>
         </Card>
@@ -179,17 +180,17 @@ function Sections({ overview }: { overview: AnalyticsOverviewDto }) {
       {overview.agents ? (
         <Card>
           <CardHeader>
-            <CardTitle className='text-sm font-medium'>智能体工作量</CardTitle>
+            <CardTitle className='text-sm font-medium'>{t('analytics.agentWorkload')}</CardTitle>
           </CardHeader>
           <CardContent>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>智能体</TableHead>
-                  <TableHead className='text-right'>待办</TableHead>
-                  <TableHead className='text-right'>执行</TableHead>
-                  <TableHead className='text-right'>失败</TableHead>
-                  <TableHead className='text-right'>花费</TableHead>
+                  <TableHead>{t('nouns.agent')}</TableHead>
+                  <TableHead className='text-right'>{t('analytics.toDo')}</TableHead>
+                  <TableHead className='text-right'>{t('analytics.runs')}</TableHead>
+                  <TableHead className='text-right'>{t('common.failed')}</TableHead>
+                  <TableHead className='text-right'>{t('common.cost')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -215,16 +216,16 @@ function Sections({ overview }: { overview: AnalyticsOverviewDto }) {
       {overview.lowStock ? (
         <Card>
           <CardHeader>
-            <CardTitle className='text-sm font-medium'>库存预警</CardTitle>
+            <CardTitle className='text-sm font-medium'>{t('analytics.lowStock')}</CardTitle>
           </CardHeader>
           <CardContent>
             {overview.lowStock.length ? (
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>产品</TableHead>
-                    <TableHead className='text-right'>可用</TableHead>
-                    <TableHead className='text-right'>补货点</TableHead>
+                    <TableHead>{t('nouns.product')}</TableHead>
+                    <TableHead className='text-right'>{t('common.availableStock')}</TableHead>
+                    <TableHead className='text-right'>{t('common.reorderPoint')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -243,7 +244,7 @@ function Sections({ overview }: { overview: AnalyticsOverviewDto }) {
                 </TableBody>
               </Table>
             ) : (
-              <p className='text-muted-foreground text-sm'>所有产品库存都在补货点以上。</p>
+              <p className='text-muted-foreground text-sm'>{t('analytics.stockOk')}</p>
             )}
           </CardContent>
         </Card>

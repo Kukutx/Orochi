@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import type { WorkflowRunDto, WorkflowRunStepDto, WorkflowStep } from '@ainative/api-client';
+import { rich } from '@ainative/i18n';
+import { t } from '@ainative/i18n';
 import { StatusBadge } from '@/components/app/status-badge';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Icons } from '@/components/icons';
@@ -32,10 +34,13 @@ function Waiting({ run, stepRun }: { run: WorkflowRunDto; stepRun: WorkflowRunSt
   if (run.waitingApprovalId) {
     return (
       <p className='text-sm'>
-        等待人工审批，
-        <Link href='/approvals' className='underline'>
-          去处理
-        </Link>
+        {rich('workflows.waitingApproval', {
+          link: (text) => (
+            <Link key='link' href='/approvals' className='underline'>
+              {text}
+            </Link>
+          ),
+        })}
       </p>
     );
   }
@@ -43,16 +48,19 @@ function Waiting({ run, stepRun }: { run: WorkflowRunDto; stepRun: WorkflowRunSt
   if (run.waitingWorkItemId) {
     return (
       <p className='text-sm'>
-        等待智能体完成
-        <Link href={`/tasks/view?id=${run.waitingWorkItemId}`} className='ml-1 underline'>
-          任务
-        </Link>
-        {run.resumeAt ? `，最晚 ${formatTime(run.resumeAt)} 超时` : ''}
+        {rich('workflows.waitingAgent', {
+          link: (text) => (
+            <Link key='link' href={`/tasks/view?id=${run.waitingWorkItemId}`} className='underline'>
+              {text}
+            </Link>
+          ),
+        })}
+        {run.resumeAt ? t('workflows.waitingUntil', { time: formatTime(run.resumeAt) }) : ''}
       </p>
     );
   }
 
-  return run.resumeAt ? <p className='text-sm'>将在 {formatTime(run.resumeAt)} 继续</p> : null;
+  return run.resumeAt ? <p className='text-sm'>{t('workflows.resumesAt', { time: formatTime(run.resumeAt) })}</p> : null;
 }
 
 /** 按定义列出每一步，并附上本次运行的结果（运行使用启动时的定义快照）。分支只展开走到的那一支，遍历按项展开。 */
@@ -97,7 +105,7 @@ function StepRunList({
               {stepRun ? (
                 <StatusBadge meta={workflowStepStatus[stepRun.status]} />
               ) : (
-                <span className='text-muted-foreground text-xs'>{finished ? '未执行' : '待执行'}</span>
+                <span className='text-muted-foreground text-xs'>{finished ? t('common.notRun') : t('workflows.notStarted')}</span>
               )}
               {stepRun ? (
                 <span className='text-muted-foreground text-xs'>
@@ -113,8 +121,8 @@ function StepRunList({
                 {step.kind === 'llm' && typeof stepRun.output?.text === 'string' ? <p className='text-sm whitespace-pre-wrap'>{stepRun.output.text}</p> : null}
                 {step.kind === 'agent_task' && typeof stepRun.output?.result === 'string' ? <p className='text-sm whitespace-pre-wrap'>{stepRun.output.result}</p> : null}
                 {step.kind === 'http' && typeof stepRun.output?.status === 'number' ? <p className='text-sm'>HTTP {stepRun.output.status}</p> : null}
-                {step.kind !== 'for_each' ? <Json label='输入' value={stepRun.input} /> : null}
-                {step.kind !== 'for_each' && step.kind !== 'branch' ? <Json label='输出' value={stepRun.output} /> : null}
+                {step.kind !== 'for_each' ? <Json label={t('settings.input')} value={stepRun.input} /> : null}
+                {step.kind !== 'for_each' && step.kind !== 'branch' ? <Json label={t('settings.output')} value={stepRun.output} /> : null}
                 {step.kind === 'branch' && !run.summary.contentHidden ? <BranchRun run={run} step={step} stepRun={stepRun} path={path} byPath={byPath} finished={finished} /> : null}
                 {step.kind === 'for_each' && !run.summary.contentHidden ? <LoopRun run={run} step={step} stepRun={stepRun} path={path} byPath={byPath} finished={finished} /> : null}
               </div>
@@ -139,13 +147,13 @@ function BranchRun({ run, step, stepRun, path, byPath, finished }: NestedProps) 
   const chosen = typeof stepRun.input?.branch === 'number' ? (stepRun.input.branch as number) : (stepRun.output?.index as number | undefined);
   const branch = chosen !== undefined && chosen >= 0 ? step.branches?.[chosen] : undefined;
   if (!branch) {
-    return stepRun.status === 'succeeded' ? <p className='text-muted-foreground text-sm'>没有成立的分支，跳过。</p> : null;
+    return stepRun.status === 'succeeded' ? <p className='text-muted-foreground text-sm'>{t('workflows.noBranchApplied')}</p> : null;
   }
 
   return (
     <div className='mt-1 grid gap-2'>
       <p className='text-sm'>
-        走了「{branch.name}」
+        {t('workflows.tookBranch', { name: branch.name })}
         {branch.when ? <span className='text-muted-foreground ml-2 font-mono text-xs'>{branch.when}</span> : null}
       </p>
       {branch.steps?.length ? <StepRunList run={run} steps={branch.steps} pathOf={(i) => `${path}.${chosen}.${i}`} byPath={byPath} finished={finished} /> : null}
@@ -156,7 +164,7 @@ function BranchRun({ run, step, stepRun, path, byPath, finished }: NestedProps) 
 function LoopRun({ run, step, stepRun, path, byPath, finished }: NestedProps) {
   const items = Array.isArray(stepRun.input?.items) ? (stepRun.input.items as unknown[]) : [];
   if (!items.length) {
-    return <p className='text-muted-foreground text-sm'>{stepRun.status === 'succeeded' ? '列表为空，没有执行。' : null}</p>;
+    return <p className='text-muted-foreground text-sm'>{stepRun.status === 'succeeded' ? t('workflows.emptyList') : null}</p>;
   }
 
   // 只展开进行中、失败的项，和总数不多时的全部项。
@@ -165,13 +173,13 @@ function LoopRun({ run, step, stepRun, path, byPath, finished }: NestedProps) {
     (step.steps ?? []).some((_, j) => ['running', 'waiting', 'failed'].includes(byPath.get(`${path}.${i}.${j}`)?.status ?? ''));
   return (
     <div className='mt-1 grid gap-2'>
-      <p className='text-muted-foreground text-sm'>共 {items.length} 项</p>
+      <p className='text-muted-foreground text-sm'>{t('workflows.itemCount', { count: items.length })}</p>
       {items.map((item, i) =>
         started(i) || !finished ? (
           <Collapsible key={i} defaultOpen={items.length <= 3 || attention(i)}>
             <CollapsibleTrigger className='hover:text-foreground flex max-w-full items-center gap-1 text-sm'>
               <Icons.chevronRight className='size-3 shrink-0' />
-              <span className='shrink-0'>第 {i + 1} 项</span>
+              <span className='shrink-0'>{t('workflows.itemNumber', { number: i + 1 })}</span>
               <span className='text-muted-foreground truncate font-mono text-xs'>{preview(item)}</span>
             </CollapsibleTrigger>
             <CollapsibleContent className='pt-2'>

@@ -2,6 +2,7 @@
 
 import { Suspense, useMemo, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { t } from '@ainative/i18n';
 import { EmptyState } from '@/components/app/empty-state';
 import { PageHeader } from '@/components/app/page-header';
 import { Pager } from '@/components/app/pager';
@@ -89,26 +90,26 @@ function Tasks() {
   return (
     <div className='flex min-h-0 flex-1 flex-col gap-4 p-6'>
       <PageHeader
-        title='任务'
-        description='人和智能体共用的任务看板。指派给智能体的任务会自动被领取和推进。'
+        title={t('nouns.tasks')}
+        description={t('tasks.intro')}
         actions={
           <>
             <Tabs value={view} onValueChange={(next) => setFilters({ view: next, page: 1 })}>
-              <TabsList aria-label='视图'>
+              <TabsList aria-label={t('crm.view')}>
                 <TabsTrigger value='board'>
                   <Icons.board />
-                  看板
+                  {t('crm.board')}
                 </TabsTrigger>
                 <TabsTrigger value='list'>
                   <Icons.list />
-                  列表
+                  {t('crm.list')}
                 </TabsTrigger>
               </TabsList>
             </Tabs>
             {can('tasks.manage') ? (
               <Button onClick={() => setCreating(true)}>
                 <Icons.add />
-                新建任务
+                {t('common.newTask')}
               </Button>
             ) : null}
           </>
@@ -117,7 +118,7 @@ function Tasks() {
       <TaskFilterBar filters={filters} onChange={setFilters} members={names.members} agents={names.agents} />
       {truncated ? (
         <p className='text-muted-foreground text-xs'>
-          只载入了优先级最高的 {tasks.data?.items.length} 个任务（共 {tasks.data?.total} 个），可以用关键词、项目、负责人或优先级缩小范围。
+          {t('tasks.limited', { count: tasks.data?.items.length, total: tasks.data?.total })}
         </p>
       ) : null}
       {tasks.isPending ? (
@@ -141,8 +142,8 @@ function Tasks() {
         </Card>
       ) : (
         <EmptyState
-          title={filtered ? '没有符合条件的任务' : '还没有任务'}
-          description={filtered ? '换个条件试试，或者清除筛选。' : '新建一个任务，或者在对话里让智能体帮你建。'}
+          title={filtered ? t('tasks.noMatch') : t('common.noTasks')}
+          description={filtered ? t('tasks.noMatchHint') : t('tasks.noneHint')}
         />
       )}
       <TaskCreateDialog open={creating} onOpenChange={setCreating} />

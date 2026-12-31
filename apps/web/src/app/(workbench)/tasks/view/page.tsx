@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { UpdateWorkItemRequest, WorkItemDto, WorkItemLinkDto } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { Markdown } from '@/components/app/markdown';
 import { DetailState } from '@/components/app/query-state';
 import { useSession } from '@/components/app/session-provider';
@@ -60,10 +61,10 @@ function TaskDetail() {
     },
   });
 
-  useDocumentTitle(detail.data?.item.title ?? '任务');
+  useDocumentTitle(detail.data?.item.title ?? t('nouns.task'));
 
   if (!detail.data) {
-    return <DetailState id={id} query={detail} subject='任务' back={{ href: '/tasks', label: '任务' }} />;
+    return <DetailState id={id} query={detail} subject={t('nouns.task')} back={{ href: '/tasks', label: t('nouns.tasks') }} />;
   }
 
   const { item, comments, subtasks, dependencies, dependents } = detail.data;
@@ -74,7 +75,7 @@ function TaskDetail() {
     <div className='space-y-6 p-6'>
       <Link href='/tasks' className='text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm'>
         <Icons.chevronLeft className='size-4' />
-        任务
+        {t('nouns.tasks')}
       </Link>
       <div className='grid gap-6 lg:grid-cols-3'>
         <div className='space-y-6 lg:col-span-2'>
@@ -87,7 +88,7 @@ function TaskDetail() {
               {editable ? (
                 <Button variant='outline' size='sm' className='shrink-0' onClick={() => setEditing(true)}>
                   <Icons.edit />
-                  编辑
+                  {t('common.edit')}
                 </Button>
               ) : null}
             </div>
@@ -95,7 +96,7 @@ function TaskDetail() {
           {waiting.length > 0 && !isClosed(item.status) ? (
             <p className='flex items-center gap-2 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm'>
               <Icons.hourglass className='size-4 shrink-0 text-warning' />
-              等待 {waiting.map((d) => d.key).join('、')} 关闭后才能开始，负责的智能体在此之前不会领取这个任务。
+              {t('tasks.waitsFor', { tasks: waiting.map((d) => d.key).join(t('common.listSeparator')) })}
             </p>
           ) : null}
           {editing ? (
@@ -105,28 +106,28 @@ function TaskDetail() {
             </>
           ) : (
             <Card>
-              <CardContent>{item.description ? <Markdown>{item.description}</Markdown> : <p className='text-muted-foreground text-sm'>（没有描述）</p>}</CardContent>
+              <CardContent>{item.description ? <Markdown>{item.description}</Markdown> : <p className='text-muted-foreground text-sm'>{t('tasks.noDescription')}</p>}</CardContent>
             </Card>
           )}
           <Card>
             <CardHeader className='flex flex-row items-center justify-between'>
-              <CardTitle>子任务</CardTitle>
+              <CardTitle>{t('tasks.subtasks')}</CardTitle>
               {editable ? (
                 <Button size='sm' variant='outline' onClick={() => setCreatingSubtask(true)}>
                   <Icons.add />
-                  添加
+                  {t('common.add')}
                 </Button>
               ) : null}
             </CardHeader>
-            <CardContent>{subtasks.length ? <SubtaskList items={subtasks} /> : <p className='text-muted-foreground text-sm'>没有子任务。</p>}</CardContent>
+            <CardContent>{subtasks.length ? <SubtaskList items={subtasks} /> : <p className='text-muted-foreground text-sm'>{t('tasks.noSubtasks')}</p>}</CardContent>
           </Card>
           <Card>
             <CardHeader>
-              <CardTitle>依赖</CardTitle>
+              <CardTitle>{t('tasks.dependencies')}</CardTitle>
             </CardHeader>
             <CardContent className='space-y-4 text-sm'>
               <div className='space-y-2'>
-                <p className='text-muted-foreground text-xs'>前置任务：都关闭（完成或取消）后才能开始</p>
+                <p className='text-muted-foreground text-xs'>{t('tasks.predecessorsHint')}</p>
                 {dependencies.length ? (
                   <LinkList
                     items={dependencies}
@@ -134,13 +135,13 @@ function TaskDetail() {
                     disabled={dependency.isPending}
                   />
                 ) : (
-                  <p className='text-muted-foreground'>没有前置任务。</p>
+                  <p className='text-muted-foreground'>{t('tasks.noPredecessors')}</p>
                 )}
                 {editable ? (
                   <TaskPicker
                     exclude={[item.id, ...dependencies.map((d) => d.id), ...dependents.map((d) => d.id)]}
                     projectId={item.projectId}
-                    placeholder={item.projectId ? '添加前置任务：搜索项目里的任务' : '添加前置任务：搜索任务'}
+                    placeholder={item.projectId ? t('tasks.addPredecessorInProject') : t('tasks.addPredecessor')}
                     disabled={dependency.isPending}
                     onPick={(task) => dependency.mutate({ dependsOnId: task.id })}
                   />
@@ -148,7 +149,7 @@ function TaskDetail() {
               </div>
               {dependents.length ? (
                 <div className='space-y-2'>
-                  <p className='text-muted-foreground text-xs'>后续任务：在等这个任务</p>
+                  <p className='text-muted-foreground text-xs'>{t('tasks.successorsHint')}</p>
                   <LinkList items={dependents} />
                 </div>
               ) : null}
@@ -156,18 +157,18 @@ function TaskDetail() {
           </Card>
           <Card>
             <CardHeader>
-              <CardTitle>讨论</CardTitle>
+              <CardTitle>{t('tasks.discussion')}</CardTitle>
             </CardHeader>
             <CardContent className='space-y-4'>
               {comments.map((c) => (
                 <div key={c.id} className='space-y-1'>
                   <div className='flex items-center gap-2 text-sm'>
-                    <span className='font-medium'>{c.author.name ?? '系统'}</span>
-                    {c.author.kind === 'agent' ? <span className='text-muted-foreground text-xs'>智能体</span> : null}
+                    <span className='font-medium'>{c.author.name ?? t('common.system')}</span>
+                    {c.author.kind === 'agent' ? <span className='text-muted-foreground text-xs'>{t('nouns.agent')}</span> : null}
                     <span className='text-muted-foreground text-xs'>{formatTime(c.createdAt)}</span>
                     {c.runId ? (
                       <Link href={`/runs/view?id=${c.runId}`} className='text-muted-foreground text-xs underline'>
-                        执行过程
+                        {t('tasks.agentWork')}
                       </Link>
                     ) : null}
                   </div>
@@ -184,9 +185,9 @@ function TaskDetail() {
                     }
                   }}
                 >
-                  <Textarea value={comment} onChange={(e) => setComment(e.target.value)} placeholder='留言会唤醒负责的智能体' rows={3} aria-label='留言' />
+                  <Textarea value={comment} onChange={(e) => setComment(e.target.value)} placeholder={t('tasks.commentWakes')} rows={3} aria-label={t('tasks.comment')} />
                   <Button type='submit' size='sm' disabled={addComment.isPending || !comment.trim()}>
-                    发送
+                    {t('common.send')}
                   </Button>
                 </form>
               ) : null}
@@ -195,10 +196,10 @@ function TaskDetail() {
         </div>
         <Card className='h-fit'>
           <CardHeader>
-            <CardTitle>属性</CardTitle>
+            <CardTitle>{t('tasks.properties')}</CardTitle>
           </CardHeader>
           <CardContent className='space-y-4 text-sm'>
-            <Field id='task-status' label='状态'>
+            <Field id='task-status' label={t('common.status')}>
               <Select value={item.status} disabled={!editable} onValueChange={(v) => update.mutate({ status: v as WorkItemDto['status'] })}>
                 <SelectTrigger id='task-status' className='w-full'>
                   <SelectValue />
@@ -212,7 +213,7 @@ function TaskDetail() {
                 </SelectContent>
               </Select>
             </Field>
-            <Field id='task-priority' label='优先级'>
+            <Field id='task-priority' label={t('common.priority')}>
               <Select value={item.priority} disabled={!editable} onValueChange={(v) => update.mutate({ priority: v as WorkItemDto['priority'] })}>
                 <SelectTrigger id='task-priority' className='w-full'>
                   <SelectValue />
@@ -226,15 +227,15 @@ function TaskDetail() {
                 </SelectContent>
               </Select>
             </Field>
-            <Field id='task-assignee' label='负责人'>
+            <Field id='task-assignee' label={t('common.owner')}>
               <ActorSelect
                 id='task-assignee'
                 value={{ userId: item.assigneeUserId, agentId: item.assigneeAgentId }}
-                noneLabel='未指派'
+                noneLabel={t('tasks.unassigned')}
                 disabled={!editable || update.isPending}
                 onChange={(next) => update.mutate({ assigneeAgentId: next.agentId, assigneeUserId: next.userId })}
               />
-              {editable ? <p className='text-muted-foreground text-xs'>指派给智能体后它会立即被唤醒并开始处理。</p> : null}
+              {editable ? <p className='text-muted-foreground text-xs'>{t('tasks.assignWakes')}</p> : null}
             </Field>
             <ProjectPlacementFields
               value={{ projectId: item.projectId, milestoneId: item.milestoneId }}
@@ -244,11 +245,11 @@ function TaskDetail() {
             {item.projectId ? (
               <Link href={`/projects/view?id=${item.projectId}`} className='text-muted-foreground -mt-2 inline-flex items-center gap-1 text-xs hover:underline'>
                 <Icons.project className='size-3' />
-                打开项目
+                {t('tasks.openProject')}
               </Link>
             ) : null}
             <div className='grid grid-cols-2 gap-3'>
-              <Field id='task-start' label='开始日期'>
+              <Field id='task-start' label={t('common.startDate')}>
                 <Input
                   id='task-start'
                   type='date'
@@ -259,7 +260,7 @@ function TaskDetail() {
                   onBlur={(e) => (e.target.value || undefined) !== (item.startDate ?? undefined) && update.mutate({ startDate: e.target.value || undefined })}
                 />
               </Field>
-              <Field id='task-due' label='截止日期'>
+              <Field id='task-due' label={t('common.dueDate')}>
                 <Input
                   id='task-due'
                   type='date'
@@ -272,14 +273,14 @@ function TaskDetail() {
               </Field>
             </div>
             <div className='text-muted-foreground space-y-1 pt-2'>
-              <p>创建人：{item.createdBy.name ?? '系统'}</p>
-              <p>创建于：{formatTime(item.createdAt)}</p>
-              {item.completedAt ? <p>完成于：{formatTime(item.completedAt)}</p> : null}
+              <p>{t('tasks.createdBy', { name: item.createdBy.name ?? t('common.system') })}</p>
+              <p>{t('tasks.createdAt', { time: formatTime(item.createdAt) })}</p>
+              {item.completedAt ? <p>{t('tasks.completedAt', { time: formatTime(item.completedAt) })}</p> : null}
               {item.checkoutRunId ? (
                 <p>
-                  正在执行：
+                  {t('tasks.running')}
                   <Link href={`/runs/view?id=${item.checkoutRunId}`} className='underline'>
-                    查看实时过程
+                    {t('tasks.followLive')}
                   </Link>
                 </p>
               ) : null}
@@ -320,7 +321,7 @@ function LinkList({ items, onRemove, disabled }: { items: WorkItemLinkDto[]; onR
           {task.dueDate ? <span className='text-muted-foreground text-xs tabular-nums'>{formatDate(task.dueDate)}</span> : null}
           <StatusBadge meta={workItemStatus[task.status]} />
           {onRemove ? (
-            <Button size='icon' variant='ghost' className='size-7' aria-label={`去掉前置任务 ${task.key}`} disabled={disabled} onClick={() => onRemove(task)}>
+            <Button size='icon' variant='ghost' className='size-7' aria-label={t('tasks.removePredecessor', { key: task.key })} disabled={disabled} onClick={() => onRemove(task)}>
               <Icons.close className='size-4' />
             </Button>
           ) : null}

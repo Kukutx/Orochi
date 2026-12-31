@@ -4,6 +4,7 @@ import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { ErpStockMovementKind } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { EmptyState } from '@/components/app/empty-state';
 import { PageHeader } from '@/components/app/page-header';
 import { Pager } from '@/components/app/pager';
@@ -47,23 +48,23 @@ function Inventory() {
   return (
     <div className='space-y-6 p-6'>
       <PageHeader
-        title='库存'
-        description='各仓库的现有、已预留和可用数量与库存金额（移动加权平均成本），以及每一笔出入库流水。'
+        title={t('nouns.stock')}
+        description={t('erp.inventoryIntro')}
         actions={
           <>
             <Button variant='outline' onClick={() => setDialog('warehouses')}>
               <Icons.building />
-              仓库
+              {t('nouns.warehouses')}
             </Button>
             {manage ? (
               <>
                 <Button variant='outline' onClick={() => setDialog('transfer')}>
                   <Icons.arrowRight />
-                  调拨
+                  {t('erp.transfer')}
                 </Button>
                 <Button onClick={() => setDialog('adjust')}>
                   <Icons.adjustments />
-                  调整库存
+                  {t('erp.adjustStock')}
                 </Button>
               </>
             ) : null}
@@ -74,13 +75,13 @@ function Inventory() {
       <Tabs value={tab} onValueChange={(next) => setFilters({ tab: next })}>
         <div className='flex flex-wrap items-center justify-between gap-3'>
           <TabsList>
-            <TabsTrigger value='levels'>库存</TabsTrigger>
-            <TabsTrigger value='movements'>流水</TabsTrigger>
+            <TabsTrigger value='levels'>{t('nouns.stock')}</TabsTrigger>
+            <TabsTrigger value='movements'>{t('erp.movements')}</TabsTrigger>
           </TabsList>
           <WarehouseSelect
             value={warehouseId}
             onChange={(next) => setFilters({ warehouse: next ?? '', page: 1, mpage: 1 })}
-            allLabel='全部仓库'
+            allLabel={t('erp.allWarehouses')}
             className='w-40'
           />
         </div>
@@ -114,8 +115,8 @@ function Levels({ warehouseId, filters, setFilters }: { warehouseId?: string; fi
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder='搜索产品名称或编码'
-            aria-label='搜索库存'
+            placeholder={t('erp.productSearchHint')}
+            aria-label={t('erp.searchStock')}
             className='w-56'
           />
           <Select
@@ -126,8 +127,8 @@ function Levels({ warehouseId, filters, setFilters }: { warehouseId?: string; fi
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value='all'>全部</SelectItem>
-              <SelectItem value='low'>需要补货</SelectItem>
+              <SelectItem value='all'>{t('common.all')}</SelectItem>
+              <SelectItem value='low'>{t('erp.toReorder')}</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -140,12 +141,12 @@ function Levels({ warehouseId, filters, setFilters }: { warehouseId?: string; fi
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>产品</TableHead>
-                  <TableHead>仓库</TableHead>
-                  <TableHead className='text-right'>现有</TableHead>
-                  <TableHead className='text-right'>已预留</TableHead>
-                  <TableHead className='text-right'>可用</TableHead>
-                  <TableHead className='text-right'>库存金额</TableHead>
+                  <TableHead>{t('nouns.product')}</TableHead>
+                  <TableHead>{t('nouns.warehouse')}</TableHead>
+                  <TableHead className='text-right'>{t('erp.onHand')}</TableHead>
+                  <TableHead className='text-right'>{t('erp.reserved')}</TableHead>
+                  <TableHead className='text-right'>{t('common.availableStock')}</TableHead>
+                  <TableHead className='text-right'>{t('erp.stockValue')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -161,7 +162,7 @@ function Levels({ warehouseId, filters, setFilters }: { warehouseId?: string; fi
                     <TableCell className='text-right tabular-nums'>{formatQuantity(l.onHand)}</TableCell>
                     <TableCell className='text-muted-foreground text-right tabular-nums'>{formatQuantity(l.reserved)}</TableCell>
                     <TableCell className='text-right font-medium tabular-nums'>{formatQuantity(l.available, l.unit)}</TableCell>
-                    <TableCell className='text-muted-foreground text-right tabular-nums' title={`平均成本 ${formatAmount(l.averageCost, l.currency)}`}>
+                    <TableCell className='text-muted-foreground text-right tabular-nums' title={t('erp.averageCostOf', { cost: formatAmount(l.averageCost, l.currency) })}>
                       {formatAmount(l.stockValue, l.currency)}
                     </TableCell>
                   </TableRow>
@@ -172,8 +173,8 @@ function Levels({ warehouseId, filters, setFilters }: { warehouseId?: string; fi
           </>
         ) : (
           <EmptyState
-            title={lowOnly ? '没有需要补货的产品' : '还没有库存'}
-            description={lowOnly ? '可用数量都在补货提醒线以上。' : '用“调整库存”录入期初数量，或通过采购订单收货入库。'}
+            title={lowOnly ? t('erp.nothingToReorder') : t('erp.noStock')}
+            description={lowOnly ? t('erp.nothingToReorderHint') : t('erp.noStockHint')}
           />
         )}
       </CardContent>
@@ -213,7 +214,7 @@ function Movements({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={ALL}>全部类型</SelectItem>
+              <SelectItem value={ALL}>{t('common.allTypes')}</SelectItem>
               {Object.entries(erpMovementKind).map(([key, label]) => (
                 <SelectItem key={key} value={key}>
                   {label}
@@ -226,9 +227,9 @@ function Movements({
               type='button'
               onClick={() => setFilters({ productId: '', mpage: 1 })}
               className='bg-muted inline-flex h-8 items-center gap-1 rounded-md px-3 text-sm'
-              aria-label='不再只看这个产品'
+              aria-label={t('erp.showAllProducts')}
             >
-              只看：{productName ?? '所选产品'}
+              {t('erp.onlyProduct', { name: productName ?? t('erp.chosenProduct') })}
               <Icons.close className='size-3.5' />
             </button>
           ) : null}
@@ -243,7 +244,7 @@ function Movements({
             <Pager page={page} pageSize={PAGE_SIZE} total={movements.data.total} onChange={(next) => setFilters({ mpage: next })} />
           </>
         ) : (
-          <EmptyState title='没有流水' description='入库、出库、调整和调拨都会在这里留下记录。' />
+          <EmptyState title={t('erp.noMovements')} description={t('erp.noMovementsHint')} />
         )}
       </CardContent>
     </Card>

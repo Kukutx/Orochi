@@ -1,6 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
+import { t } from '@ainative/i18n';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api } from '@/lib/api';
@@ -17,7 +18,7 @@ export function StockDocumentList({ salesOrderId, purchaseOrderId }: { salesOrde
   return (
     <Card>
       <CardHeader>
-        <CardTitle>出入库单</CardTitle>
+        <CardTitle>{t('erp.stockDocuments')}</CardTitle>
       </CardHeader>
       <CardContent>
         {documents.isPending ? (
@@ -33,10 +34,10 @@ export function StockDocumentList({ salesOrderId, purchaseOrderId }: { salesOrde
                       <span className='font-mono font-medium'>{d.number}</span>
                       <span className='text-muted-foreground'>{erpStockDocumentKind[d.kind]}</span>
                     </p>
-                    <p className='text-muted-foreground text-xs'>{d.lines.map((l) => `${l.productName} × ${formatQuantity(l.quantity, l.unit)}`).join('、')}</p>
+                    <p className='text-muted-foreground text-xs'>{d.lines.map((l) => `${l.productName} × ${formatQuantity(l.quantity, l.unit)}`).join(t('common.listSeparator'))}</p>
                     {d.note ? <p className='text-xs'>{d.note}</p> : null}
                     <p className='text-muted-foreground text-xs'>
-                      {d.warehouseName} · {d.createdBy.name ?? '系统'} · {formatTime(d.createdAt)}
+                      {d.warehouseName} · {d.createdBy.name ?? t('common.system')} · {formatTime(d.createdAt)}
                     </p>
                   </div>
                   <span className={returns ? 'text-destructive shrink-0 tabular-nums' : 'shrink-0 tabular-nums'}>
@@ -48,7 +49,7 @@ export function StockDocumentList({ salesOrderId, purchaseOrderId }: { salesOrde
             })}
           </ul>
         ) : (
-          <p className='text-muted-foreground text-sm'>还没有出入库记录。</p>
+          <p className='text-muted-foreground text-sm'>{t('erp.noMovementsYet')}</p>
         )}
       </CardContent>
     </Card>

@@ -4,6 +4,7 @@ import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { t } from '@ainative/i18n';
 import { EmptyState } from '@/components/app/empty-state';
 import { PageHeader } from '@/components/app/page-header';
 import { Pager } from '@/components/app/pager';
@@ -52,32 +53,32 @@ function CrmCompanies() {
   return (
     <div className='space-y-6 p-6'>
       <PageHeader
-        title='客户'
-        description='客户（公司或组织）及其联系人、商机和往来记录，最近有往来的排在前面。'
+        title={t('nouns.customers')}
+        description={t('crm.companiesIntro')}
         actions={
           <>
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder='搜索名称、行业、电话'
-              aria-label='搜索客户'
+              placeholder={t('crm.companySearchHint')}
+              aria-label={t('crm.searchCompanies')}
               className='w-56'
             />
             {can('crm.configure') ? (
               <Button variant='outline' onClick={() => setConfiguring(true)}>
                 <Icons.settings />
-                字段设置
+                {t('crm.fieldSettings')}
               </Button>
             ) : null}
             {can('crm.manage') ? (
               <>
                 <Button variant='outline' onClick={() => setImporting(true)}>
                   <Icons.upload />
-                  导入
+                  {t('crm.import')}
                 </Button>
                 <Button onClick={() => setCreating(true)}>
                   <Icons.add />
-                  新建客户
+                  {t('crm.newCompany')}
                 </Button>
               </>
             ) : null}
@@ -95,12 +96,12 @@ function CrmCompanies() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>名称</TableHead>
-                  <TableHead>行业</TableHead>
-                  <TableHead className='text-right'>联系人</TableHead>
-                  <TableHead className='text-right'>进行中商机</TableHead>
-                  <TableHead>负责人</TableHead>
-                  <TableHead>最近往来</TableHead>
+                  <TableHead>{t('common.name')}</TableHead>
+                  <TableHead>{t('crm.industry')}</TableHead>
+                  <TableHead className='text-right'>{t('nouns.contacts')}</TableHead>
+                  <TableHead className='text-right'>{t('crm.openDeals')}</TableHead>
+                  <TableHead>{t('common.owner')}</TableHead>
+                  <TableHead>{t('crm.lastContact')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -133,7 +134,7 @@ function CrmCompanies() {
           </CardContent>
         </Card>
       ) : (
-        <EmptyState title={term ? '没有找到客户' : '还没有客户'} description={term ? '换个关键字试试。' : '新建第一个客户，或者让智能体从会议纪要里整理录入。'} />
+        <EmptyState title={term ? t('crm.noCompanyFound') : t('crm.noCompanies')} description={term ? t('common.tryOtherWords') : t('crm.noCompaniesHint')} />
       )}
       <ImportDialog open={importing} recordType='company' onOpenChange={setImporting} />
       <FieldSettingsDialog open={configuring} recordType='company' onOpenChange={setConfiguring} />

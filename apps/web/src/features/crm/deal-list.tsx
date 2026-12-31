@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { CrmDealStatus } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { EmptyState } from '@/components/app/empty-state';
 import { Pager } from '@/components/app/pager';
 import { ErrorState } from '@/components/app/query-state';
@@ -61,17 +62,17 @@ export function DealList({
 
   return (
     <div className='space-y-4'>
-      <div className='flex flex-wrap items-center gap-2' role='search' aria-label='筛选商机'>
+      <div className='flex flex-wrap items-center gap-2' role='search' aria-label={t('crm.filterDeals')}>
         <div className='relative'>
           <Icons.search className='text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2' />
-          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder='搜索名称、客户、联系人' className='w-56 pl-8' aria-label='搜索商机' />
+          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('crm.dealSearchHint')} className='w-56 pl-8' aria-label={t('crm.searchDeals')} />
         </div>
         <Select value={stageId ?? ALL} onValueChange={(v) => onChange({ stage: v === ALL ? '' : v, page: 1 })}>
-          <SelectTrigger className='w-36' aria-label='按阶段筛选'>
+          <SelectTrigger className='w-36' aria-label={t('crm.filterByStage')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={ALL}>全部阶段</SelectItem>
+            <SelectItem value={ALL}>{t('crm.allStages')}</SelectItem>
             {stages.data?.map((s) => (
               <SelectItem key={s.id} value={s.id}>
                 {s.name}
@@ -80,11 +81,11 @@ export function DealList({
           </SelectContent>
         </Select>
         <Select value={status ?? ALL} onValueChange={(v) => onChange({ status: v === ALL ? '' : v, page: 1 })}>
-          <SelectTrigger className='w-28' aria-label='按状态筛选'>
+          <SelectTrigger className='w-28' aria-label={t('common.filterByStatus')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={ALL}>全部状态</SelectItem>
+            <SelectItem value={ALL}>{t('common.anyStatus')}</SelectItem>
             {Object.entries(crmDealStatus).map(([key, meta]) => (
               <SelectItem key={key} value={key}>
                 {meta.label}
@@ -95,7 +96,7 @@ export function DealList({
         {filtered ? (
           <Button variant='ghost' size='sm' onClick={() => onChange({ q: '', stage: '', status: '', page: 1 })}>
             <Icons.close />
-            清除筛选
+            {t('common.clearFilters')}
           </Button>
         ) : null}
       </div>
@@ -109,13 +110,13 @@ export function DealList({
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>名称</TableHead>
-                  <TableHead>客户</TableHead>
-                  <TableHead>阶段</TableHead>
-                  <TableHead className='text-right'>金额</TableHead>
-                  <TableHead>负责人</TableHead>
-                  <TableHead>预计成交日期</TableHead>
-                  <TableHead>更新时间</TableHead>
+                  <TableHead>{t('common.name')}</TableHead>
+                  <TableHead>{t('nouns.customer')}</TableHead>
+                  <TableHead>{t('nouns.stage')}</TableHead>
+                  <TableHead className='text-right'>{t('common.amount')}</TableHead>
+                  <TableHead>{t('common.owner')}</TableHead>
+                  <TableHead>{t('crm.expectedCloseDate')}</TableHead>
+                  <TableHead>{t('common.updatedAt')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -125,7 +126,7 @@ export function DealList({
                       <Link href={`/crm/deals/view?id=${deal.id}`} className='line-clamp-2 font-medium whitespace-normal hover:underline'>
                         {deal.title}
                       </Link>
-                      {deal.contactName ? <span className='text-muted-foreground block truncate text-xs'>联系人：{deal.contactName}</span> : null}
+                      {deal.contactName ? <span className='text-muted-foreground block truncate text-xs'>{t('crm.contactLine', { name: deal.contactName })}</span> : null}
                     </TableCell>
                     <TableCell className='max-w-48'>
                       {deal.companyId ? (
@@ -161,8 +162,8 @@ export function DealList({
         </Card>
       ) : (
         <EmptyState
-          title={filtered || ownerUserId ? '没有符合条件的商机' : '还没有商机'}
-          description={filtered || ownerUserId ? '换个条件试试。' : '新建第一个商机，或者让智能体从会议纪要里整理录入。'}
+          title={filtered || ownerUserId ? t('crm.noDealMatches') : t('crm.noDeals')}
+          description={filtered || ownerUserId ? t('common.tryOtherFilters') : t('crm.noDealsHint')}
         />
       )}
     </div>

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AnalyticsReportDto, MetricDefinitionDto } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { useConfirm } from '@/components/app/confirm-provider';
 import { EmptyState } from '@/components/app/empty-state';
 import { PageHeader } from '@/components/app/page-header';
@@ -60,14 +61,14 @@ export default function AnalyticsReportsPage() {
   return (
     <div className='space-y-6 p-6'>
       <PageHeader
-        title='报表'
-        description='保存下来的分析视图，每次打开都按最新数据和当前日期计算。'
+        title={t('nouns.reports')}
+        description={t('analytics.reportsHint')}
         actions={
           manage ? (
             <Button asChild>
               <Link href='/analytics/explore'>
                 <Icons.add />
-                新建报表
+                {t('analytics.newReport')}
               </Link>
             </Button>
           ) : null
@@ -92,15 +93,15 @@ export default function AnalyticsReportsPage() {
               first={index === 0}
               last={index === ordered.length - 1}
               onMove={(offset) => move(index, offset)}
-              onDelete={() => void confirm({ title: `删除报表「${report.name}」？`, confirmLabel: '删除' }).then((ok) => ok && remove.mutate(report.id))}
+              onDelete={() => void confirm({ title: t('analytics.deleteReport', { name: report.name }), confirmLabel: t('common.delete') }).then((ok) => ok && remove.mutate(report.id))}
             />
           ))}
         </div>
       ) : (
-        <EmptyState title='还没有报表' description='在自由分析里调好指标、拆分和区间后保存，常看的数字就都在这里了。也可以让智能体帮你查数。'>
+        <EmptyState title={t('analytics.noReports')} description={t('analytics.noReportsHint')}>
           {manage ? (
             <Button asChild>
-              <Link href='/analytics/explore'>去自由分析</Link>
+              <Link href='/analytics/explore'>{t('analytics.goExplore')}</Link>
             </Button>
           ) : null}
         </EmptyState>
@@ -144,14 +145,14 @@ function ReportCard({
           </CardTitle>
           <p className='text-muted-foreground truncate text-xs'>
             {rangeLabels[report.range]}
-            {metric && report.breakdown ? ` · 按${metric.dimensions.find((d) => d.key === report.breakdown)?.name ?? report.breakdown}` : ''}
+            {metric && report.breakdown ? t('analytics.splitTail', { name: metric.dimensions.find((d) => d.key === report.breakdown)?.name ?? report.breakdown }) : ''}
             {report.description ? ` · ${report.description}` : ''}
           </p>
         </div>
         {manage ? (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant='ghost' size='icon' className='size-8 shrink-0' aria-label='报表操作'>
+              <Button variant='ghost' size='icon' className='size-8 shrink-0' aria-label={t('analytics.reportActions')}>
                 <Icons.ellipsis />
               </Button>
             </DropdownMenuTrigger>
@@ -159,21 +160,21 @@ function ReportCard({
               <DropdownMenuItem asChild>
                 <Link href={`/analytics/explore?report=${report.id}`}>
                   <Icons.edit />
-                  编辑
+                  {t('common.edit')}
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem disabled={first} onSelect={() => onMove(-1)}>
                 <Icons.arrowUp />
-                前移
+                {t('analytics.moveEarlier')}
               </DropdownMenuItem>
               <DropdownMenuItem disabled={last} onSelect={() => onMove(1)}>
                 <Icons.arrowDown />
-                后移
+                {t('analytics.moveLater')}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem variant='destructive' onSelect={onDelete}>
                 <Icons.trash />
-                删除
+                {t('common.delete')}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -181,7 +182,7 @@ function ReportCard({
       </CardHeader>
       <CardContent className='space-y-3'>
         {!metric ? (
-          <p className='text-muted-foreground text-sm'>这张报表用到的指标对你不可见：所属模块没有启用，或你的角色没有查看权限。</p>
+          <p className='text-muted-foreground text-sm'>{t('analytics.metricHidden')}</p>
         ) : query.data ? (
           <>
             <div className='flex flex-wrap items-baseline gap-x-3 gap-y-1'>
@@ -191,7 +192,7 @@ function ReportCard({
             <MetricChart result={query.data} chart={report.chart} height={200} />
           </>
         ) : query.isError ? (
-          <p className='text-muted-foreground text-sm'>加载失败。</p>
+          <p className='text-muted-foreground text-sm'>{t('analytics.loadFailed')}</p>
         ) : (
           <Skeleton className='h-56' />
         )}

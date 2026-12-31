@@ -4,6 +4,7 @@ import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { t } from '@ainative/i18n';
 import { DetailState } from '@/components/app/query-state';
 import { useConfirm } from '@/components/app/confirm-provider';
 import { useSession } from '@/components/app/session-provider';
@@ -43,10 +44,10 @@ function CompanyDetail() {
     },
   });
 
-  useDocumentTitle(detail.data?.company.name ?? '客户');
+  useDocumentTitle(detail.data?.company.name ?? t('nouns.customer'));
 
   if (!detail.data) {
-    return <DetailState id={id} query={detail} subject='客户' back={{ href: '/crm/companies', label: '客户' }} />;
+    return <DetailState id={id} query={detail} subject={t('nouns.customer')} back={{ href: '/crm/companies', label: t('nouns.customers') }} />;
   }
 
   const { company, contacts, deals, contactTotal, dealTotal } = detail.data;
@@ -57,7 +58,7 @@ function CompanyDetail() {
     <div className='space-y-6 p-6'>
       <Link href='/crm/companies' className='text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm'>
         <Icons.chevronLeft className='size-4' />
-        客户
+        {t('nouns.customers')}
       </Link>
       <div className='flex flex-wrap items-start justify-between gap-4'>
         <div className='space-y-2'>
@@ -78,19 +79,19 @@ function CompanyDetail() {
           <div className='flex gap-2'>
             <Button variant='outline' onClick={() => setEditing(true)}>
               <Icons.edit />
-              编辑
+              {t('common.edit')}
             </Button>
             <Button
               variant='ghost'
               disabled={remove.isPending}
               onClick={() =>
-                void confirm({ title: `删除客户「${company.name}」？`, description: '联系人和商机会保留，只解除与它的关联。', confirmLabel: '删除' }).then(
+                void confirm({ title: t('crm.deleteCompany', { name: company.name }), description: t('crm.deleteCompanyHint'), confirmLabel: t('common.delete') }).then(
                   (ok) => ok && remove.mutate(),
                 )
               }
             >
               <Icons.trash />
-              删除
+              {t('common.delete')}
             </Button>
           </div>
         ) : null}
@@ -102,39 +103,39 @@ function CompanyDetail() {
         <div className='space-y-6'>
           <Card>
             <CardHeader>
-              <CardTitle>资料</CardTitle>
+              <CardTitle>{t('common.details')}</CardTitle>
             </CardHeader>
             <CardContent className='space-y-3 text-sm'>
-              <InfoRow icon={Icons.phone} label='电话'>
+              <InfoRow icon={Icons.phone} label={t('common.phone')}>
                 {company.phone ? <a href={`tel:${company.phone}`} className='hover:underline'>{company.phone}</a> : null}
               </InfoRow>
-              <InfoRow icon={Icons.world} label='官网'>
+              <InfoRow icon={Icons.world} label={t('crm.website')}>
                 {company.website ? (
                   <a href={/^https?:\/\//i.test(company.website) ? company.website : `https://${company.website}`} target='_blank' rel='noreferrer' className='break-all hover:underline'>
                     {company.website}
                   </a>
                 ) : null}
               </InfoRow>
-              <InfoRow icon={Icons.mapPin} label='地址'>
+              <InfoRow icon={Icons.mapPin} label={t('crm.address')}>
                 {company.address || null}
               </InfoRow>
-              <InfoRow icon={Icons.user} label='负责人'>
+              <InfoRow icon={Icons.user} label={t('common.owner')}>
                 {company.owner?.name ?? null}
               </InfoRow>
               <CustomFieldValues recordType='company' values={company.customFields} />
               {company.description ? <p className='text-muted-foreground border-t pt-3 whitespace-pre-wrap'>{company.description}</p> : null}
               <p className='text-muted-foreground border-t pt-3 text-xs'>
-                {company.createdBy.name ?? '系统'} 创建于 {formatTime(company.createdAt)}
+                {t('common.createdBy', { name: company.createdBy.name ?? t('common.system'), createdAt: formatTime(company.createdAt) })}
               </p>
             </CardContent>
           </Card>
           <Card>
             <CardHeader className='flex flex-row items-center justify-between'>
-              <CardTitle>联系人 {contactTotal ? <span className='text-muted-foreground font-normal'>{contactTotal}</span> : null}</CardTitle>
+              <CardTitle>{t('nouns.contacts')} {contactTotal ? <span className='text-muted-foreground font-normal'>{contactTotal}</span> : null}</CardTitle>
               {manage ? (
                 <Button size='sm' variant='outline' onClick={() => setAddingContact(true)}>
                   <Icons.add />
-                  添加
+                  {t('common.add')}
                 </Button>
               ) : null}
             </CardHeader>
@@ -151,18 +152,18 @@ function CompanyDetail() {
                   ))}
                 </ul>
               ) : (
-                <p className='text-muted-foreground text-sm'>还没有联系人。</p>
+                <p className='text-muted-foreground text-sm'>{t('crm.noContactsHere')}</p>
               )}
               <ListLimitNote shown={contacts.length} total={contactTotal} />
             </CardContent>
           </Card>
           <Card>
             <CardHeader className='flex flex-row items-center justify-between'>
-              <CardTitle>商机 {dealTotal ? <span className='text-muted-foreground font-normal'>{dealTotal}</span> : null}</CardTitle>
+              <CardTitle>{t('nouns.deals')} {dealTotal ? <span className='text-muted-foreground font-normal'>{dealTotal}</span> : null}</CardTitle>
               {manage ? (
                 <Button size='sm' variant='outline' onClick={() => setAddingDeal(true)}>
                   <Icons.add />
-                  添加
+                  {t('common.add')}
                 </Button>
               ) : null}
             </CardHeader>
@@ -184,7 +185,7 @@ function CompanyDetail() {
                   ))}
                 </ul>
               ) : (
-                <p className='text-muted-foreground text-sm'>还没有商机。</p>
+                <p className='text-muted-foreground text-sm'>{t('crm.noDealsHere')}</p>
               )}
               <ListLimitNote shown={deals.length} total={dealTotal} />
             </CardContent>

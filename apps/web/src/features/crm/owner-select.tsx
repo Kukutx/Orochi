@@ -1,6 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
+import { t } from '@ainative/i18n';
 import { useSession } from '@/components/app/session-provider';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -31,13 +32,13 @@ export function OwnerSelect({
 
   return (
     <div className='grid gap-2'>
-      <Label>负责人</Label>
+      <Label>{t('common.owner')}</Label>
       <Select value={value ?? NOBODY} onValueChange={(v) => onChange(v === NOBODY ? undefined : v)}>
         <SelectTrigger className='w-full'>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          {allowNone || value === undefined ? <SelectItem value={NOBODY}>暂无负责人</SelectItem> : null}
+          {allowNone || value === undefined ? <SelectItem value={NOBODY}>{t('common.noOwner')}</SelectItem> : null}
           {members.data
             ?.filter((m) => m.status === 'active' || m.userId === value)
             .map((m) => (

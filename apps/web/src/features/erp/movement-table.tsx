@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { ErpStockMovementDto } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { erpMovementKind, formatAmount, formatQuantity, formatTime } from '@/lib/labels';
 import { cn } from '@/lib/utils';
@@ -10,14 +11,14 @@ export function MovementTable({ movements, showProduct }: { movements: ErpStockM
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>时间</TableHead>
-          {showProduct ? <TableHead>产品</TableHead> : null}
-          <TableHead>仓库</TableHead>
-          <TableHead>类型</TableHead>
-          <TableHead className='text-right'>数量</TableHead>
-          <TableHead className='text-right'>结存</TableHead>
-          <TableHead className='text-right'>成本</TableHead>
-          <TableHead>说明</TableHead>
+          <TableHead>{t('analytics.time')}</TableHead>
+          {showProduct ? <TableHead>{t('nouns.product')}</TableHead> : null}
+          <TableHead>{t('nouns.warehouse')}</TableHead>
+          <TableHead>{t('common.type')}</TableHead>
+          <TableHead className='text-right'>{t('common.quantity')}</TableHead>
+          <TableHead className='text-right'>{t('erp.balance')}</TableHead>
+          <TableHead className='text-right'>{t('erp.costOfGoods')}</TableHead>
+          <TableHead>{t('common.description')}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -39,7 +40,7 @@ export function MovementTable({ movements, showProduct }: { movements: ErpStockM
               {formatQuantity(m.quantity)}
             </TableCell>
             <TableCell className='text-right tabular-nums'>{formatQuantity(m.balanceAfter, m.unit)}</TableCell>
-            <TableCell className='text-muted-foreground text-right tabular-nums' title={`单位成本 ${formatAmount(m.unitCost, m.currency)}`}>
+            <TableCell className='text-muted-foreground text-right tabular-nums' title={t('erp.unitCostOf', { cost: formatAmount(m.unitCost, m.currency) })}>
               {formatAmount(m.costAmount, m.currency)}
             </TableCell>
             <TableCell className='text-muted-foreground max-w-64 text-xs'>
@@ -54,7 +55,7 @@ export function MovementTable({ movements, showProduct }: { movements: ErpStockM
                 </Link>
               ) : null}
               {m.note ? <span className='block truncate'>{m.note}</span> : null}
-              <span className='block'>{m.actor.name ?? '系统'}</span>
+              <span className='block'>{m.actor.name ?? t('common.system')}</span>
             </TableCell>
           </TableRow>
         ))}

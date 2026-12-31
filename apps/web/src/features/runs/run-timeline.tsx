@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { RunEventDto } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { ToolCallChip } from '@/features/chat/tool-call-chip';
 import { formatTime, runStatus } from '@/lib/labels';
 
@@ -21,7 +22,7 @@ function EventBody({ event }: { event: RunEventDto }) {
       const reasons = Array.isArray(data.reasons) ? (data.reasons as string[]) : [];
       return (
         <div className='text-sm'>
-          <span className='font-medium'>{status ? (runStatus[status]?.label ?? status) : '状态变化'}</span>
+          <span className='font-medium'>{status ? (runStatus[status]?.label ?? status) : t('runs.statusChange')}</span>
           {reasons.length ? <ul className='text-muted-foreground mt-1 list-disc pl-5'>{reasons.map((r, i) => <li key={i}>{r}</li>)}</ul> : null}
           {typeof data.summary === 'string' ? <p className='mt-1 whitespace-pre-wrap'>{data.summary}</p> : null}
         </div>
@@ -44,9 +45,9 @@ function EventBody({ event }: { event: RunEventDto }) {
           {typeof data.error === 'string' ? <p className='text-destructive mt-1 text-sm'>{data.error}</p> : null}
           {event.type === 'approval_requested' ? (
             <p className='mt-1 text-sm'>
-              已提交人工审批，
+              {t('runs.sentForApproval')}
               <Link href='/approvals' className='underline'>
-                去处理
+                {t('runs.goDecide')}
               </Link>
             </p>
           ) : (
@@ -55,19 +56,19 @@ function EventBody({ event }: { event: RunEventDto }) {
         </div>
       );
     case 'error':
-      return <p className='text-destructive text-sm whitespace-pre-wrap'>{String(data.error ?? '执行失败')}</p>;
+      return <p className='text-destructive text-sm whitespace-pre-wrap'>{String(data.error ?? t('runs.failed'))}</p>;
     default:
       return <Json value={data} />;
   }
 }
 
 const typeLabel: Record<RunEventDto['type'], string> = {
-  status: '状态',
-  assistant_text: '回复',
-  tool_call: '调用动作',
-  tool_result: '动作结果',
-  approval_requested: '等待审批',
-  error: '错误',
+  get status() { return t('common.status'); },
+  get assistant_text() { return t('runs.reply'); },
+  get tool_call() { return t('runs.toolCall'); },
+  get tool_result() { return t('runs.toolResult'); },
+  get approval_requested() { return t('runs.waitingApproval'); },
+  get error() { return t('runs.error'); },
 };
 
 /** 运行过程时间线：持久化事件按序号展示，末尾附加尚未落库的逐字输出。 */
@@ -88,7 +89,7 @@ export function RunTimeline({ events, liveText }: { events: RunEventDto[]; liveT
       {liveText ? (
         <li className='relative'>
           <span className='bg-primary absolute top-1.5 -left-[29px] size-2.5 animate-pulse rounded-full' />
-          <div className='text-muted-foreground mb-1 text-xs font-medium'>正在输出…</div>
+          <div className='text-muted-foreground mb-1 text-xs font-medium'>{t('runs.writing')}</div>
           <p className='text-sm whitespace-pre-wrap'>{liveText}</p>
         </li>
       ) : null}

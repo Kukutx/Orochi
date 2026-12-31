@@ -3,13 +3,13 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { AgentDto } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { useSession } from '@/components/app/session-provider';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { api } from '@/lib/api';
 import { queryKeys } from '@/lib/query-keys';
 
 /** 不指定智能体时的对话对象：平台的通用助理，用默认模型。 */
-export const DEFAULT_ASSISTANT = '默认助理';
 const DEFAULT = '__default__';
 
 /**
@@ -27,7 +27,7 @@ export function useChatAgents() {
       visible,
       available: agents.data?.filter((a) => a.status !== 'terminated') ?? [],
       find: (id?: string | null): AgentDto | undefined => (id ? byId.get(id) : undefined),
-      label: (id?: string | null) => (id ? (byId.get(id)?.name ?? '智能体') : DEFAULT_ASSISTANT),
+      label: (id?: string | null) => (id ? (byId.get(id)?.name ?? t('nouns.agent')) : t('chat.defaultAssistant')),
     };
   }, [agents.data, visible]);
 }
@@ -39,16 +39,16 @@ export function ChatAgentSelect({ value, onChange, agents }: { value?: string; o
 
   return (
     <Select value={current} onValueChange={(v) => onChange(v === DEFAULT ? undefined : v)}>
-      <SelectTrigger size='sm' className='w-44 max-w-[50vw]' aria-label='对话对象'>
+      <SelectTrigger size='sm' className='w-44 max-w-[50vw]' aria-label={t('chat.partner')}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent align='end'>
-        <SelectItem value={DEFAULT}>{DEFAULT_ASSISTANT}</SelectItem>
+        <SelectItem value={DEFAULT}>{t('chat.defaultAssistant')}</SelectItem>
         {agents.length ? (
           <>
             <SelectSeparator />
             <SelectGroup>
-              <SelectLabel>智能体</SelectLabel>
+              <SelectLabel>{t('nouns.agents')}</SelectLabel>
               {agents.map((a) => (
                 <SelectItem key={a.id} value={a.id}>
                   {a.name}

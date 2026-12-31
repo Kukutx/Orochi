@@ -4,6 +4,7 @@ import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import type { CrmDealDto, CrmPipelineStageDto, CrmStageDto } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { PageHeader } from '@/components/app/page-header';
 import { ErrorState } from '@/components/app/query-state';
 import { useSession } from '@/components/app/session-provider';
@@ -83,52 +84,52 @@ function CrmDeals() {
   return (
     <div className='flex min-h-0 flex-1 flex-col gap-6 p-6'>
       <PageHeader
-        title='客户'
-        documentTitle='商机'
+        title={t('nouns.customers')}
+        documentTitle={t('nouns.deals')}
         description={
           view === 'board'
-            ? '销售看板：拖动商机卡片推进阶段，阶段变化会自动记入跟进记录，也可以触发自动化。'
-            : '全部商机，最近更新的排在前面；可以按阶段、状态筛选。'
+            ? t('crm.boardIntro')
+            : t('crm.listIntro')
         }
         actions={
           <>
             <Tabs value={view} onValueChange={(next) => setFilters({ view: next, page: 1 })}>
-              <TabsList aria-label='视图'>
+              <TabsList aria-label={t('crm.view')}>
                 <TabsTrigger value='board'>
                   <Icons.board />
-                  看板
+                  {t('crm.board')}
                 </TabsTrigger>
                 <TabsTrigger value='list'>
                   <Icons.list />
-                  列表
+                  {t('crm.list')}
                 </TabsTrigger>
               </TabsList>
             </Tabs>
             <Select value={mine ? 'mine' : 'all'} onValueChange={(v) => setFilters({ mine: v === 'mine', page: 1 })}>
-              <SelectTrigger className='w-32' aria-label='负责人'>
+              <SelectTrigger className='w-32' aria-label={t('common.owner')}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value='all'>全部商机</SelectItem>
-                <SelectItem value='mine'>我负责的</SelectItem>
+                <SelectItem value='all'>{t('crm.allDeals')}</SelectItem>
+                <SelectItem value='mine'>{t('common.mine')}</SelectItem>
               </SelectContent>
             </Select>
             {can('crm.configure') ? (
               <>
                 <Button variant='outline' onClick={() => setConfiguring(true)} disabled={!stages.length}>
                   <Icons.settings />
-                  阶段设置
+                  {t('crm.stageSettings')}
                 </Button>
                 <Button variant='outline' onClick={() => setConfiguringFields(true)}>
                   <Icons.forms />
-                  字段设置
+                  {t('crm.fieldSettings')}
                 </Button>
               </>
             ) : null}
             {manage ? (
               <Button onClick={() => setCreating('')}>
                 <Icons.add />
-                新建商机
+                {t('crm.newDeal')}
               </Button>
             ) : null}
           </>
@@ -144,9 +145,9 @@ function CrmDeals() {
       ) : board ? (
         <>
           <div className='grid gap-4 sm:grid-cols-3'>
-            <StatCard label='进行中' value={formatTotals(board.openTotals, currency)} />
-            <StatCard label='加权预测' hint='按各阶段成交概率折算' value={formatTotals(board.weightedTotals, currency)} />
-            <StatCard label='本月赢单' value={formatTotals(board.wonThisMonth, currency)} />
+            <StatCard label={t('common.open')} value={formatTotals(board.openTotals, currency)} />
+            <StatCard label={t('crm.weightedForecast')} hint={t('crm.weightedForecastHint')} value={formatTotals(board.weightedTotals, currency)} />
+            <StatCard label={t('crm.wonThisMonth')} value={formatTotals(board.wonThisMonth, currency)} />
           </div>
           <div className='flex min-h-0 flex-1 gap-4 overflow-x-auto pb-2'>
             {board.stages.map((column) => (
@@ -182,12 +183,12 @@ function CrmDeals() {
                     <DealCard key={deal.id} deal={deal} stages={stages} draggable={manage} onMove={(stage) => requestMove(deal, stage)} />
                   ))}
                   {column.dealCount > column.deals.length ? (
-                    <p className='text-muted-foreground px-2 py-1 text-xs'>还有 {column.dealCount - column.deals.length} 个未显示</p>
+                    <p className='text-muted-foreground px-2 py-1 text-xs'>{t('crm.moreDeals', { count: column.dealCount - column.deals.length })}</p>
                   ) : null}
                   {manage && column.stage.kind === 'open' ? (
                     <Button variant='ghost' size='sm' className='text-muted-foreground justify-start' onClick={() => setCreating(column.stage.id)}>
                       <Icons.add />
-                      新建
+                      {t('common.new')}
                     </Button>
                   ) : null}
                 </div>
@@ -227,7 +228,7 @@ function ColumnHeader({ column, closedWindowDays, currency }: { column: CrmPipel
       </div>
       <p className='text-muted-foreground truncate text-xs tabular-nums'>
         {formatTotals(column.totals, currency, true)}
-        {column.stage.kind === 'open' ? ` · ${column.stage.probability}%` : ` · 近 ${closedWindowDays} 天`}
+        {column.stage.kind === 'open' ? ` · ${column.stage.probability}%` : t('crm.lastDays', { days: closedWindowDays })}
       </p>
     </div>
   );
@@ -271,13 +272,13 @@ function DealCard({
               size='icon'
               variant='ghost'
               className='absolute top-2 right-2 size-6 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100'
-              aria-label='移动到'
+              aria-label={t('crm.moveToMenu')}
             >
               <Icons.dots className='size-4' />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align='end'>
-            <DropdownMenuLabel className='text-muted-foreground text-xs'>移动到</DropdownMenuLabel>
+            <DropdownMenuLabel className='text-muted-foreground text-xs'>{t('crm.moveToMenu')}</DropdownMenuLabel>
             <DropdownMenuSeparator />
             {stages.map((stage) => (
               <DropdownMenuItem key={stage.id} disabled={stage.id === deal.stageId} onSelect={() => onMove(stage)}>

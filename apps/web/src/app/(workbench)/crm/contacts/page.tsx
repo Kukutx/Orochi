@@ -4,6 +4,7 @@ import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { t } from '@ainative/i18n';
 import { EmptyState } from '@/components/app/empty-state';
 import { PageHeader } from '@/components/app/page-header';
 import { Pager } from '@/components/app/pager';
@@ -51,33 +52,33 @@ function CrmContacts() {
   return (
     <div className='space-y-6 p-6'>
       <PageHeader
-        title='客户'
-        documentTitle='联系人'
-        description='联系人：客户那边和你打交道的人，最近有往来的排在前面。'
+        title={t('nouns.customers')}
+        documentTitle={t('nouns.contacts')}
+        description={t('crm.contactsIntro')}
         actions={
           <>
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder='搜索姓名、邮箱、电话'
-              aria-label='搜索联系人'
+              placeholder={t('crm.contactSearchHint')}
+              aria-label={t('crm.searchContacts')}
               className='w-56'
             />
             {can('crm.configure') ? (
               <Button variant='outline' onClick={() => setConfiguring(true)}>
                 <Icons.settings />
-                字段设置
+                {t('crm.fieldSettings')}
               </Button>
             ) : null}
             {can('crm.manage') ? (
               <>
                 <Button variant='outline' onClick={() => setImporting(true)}>
                   <Icons.upload />
-                  导入
+                  {t('crm.import')}
                 </Button>
                 <Button onClick={() => setCreating(true)}>
                   <Icons.add />
-                  新建联系人
+                  {t('crm.newContact')}
                 </Button>
               </>
             ) : null}
@@ -95,13 +96,13 @@ function CrmContacts() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>姓名</TableHead>
-                  <TableHead>客户</TableHead>
-                  <TableHead>职位</TableHead>
-                  <TableHead>邮箱</TableHead>
-                  <TableHead>电话</TableHead>
-                  <TableHead>负责人</TableHead>
-                  <TableHead>最近往来</TableHead>
+                  <TableHead>{t('crm.personName')}</TableHead>
+                  <TableHead>{t('nouns.customer')}</TableHead>
+                  <TableHead>{t('crm.jobTitle')}</TableHead>
+                  <TableHead>{t('common.email')}</TableHead>
+                  <TableHead>{t('common.phone')}</TableHead>
+                  <TableHead>{t('common.owner')}</TableHead>
+                  <TableHead>{t('crm.lastContact')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -134,7 +135,7 @@ function CrmContacts() {
           </CardContent>
         </Card>
       ) : (
-        <EmptyState title={term ? '没有找到联系人' : '还没有联系人'} description={term ? '换个关键字试试。' : '联系人可以挂在客户下，也可以单独记录个人客户。'} />
+        <EmptyState title={term ? t('crm.noContactFound') : t('crm.noContacts')} description={term ? t('common.tryOtherWords') : t('crm.noContactsHint')} />
       )}
       <ImportDialog open={importing} recordType='contact' onOpenChange={setImporting} />
       <FieldSettingsDialog open={configuring} recordType='contact' onOpenChange={setConfiguring} />
