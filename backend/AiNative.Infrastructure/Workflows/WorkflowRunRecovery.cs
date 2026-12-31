@@ -53,10 +53,12 @@ internal sealed class WorkflowRunRecovery(
                     SELECT 1 FROM cluster_instances i WHERE i.id = r.executor_id AND i.last_seen_at > {cutoff})))
             RETURNING r.id AS "Value"
             """).ToListAsync(cancellationToken).ConfigureAwait(false);
+        // 两条语句之间还会有运行失联：次数用完的留到下一轮判失败，不能在这里放回队列。
         var requeued = await db.Database.ExecuteSqlAsync($"""
             UPDATE workflow_runs r
             SET status = 'Queued', updated_at = {now}, interruption_count = r.interruption_count + 1
             WHERE r.status = 'Running'
+              AND r.interruption_count + 1 < {MaxInterruptions}
               AND (r.executor_id IS NULL
                 OR (r.executor_id = {me} AND NOT (r.id = ANY({local})))
                 OR (r.executor_id <> {me} AND NOT EXISTS (
@@ -87,13 +89,14 @@ internal sealed class WorkflowRunRecovery(
 
     /// <summary>
     /// 正常推进了一次（完成或进入等待），之前的中断不再累计。
+    /// 仍是 Running 的没有推进（例如数据库中断，连失败都没记下），次数保留，由恢复扫描处理。
     /// </summary>
     public async Task ResetInterruptionsAsync(Guid runId, CancellationToken cancellationToken)
     {
         await using var scope = scopes.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         await db.WorkflowRuns.IgnoreQueryFilters()
-            .Where(r => r.Id == runId && r.InterruptionCount > 0)
+            .Where(r => r.Id == runId && r.InterruptionCount > 0 && r.Status != WorkflowRunStatus.Running)
             .ExecuteUpdateAsync(s => s.SetProperty(r => r.InterruptionCount, 0), cancellationToken)
             .ConfigureAwait(false);
     }
