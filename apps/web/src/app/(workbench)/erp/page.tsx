@@ -142,9 +142,9 @@ export default function ErpOverviewPage() {
 function ListCard({ title, href, empty, query, children }: { title: string; href: string; empty: string; query: QueryStatus & { isPending: boolean }; children?: React.ReactNode[] }) {
   return (
     <Card>
-      <CardHeader className='flex flex-row items-center justify-between'>
+      <CardHeader className='flex flex-row items-center justify-between gap-3'>
         <CardTitle>{title}</CardTitle>
-        <Link href={href} className='text-muted-foreground hover:text-foreground text-xs'>
+        <Link href={href} className='text-muted-foreground hover:text-foreground shrink-0 text-xs whitespace-nowrap'>
           {t('common.viewAll')}
         </Link>
       </CardHeader>

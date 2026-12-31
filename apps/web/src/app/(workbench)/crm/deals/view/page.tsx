@@ -25,7 +25,7 @@ import { RelatedRecords } from '@/features/objects/related-records';
 import { useDocumentTitle } from '@/hooks/use-document-title';
 import { api } from '@/lib/api';
 import { catalogQueries } from '@/lib/catalogs';
-import { crmDealStatus, crmStageKind, formatAmount, formatDate, formatTime } from '@/lib/labels';
+import { crmDealStatus, formatAmount, formatDate, formatTime } from '@/lib/labels';
 import { queryKeys } from '@/lib/query-keys';
 import { cn } from '@/lib/utils';
 
@@ -221,7 +221,7 @@ function StageBar({ deal, stages, disabled, onSelect }: { deal: CrmDealDto; stag
           >
             <span className='block truncate font-medium'>{stage.name}</span>
             <span className={cn('text-xs', active ? 'opacity-80' : 'text-muted-foreground')}>
-              {stage.kind === 'open' ? `${stage.probability}%` : stage.name === crmStageKind[stage.kind] ? t('crm.closeDeal') : crmStageKind[stage.kind]}
+              {stage.kind === 'open' ? `${stage.probability}%` : t('crm.closeDeal')}
             </span>
           </button>
         );

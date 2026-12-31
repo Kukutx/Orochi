@@ -321,7 +321,7 @@ function ProjectDetail() {
                                 aria-label={t('projects.removeMember')}
                                 disabled={removeMember.isPending}
                                 onClick={() =>
-                                  void confirm({ title: t('projects.removeMemberTitle', { name: m.member.name ?? 'TA' }), confirmLabel: t('projects.remove') }).then((ok) => ok && removeMember.mutate(m.id))
+                                  void confirm({ title: t('projects.removeMemberTitle', { name: m.member.name ?? t('projects.thisMember') }), confirmLabel: t('projects.remove') }).then((ok) => ok && removeMember.mutate(m.id))
                                 }
                               >
                                 <Icons.close />

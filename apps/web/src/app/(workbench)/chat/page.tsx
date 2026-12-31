@@ -30,7 +30,7 @@ function ChatWorkbench() {
     setDrawerOpen(false);
     router.push(id ? `/chat?c=${id}` : '/chat');
   };
-  const who = selected ? (current ? agents.label(current.agentId) : '') : (newAgent?.name ?? agents.label(undefined));
+  const subtitle = (agentId?: string | null) => (agentId ? t('chat.with', { name: agents.label(agentId) }) : t('chat.withDefault'));
   const title = selected ? (current?.title ?? t('nouns.chat')) : t('chat.new');
   useDocumentTitle(title);
 
@@ -59,9 +59,9 @@ function ChatWorkbench() {
           </Sheet>
           <div className='min-w-0 flex-1'>
             <h1 className='truncate text-sm font-medium'>{title}</h1>
-            <p className='text-muted-foreground flex items-center gap-1 truncate text-xs'>
+            <p className='text-muted-foreground flex items-center gap-1 text-xs'>
               {(selected ? current?.agentId : newAgent) ? <Icons.agent className='size-3 shrink-0' /> : <Icons.sparkles className='size-3 shrink-0' />}
-              {who ? t('chat.with', { name: who }) : ' '}
+              <span className='truncate'>{selected ? (current ? subtitle(current.agentId) : '\u00a0') : subtitle(newAgent?.id)}</span>
             </p>
           </div>
           {!selected && agents.visible ? (

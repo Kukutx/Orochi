@@ -44,7 +44,7 @@ function AgentDetail() {
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: queryKeys.agents });
   const wake = useMutation({
-    mutationFn: () => api.agents.wake(id, { reason: reason.trim() || t('agents.wokenByHand') }),
+    mutationFn: () => api.agents.wake(id, { reason: reason.trim() || undefined }),
     onSuccess: () => {
       setReason('');
       toast.success(t('agents.woken'));

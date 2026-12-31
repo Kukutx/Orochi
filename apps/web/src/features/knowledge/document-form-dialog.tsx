@@ -27,9 +27,9 @@ export interface DocumentDraft {
 
 export const emptyDraft: DocumentDraft = { title: '', content: '', tags: [] };
 
-/** 标签输入：逗号、顿号或空格分隔。 */
+/** Tags typed with commas between them. A tag may contain spaces: “key account”. */
 function parseTags(text: string) {
-  return [...new Set(text.split(/[,，、\s]+/).map((t) => t.trim()).filter(Boolean))];
+  return [...new Set(text.split(/[,，、\n]+/).map((t) => t.trim()).filter(Boolean))];
 }
 
 export function DocumentFormDialog({

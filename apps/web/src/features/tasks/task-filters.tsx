@@ -103,7 +103,7 @@ export function TaskFilterBar({
         </SelectTrigger>
         <SelectContent>
           <SelectItem value={ALL}>{t('tasks.allOwners')}</SelectItem>
-          <SelectItem value='me'>{t('common.mine')}</SelectItem>
+          <SelectItem value='me'>{t('tasks.mine')}</SelectItem>
           <SelectItem value='none'>{t('tasks.unassigned')}</SelectItem>
           {knownAssignee ? null : <SelectItem value={filters.assignee}>{filters.assignee.startsWith('agent:') ? t('nouns.agent') : t('nouns.member')}</SelectItem>}
           {people.length ? (

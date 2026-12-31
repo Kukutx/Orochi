@@ -1,9 +1,9 @@
 import type { ActorDto } from '@ainative/api-client';
 import { isPastDate } from '@/lib/labels';
 
-/** 标签输入：逗号、顿号或空格分隔。 */
+/** Tags typed with commas between them. A tag may contain spaces: “key account”. */
 export function parseTags(text: string) {
-  return [...new Set(text.split(/[,，、\s]+/).map((t) => t.trim()).filter(Boolean))];
+  return [...new Set(text.split(/[,，、\n]+/).map((t) => t.trim()).filter(Boolean))];
 }
 
 /** 负责人是用户时取其 ID，供编辑时原样提交。 */

@@ -50,7 +50,7 @@ function Approvals() {
           <Tabs value={tab} onValueChange={(v) => setFilters({ tab: v })}>
             <TabsList>
               <TabsTrigger value='pending'>{t('approvals.pending')}</TabsTrigger>
-              <TabsTrigger value='all'>{t('common.all')}</TabsTrigger>
+              <TabsTrigger value='all'>{t('approvals.all')}</TabsTrigger>
             </TabsList>
           </Tabs>
         }
