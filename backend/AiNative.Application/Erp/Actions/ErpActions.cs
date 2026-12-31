@@ -593,7 +593,7 @@ public sealed class CreateErpProductInput
     public required string Name { get; init; }
 
     [Explained("params.productUnit")]
-    public string Unit { get; init; } = L("erp.piece");
+    public string? Unit { get; init; }
 
     [Explained("params.category")]
     public string Category { get; init; } = string.Empty;

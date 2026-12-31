@@ -91,7 +91,7 @@ public static class ErpLabels
         ErpSalesOrderStatus.Confirmed => L("orderStatus.confirmed"),
         ErpSalesOrderStatus.PartiallyShipped => L("orderStatus.partiallyShipped"),
         ErpSalesOrderStatus.Shipped => L("orderStatus.shipped"),
-        _ => L("runs.cancelled"),
+        _ => L("orderStatus.cancelled"),
     };
 
     public static string Of(ErpPurchaseOrderStatus status) => status switch
@@ -100,7 +100,7 @@ public static class ErpLabels
         ErpPurchaseOrderStatus.Ordered => L("orderStatus.ordered"),
         ErpPurchaseOrderStatus.PartiallyReceived => L("orderStatus.partiallyReceived"),
         ErpPurchaseOrderStatus.Received => L("orderStatus.received"),
-        _ => L("runs.cancelled"),
+        _ => L("orderStatus.cancelled"),
     };
 }
 
@@ -258,7 +258,7 @@ internal sealed class ErpSalesOrderHandlers(
         if (shortages.Count > 0)
         {
             var warehouse = await db.ErpWarehouses.AsNoTracking().Where(w => w.Id == order.WarehouseId).Select(w => w.Name).FirstAsync(cancellationToken).ConfigureAwait(false);
-            throw new ConflictException("erp.insufficient_stock", L("erp.confirmShortage", ("warehouse", warehouse), ("products", Messages(shortages))));
+            throw new ConflictException("erp.insufficient_stock", L("erp.confirmShortage", ("warehouse", warehouse), ("products", Clauses(shortages))));
         }
 
         order.Confirm(now);
@@ -279,6 +279,7 @@ internal sealed class ErpSalesOrderHandlers(
         var quantities = ErpDocuments.Quantities(order.Lines, request.Request?.Lines, l => l.Remaining, products, L("orderSteps.ship"));
         var document = await documents.CreateAsync(
             ErpStockDocumentKind.Shipment, order, null, order.WarehouseId, request.Request?.Note ?? string.Empty, request.RunId, cancellationToken).ConfigureAwait(false);
+        var note = await db.SharedTextAsync(tenant.TenantId, () => L("erp.saleShippedNote", ("order", order.Number), ("document", document.Number)), cancellationToken).ConfigureAwait(false);
         var shortages = new List<string>();
         foreach (var (line, quantity) in ErpDocuments.Ordered(order.Lines, quantities))
         {
@@ -287,7 +288,7 @@ internal sealed class ErpSalesOrderHandlers(
             if (product.TrackInventory)
             {
                 var moved = await records.MoveStockAsync(
-                        line.ProductId, order.WarehouseId, ErpStockMovementKind.Sale, -quantity, -quantity, false, L("erp.saleShippedNote", ("order", order.Number), ("document", document.Number)),
+                        line.ProductId, order.WarehouseId, ErpStockMovementKind.Sale, -quantity, -quantity, false, note,
                         order.Id, null, request.RunId, cancellationToken, documentId: document.Id)
                     .ConfigureAwait(false);
                 if (moved is null)
@@ -305,7 +306,7 @@ internal sealed class ErpSalesOrderHandlers(
 
         if (shortages.Count > 0)
         {
-            throw new ConflictException("erp.insufficient_stock", L("erp.shipShortage", ("products", Messages(shortages))));
+            throw new ConflictException("erp.insufficient_stock", L("erp.shipShortage", ("products", Clauses(shortages))));
         }
 
         order.Ship(quantities, now);
@@ -319,7 +320,7 @@ internal sealed class ErpSalesOrderHandlers(
     public async Task<ErpSalesOrderDto> HandleAsync(CloseErpSalesOrderCommand request, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
-        var order = await LockAsync(request.Id, [ErpSalesOrderStatus.PartiallyShipped], L("titles.erpFinishShipping"), cancellationToken).ConfigureAwait(false);
+        var order = await LockAsync(request.Id, [ErpSalesOrderStatus.PartiallyShipped], L("orderSteps.finishShipping"), cancellationToken).ConfigureAwait(false);
         await ReleaseAsync(order, cancellationToken).ConfigureAwait(false);
         order.CloseShipping(now);
         order.UpdatedAt = now;
@@ -345,6 +346,7 @@ internal sealed class ErpSalesOrderHandlers(
             .SelectMany(d => d.Lines, (d, l) => new { d.Kind, l.ProductId, l.Quantity, l.CostAmount, l.CostCurrency })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         var document = await documents.CreateAsync(ErpStockDocumentKind.SalesReturn, order, null, warehouseId, r.Note, request.RunId, cancellationToken).ConfigureAwait(false);
+        var note = await db.SharedTextAsync(tenant.TenantId, () => L("erp.saleReturnedNote", ("order", order.Number), ("document", document.Number)), cancellationToken).ConfigureAwait(false);
         foreach (var (line, quantity) in ErpDocuments.Ordered(order.Lines, quantities))
         {
             var product = products[line.ProductId];
@@ -356,7 +358,7 @@ internal sealed class ErpSalesOrderHandlers(
             if (product.TrackInventory)
             {
                 _ = await records.MoveStockAsync(
-                        line.ProductId, warehouseId, ErpStockMovementKind.SalesReturn, quantity, 0, false, L("erp.saleReturnedNote", ("order", order.Number), ("document", document.Number)),
+                        line.ProductId, warehouseId, ErpStockMovementKind.SalesReturn, quantity, 0, false, note,
                         order.Id, null, request.RunId, cancellationToken, unitCost, document.Id)
                     .ConfigureAwait(false)
                     ?? throw new InvalidOperationException(L("erp.saleReturnFailed", ("order", order.Number)));

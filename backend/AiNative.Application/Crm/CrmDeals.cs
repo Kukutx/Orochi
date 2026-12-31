@@ -297,7 +297,10 @@ internal sealed class CrmDealHandlers(
         var activity = new CrmActivity
         {
             Kind = CrmActivityKind.StageChange,
-            Content = trimmedNote is null ? L("crm.stageMoved", ("from", from.Name), ("to", stage.Name)) : L("crm.stageMovedNote", ("from", from.Name), ("to", stage.Name), ("note", trimmedNote)),
+            Content = await db.SharedTextAsync(
+                tenant.TenantId,
+                () => trimmedNote is null ? L("crm.stageMoved", ("from", from.Name), ("to", stage.Name)) : L("crm.stageMovedNote", ("from", from.Name), ("to", stage.Name), ("note", trimmedNote)),
+                cancellationToken).ConfigureAwait(false),
             OccurredAt = now,
             CompanyId = deal.CompanyId,
             ContactId = deal.ContactId,

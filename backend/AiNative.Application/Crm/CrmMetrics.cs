@@ -146,7 +146,7 @@ internal sealed class ActivitiesMetric(IAppDbContext db, MetricLabels labels) : 
     private static IReadOnlyDictionary<string, string> KindNames => new Dictionary<string, string>
     {
         [nameof(CrmActivityKind.Note)] = L("fields.note"),
-        [nameof(CrmActivityKind.Call)] = L("params.phone"),
+        [nameof(CrmActivityKind.Call)] = L("metrics.call"),
         [nameof(CrmActivityKind.Meeting)] = L("metrics.meeting"),
         [nameof(CrmActivityKind.Email)] = L("metrics.email"),
     };

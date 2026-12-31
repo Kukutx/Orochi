@@ -21,7 +21,7 @@ internal sealed class SpreadsheetExtractor : IKnowledgeFileExtractor
 
     public ExtractedText Extract(Stream content, CancellationToken cancellationToken)
     {
-        using var document = KnowledgeOpenXml.Open(() => SpreadsheetDocument.Open(content, false, OpenXmlFiles.Settings), " Excel ");
+        using var document = KnowledgeOpenXml.Open(() => SpreadsheetDocument.Open(content, false, OpenXmlFiles.Settings), "Excel");
         var workbook = document.WorkbookPart;
         if (workbook?.Workbook?.Sheets?.Elements<Sheet>().Any() != true)
         {

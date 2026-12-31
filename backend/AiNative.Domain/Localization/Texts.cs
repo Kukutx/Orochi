@@ -57,6 +57,11 @@ public static class Texts
     public static string Messages(IEnumerable<string> messages) => string.Join(L("common.messageSeparator"), messages);
 
     /// <summary>
+    /// Several statements without a full stop in one sentence: “A; B; C”.
+    /// </summary>
+    public static string Clauses(IEnumerable<string> clauses) => string.Join(L("common.clauseSeparator"), clauses);
+
+    /// <summary>
     /// A name in the quotation marks of the language.
     /// </summary>
     public static string Quoted(string name) => L("common.quoted", ("name", name));
@@ -76,6 +81,23 @@ public static class Texts
     /// Inside an async method the change ends with that method, so call it where the work itself is started.
     /// </summary>
     public static void Use(string language) => CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(language);
+
+    /// <summary>
+    /// A text in another language than that of the flow, which stays as it is.
+    /// </summary>
+    public static string In(string language, Func<string> text)
+    {
+        var before = CultureInfo.CurrentUICulture;
+        Use(language);
+        try
+        {
+            return text();
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = before;
+        }
+    }
 
     private static string Find(string key)
         => Files[Language].TryGetValue(key, out var text) || Files[Languages.Fallback].TryGetValue(key, out text)

@@ -268,7 +268,7 @@ internal sealed class McpServerHandlers(
         if (key != draft.Key)
         {
             await EnsureKeyAvailableAsync(key, draft.Id, cancellationToken).ConfigureAwait(false);
-            await EnsureNotReferencedAsync(draft, L("mcp.changingKey"), cancellationToken).ConfigureAwait(false);
+            await EnsureNotReferencedAsync(draft, deleting: false, cancellationToken).ConfigureAwait(false);
         }
 
         EnsureCanUseSecrets(draft, r);
@@ -345,7 +345,7 @@ internal sealed class McpServerHandlers(
     public async Task<Unit> HandleAsync(DeleteMcpServerCommand request, CancellationToken cancellationToken)
     {
         var server = await FindAsync(request.Id, tracked: true, cancellationToken).ConfigureAwait(false);
-        await EnsureNotReferencedAsync(server, L("orderSteps.delete"), cancellationToken).ConfigureAwait(false);
+        await EnsureNotReferencedAsync(server, deleting: true, cancellationToken).ConfigureAwait(false);
         db.McpServers.Remove(server);
         changes.Publish(IntegrationRealtime.McpServer, server.Id, RealtimeChangeKind.Deleted);
         return Unit.Value;
@@ -414,7 +414,7 @@ internal sealed class McpServerHandlers(
     /// <summary>
     /// 工作流按动作键引用工具，改标识或删除服务会让它们失效，先挡住。
     /// </summary>
-    private async Task EnsureNotReferencedAsync(McpServer server, string operation, CancellationToken cancellationToken)
+    private async Task EnsureNotReferencedAsync(McpServer server, bool deleting, CancellationToken cancellationToken)
     {
         var prefix = McpToolNames.ActionKey(server.Key, string.Empty);
         var workflows = await db.Workflows.AsNoTracking().Select(w => new { w.Name, w.Steps }).ToListAsync(cancellationToken).ConfigureAwait(false);
@@ -425,9 +425,8 @@ internal sealed class McpServerHandlers(
             .ToList();
         if (users.Count > 0)
         {
-            throw new ConflictException(
-                "mcp_server.in_use",
-                L("mcp.inUse", ("workflows", Listed(users.Take(5))), ("more", users.Count > 5 ? L("common.andOthers", ("count", users.Count - 5)) : string.Empty), ("operation", operation)));
+            var names = Listed(users.Take(5)) + (users.Count > 5 ? L("common.andOthers", ("count", users.Count - 5)) : string.Empty);
+            throw new ConflictException("mcp_server.in_use", deleting ? L("mcp.inUseDelete", ("workflows", names)) : L("mcp.inUseKey", ("workflows", names)));
         }
     }
 

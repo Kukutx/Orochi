@@ -309,7 +309,12 @@ internal sealed partial class PdfExtractor : IKnowledgeFileExtractor
     private static string PageList(List<int> pages)
     {
         var shown = Listed(pages.Take(10).Select(p => p.ToString(CultureInfo.InvariantCulture)));
-        return pages.Count > 10 ? L("files.pagesSome", ("pages", shown), ("count", pages.Count)) : L("files.pages", ("pages", shown));
+        return pages.Count switch
+        {
+            1 => L("files.page", ("page", shown)),
+            > 10 => L("files.pagesSome", ("pages", shown), ("count", pages.Count)),
+            _ => L("files.pages", ("pages", shown)),
+        };
     }
 
     [GeneratedRegex(@"^[\s\-–—]*(第\s*)?\d{1,4}\s*页?\s*([/／]\s*\d{1,4}\s*页?)?[\s\-–—]*$|^(page\s*)?\d{1,4}(\s*(of|/)\s*\d{1,4})?$", RegexOptions.IgnoreCase, 1000)]

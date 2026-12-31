@@ -114,7 +114,7 @@ internal sealed class AgentCommandHandlers(
         var agent = await FindAsync(request.Id, cancellationToken).ConfigureAwait(false);
         if (request.Paused)
         {
-            agent.Pause(L("agents.pausedByHand"));
+            agent.Pause(await db.SharedTextAsync(tenant.TenantId, () => L("agents.pausedByHand"), cancellationToken).ConfigureAwait(false));
         }
         else
         {
@@ -129,7 +129,7 @@ internal sealed class AgentCommandHandlers(
     {
         var agent = await FindAsync(request.Id, cancellationToken).ConfigureAwait(false);
         agent.Status = AgentStatus.Terminated;
-        agent.PauseReason = L("agents.terminated");
+        agent.PauseReason = await db.SharedTextAsync(tenant.TenantId, () => L("agents.terminated"), cancellationToken).ConfigureAwait(false);
         var now = clock.GetUtcNow();
         await db.WakeupRequests
             .Where(w => w.AgentId == agent.Id && w.Status == WakeupStatus.Queued)
@@ -164,7 +164,9 @@ internal sealed class AgentCommandHandlers(
         var item = new WakeupItem
         {
             Source = tenant.Actor.IsAgent ? WakeupSource.Delegation : WakeupSource.OnDemand,
-            Reason = string.IsNullOrWhiteSpace(request.Request.Reason) ? L("agents.wokenByHand") : request.Request.Reason.Trim(),
+            Reason = string.IsNullOrWhiteSpace(request.Request.Reason) 
+                ? await db.SharedTextAsync(tenant.TenantId, () => L("agents.wokenByHand"), cancellationToken).ConfigureAwait(false)
+                : request.Request.Reason.Trim(),
             WorkItemId = request.Request.WorkItemId,
             RequestedAt = clock.GetUtcNow(),
             RestrictedTo = restricted.Carried,

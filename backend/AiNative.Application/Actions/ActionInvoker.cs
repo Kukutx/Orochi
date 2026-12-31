@@ -343,5 +343,5 @@ internal sealed class ActionInvoker(
     }
 
     private static string FormatErrors(IReadOnlyDictionary<string, string[]> errors)
-        => Messages(errors.Select(kv => $"{kv.Key}: {Listed(kv.Value)}"));
+        => Messages(errors.Select(kv => $"{kv.Key}: {Messages(kv.Value)}"));
 }

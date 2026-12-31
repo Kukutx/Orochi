@@ -9147,7 +9147,7 @@ export type ErpStockMovementKind = "purchase" | "sale" | "adjustment" | "transfe
 export interface SaveErpProductRequest {
     sku: string;
     name: string;
-    unit?: string;
+    unit?: string | undefined;
     category?: string;
     description?: string;
     price?: number | undefined;

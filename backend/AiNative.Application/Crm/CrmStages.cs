@@ -21,7 +21,7 @@ public static class CrmDefaultStages
 {
     public const int MaxStages = 20;
 
-    public static IReadOnlyList<(string Name, int Probability, CrmStageKind Kind)> All { get; } =
+    public static IReadOnlyList<(string Name, int Probability, CrmStageKind Kind)> All =>
     [
         (L("seed.stageLead"), 10, CrmStageKind.Open),
         (L("seed.stageQualified"), 25, CrmStageKind.Open),

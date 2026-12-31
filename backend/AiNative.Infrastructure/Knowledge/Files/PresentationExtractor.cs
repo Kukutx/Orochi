@@ -20,7 +20,7 @@ internal sealed class PresentationExtractor : IKnowledgeFileExtractor
 
     public ExtractedText Extract(Stream content, CancellationToken cancellationToken)
     {
-        using var document = KnowledgeOpenXml.Open(() => PresentationDocument.Open(content, false, OpenXmlFiles.Settings), " PowerPoint ");
+        using var document = KnowledgeOpenXml.Open(() => PresentationDocument.Open(content, false, OpenXmlFiles.Settings), "PowerPoint");
         var presentation = document.PresentationPart;
         var slideIds = presentation?.Presentation?.SlideIdList?.Elements<P.SlideId>().ToList();
         if (presentation is null || slideIds is null || slideIds.Count == 0)
@@ -45,7 +45,7 @@ internal sealed class PresentationExtractor : IKnowledgeFileExtractor
             var shapes = slide.CommonSlideData?.ShapeTree?.Descendants<P.Shape>().ToList() ?? [];
             var titleShape = shapes.FirstOrDefault(IsTitle);
             var title = titleShape is null ? string.Empty : string.Join(" ", Paragraphs(titleShape.TextBody).Select(p => p.Text)).Trim();
-            builder.Append("## ").Append(title.Length > 0 ? title : L("files.pages", ("pages", number))).Append("\n\n");
+            builder.Append("## ").Append(title.Length > 0 ? title : L("files.page", ("page", number))).Append("\n\n");
 
             foreach (var element in slide.CommonSlideData?.ShapeTree?.Descendants() ?? [])
             {

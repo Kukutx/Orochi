@@ -92,14 +92,14 @@ internal static class ErpOrderLines
         return lines.All(l => l.Remaining == 0);
     }
 
-    public static void Return(List<ErpOrderLine> lines, IReadOnlyDictionary<Guid, decimal> quantities, string verb)
+    public static void Return(List<ErpOrderLine> lines, IReadOnlyDictionary<Guid, decimal> quantities, string tooMany)
     {
         foreach (var (productId, quantity) in quantities)
         {
             var line = Find(lines, productId);
             if (quantity <= 0 || quantity > line.Returnable)
             {
-                throw new DomainException("erp_order.invalid_quantity", L("erp.returnQuantity", ("step", verb)));
+                throw new DomainException("erp_order.invalid_quantity", tooMany);
             }
         }
 
@@ -251,7 +251,7 @@ public sealed class ErpSalesOrder : TenantEntity
             throw new DomainException("erp_sales_order.invalid_status", L("erp.returnBeforeShip"));
         }
 
-        ErpOrderLines.Return(Lines, quantities, L("orderSteps.ship"));
+        ErpOrderLines.Return(Lines, quantities, L("erp.returnSaleQuantity"));
     }
 
     public void Cancel(DateTimeOffset now)
@@ -407,7 +407,7 @@ public sealed class ErpPurchaseOrder : TenantEntity
             throw new DomainException("erp_purchase_order.invalid_status", L("erp.returnBeforeReceive"));
         }
 
-        ErpOrderLines.Return(Lines, quantities, L("orderSteps.receive"));
+        ErpOrderLines.Return(Lines, quantities, L("erp.returnPurchaseQuantity"));
     }
 
     public void Cancel(DateTimeOffset now)

@@ -55,7 +55,7 @@ public sealed class SaveErpProductRequestValidator : AbstractValidator<SaveErpPr
         RuleFor(x => x.Sku).NotEmpty().WithMessage(_ => L("erp.skuMissing")).Text(64, "fields.sku")
             .Must(s => !s.Trim().Any(char.IsWhiteSpace)).WithMessage(_ => L("erp.skuSpaces")).OverridePropertyName("sku");
         RuleFor(x => x.Name).NotEmpty().WithMessage(_ => L("erp.productNameMissing")).Text(200, "params.productName").OverridePropertyName("name");
-        RuleFor(x => x.Unit).NotEmpty().WithMessage(_ => L("erp.unitMissing")).Text(20, "fields.unit").OverridePropertyName("unit");
+        RuleFor(x => x.Unit!).NotEmpty().WithMessage(_ => L("erp.unitMissing")).Text(20, "fields.unit").When(x => x.Unit is not null).OverridePropertyName("unit");
         RuleFor(x => x.Category).Text(50, "params.category").OverridePropertyName("category");
         RuleFor(x => x.Description).Text(10_000, "fields.longDescription").OverridePropertyName("description");
         RuleFor(x => x.Currency).Currency().OverridePropertyName("currency");
@@ -182,6 +182,7 @@ internal sealed class ErpProductHandlers(
         {
             Sku = sku,
             Name = request.Request.Name.Trim(),
+            Unit = await db.SharedTextAsync(tenant.TenantId, () => L("erp.piece"), cancellationToken).ConfigureAwait(false),
             Currency = await currencies.ResolveAsync(request.Request.Currency, cancellationToken).ConfigureAwait(false),
             CreatedBy = tenant.Actor,
         };
@@ -285,7 +286,7 @@ internal sealed class ErpProductHandlers(
 
     private static void Apply(ErpProduct product, SaveErpProductRequest r)
     {
-        product.Unit = r.Unit.Trim();
+        product.Unit = r.Unit?.Trim() ?? product.Unit;
         product.Category = r.Category.Trim();
         product.Description = r.Description.Trim();
         product.Price = r.Price;

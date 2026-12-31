@@ -153,7 +153,7 @@ internal sealed class AgentRunRecovery(
                 approvalId,
                 (approval, now) => approval.Where(a => a.ResultJson == null && a.ExecutionError == null)
                     .ExecuteUpdateAsync(s => s.SetProperty(a => a.ExecutionError, ApprovalInterruptedError).SetProperty(a => a.UpdatedAt, now), cancellationToken),
-                L("approvals.approvedUnknown"),
+                () => L("approvals.approvedUnknown"),
                 $"approval:{approvalId}:interrupted",
                 cancellationToken).ConfigureAwait(false);
             if (marked)
@@ -186,19 +186,26 @@ internal sealed class AgentRunRecovery(
             expired = [.. rows.Select(r => (r.Id, r.TenantId))];
         }
 
-        var note = _approvalLife.TotalDays >= 1 ? L("approvals.expiredDays", ("days", $"{_approvalLife.TotalDays:0.#}")) : L("approvals.expiredMinutes", ("minutes", $"{_approvalLife.TotalMinutes:0.#}"));
+        // Called inside the workspace, so the note is in its language.
+        string Note() => _approvalLife.TotalDays >= 1
+            ? L("approvals.expiredDays", ("days", Math.Round(_approvalLife.TotalDays, 1)))
+            : L("approvals.expiredMinutes", ("minutes", Math.Round(_approvalLife.TotalMinutes, 1)));
         foreach (var (approvalId, tenantId) in expired)
         {
             await SettleApprovalAsync(
                 tenantId,
                 approvalId,
-                (approval, now) => approval.Where(a => a.Status == ApprovalStatus.Pending)
-                    .ExecuteUpdateAsync(s => s
-                        .SetProperty(a => a.Status, ApprovalStatus.Rejected)
-                        .SetProperty(a => a.DecidedAt, now)
-                        .SetProperty(a => a.DecisionNote, note)
-                        .SetProperty(a => a.UpdatedAt, now), cancellationToken),
-                L("approvals.expiredOutcome", ("note", note)),
+                (approval, now) =>
+                {
+                    var note = Note();
+                    return approval.Where(a => a.Status == ApprovalStatus.Pending)
+                        .ExecuteUpdateAsync(s => s
+                            .SetProperty(a => a.Status, ApprovalStatus.Rejected)
+                            .SetProperty(a => a.DecidedAt, now)
+                            .SetProperty(a => a.DecisionNote, note)
+                            .SetProperty(a => a.UpdatedAt, now), cancellationToken);
+                },
+                () => L("approvals.expiredOutcome", ("note", Note())),
                 $"approval:{approvalId}",
                 cancellationToken).ConfigureAwait(false);
         }
@@ -212,7 +219,7 @@ internal sealed class AgentRunRecovery(
         Guid tenantId,
         Guid approvalId,
         Func<IQueryable<Approval>, DateTimeOffset, Task<int>> settle,
-        string outcome,
+        Func<string> outcome,
         string idempotencyKey,
         CancellationToken cancellationToken)
     {

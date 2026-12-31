@@ -67,28 +67,28 @@ public static class CrmImportTargets
 
     private static Target[] CompanyTargets =>
     [
-        new("name", L("fields.companyName"), true, L("crmImport.companyHint"),
+        new("name", "fields.companyName", true, L("crmImport.companyHint"),
             ["客户", "客户名", "公司", "公司名", "公司名称", "企业", "企业名称", "单位", "单位名称", "名称", "company", "companyname", "customer", "account", "accountname", "organization", "name", "azienda", "cliente", "ragionesociale", "nome"]),
-        new("industry", L("params.industry"), false, null, ["所属行业", "industry", "settore"]),
-        new("website", L("fields.website"), false, null, ["网址", "官网", "主页", "website", "url", "web", "site", "sito", "sitoweb"]),
-        new("phone", L("params.phone"), false, null, PhoneAliases),
-        new("address", L("params.address"), false, null, ["公司地址", "详细地址", "address", "indirizzo"]),
-        new("description", L("fields.about"), false, null, ["备注", "描述", "说明", "介绍", "description", "about", "notes", "note", "remark", "remarks", "descrizione"]),
-        new("tags", L("params.tags"), false, TagHint, TagAliases),
-        new("owner", L("fields.owner"), false, OwnerHint, OwnerAliases),
+        new("industry", "params.industry", false, null, ["所属行业", "industry", "settore"]),
+        new("website", "fields.website", false, null, ["网址", "官网", "主页", "website", "url", "web", "site", "sito", "sitoweb"]),
+        new("phone", "params.phone", false, null, PhoneAliases),
+        new("address", "params.address", false, null, ["公司地址", "详细地址", "address", "indirizzo"]),
+        new("description", "fields.about", false, null, ["备注", "描述", "说明", "介绍", "description", "about", "notes", "note", "remark", "remarks", "descrizione"]),
+        new("tags", "params.tags", false, TagHint, TagAliases),
+        new("owner", "fields.owner", false, OwnerHint, OwnerAliases),
     ];
 
     private static Target[] ContactTargets =>
     [
-        new("name", L("params.contactName"), true, null, ["名字", "联系人", "联系人姓名", "name", "fullname", "contact", "contactname", "nome", "nomecompleto", "contatto"]),
-        new("company", L("fields.companyOfContact"), false, L("crmImport.companyOfContactHint"),
+        new("name", "params.contactName", true, null, ["名字", "联系人", "联系人姓名", "name", "fullname", "contact", "contactname", "nome", "nomecompleto", "contatto"]),
+        new("company", "fields.companyOfContact", false, L("crmImport.companyOfContactHint"),
             ["客户", "客户名称", "公司", "公司名", "公司名称", "单位", "单位名称", "企业", "企业名称", "company", "companyname", "customer", "account", "organization", "azienda", "cliente"]),
-        new("title", L("params.jobTitle"), false, null, ["职务", "头衔", "岗位", "title", "jobtitle", "position", "ruolo", "qualifica"]),
-        new("email", L("params.email"), false, L("crmImport.emailHint"), ["邮件", "电子邮件", "电子邮箱", "邮箱地址", "email", "mail", "emailaddress", "postaelettronica"]),
-        new("phone", L("params.phone"), false, null, PhoneAliases),
-        new("description", L("fields.note"), false, null, ["描述", "说明", "description", "notes", "note", "remark", "remarks", "descrizione"]),
-        new("tags", L("params.tags"), false, TagHint, TagAliases),
-        new("owner", L("fields.owner"), false, OwnerHint, OwnerAliases),
+        new("title", "params.jobTitle", false, null, ["职务", "头衔", "岗位", "title", "jobtitle", "position", "ruolo", "qualifica"]),
+        new("email", "params.email", false, L("crmImport.emailHint"), ["邮件", "电子邮件", "电子邮箱", "邮箱地址", "email", "mail", "emailaddress", "postaelettronica"]),
+        new("phone", "params.phone", false, null, PhoneAliases),
+        new("description", "fields.note", false, null, ["描述", "说明", "description", "notes", "note", "remark", "remarks", "descrizione"]),
+        new("tags", "params.tags", false, TagHint, TagAliases),
+        new("owner", "fields.owner", false, OwnerHint, OwnerAliases),
     ];
 
     // i18n-ignore-end
@@ -106,15 +106,16 @@ public static class CrmImportTargets
     /// </summary>
     public static IReadOnlyList<string?> Suggest(CrmRecordType recordType, IReadOnlyList<string> headers, IReadOnlyList<CrmFieldDefinition> fields)
     {
-        var candidates = new List<(string Key, HashSet<string> Names)>();
+        var candidates = new List<(string Key, HashSet<string> Labels, HashSet<string> Names)>();
         foreach (var target in Standard(recordType))
         {
-            candidates.Add((target.Key, [Normalize(target.Label), .. target.Aliases.Select(Normalize)]));
+            // The file may come from somebody who works in another language.
+            candidates.Add((target.Key, [.. InEveryLanguage(target.LabelKey).Select(Normalize)], [.. target.Aliases.Select(Normalize)]));
         }
 
         foreach (var field in fields)
         {
-            candidates.Add((CustomPrefix + field.Key, [Normalize(field.Label), Normalize(field.Key)]));
+            candidates.Add((CustomPrefix + field.Key, [Normalize(field.Label)], [Normalize(field.Key)]));
         }
 
         var used = new HashSet<string>(StringComparer.Ordinal);
@@ -131,7 +132,7 @@ public static class CrmImportTargets
                 }
 
                 var header = Normalize(headers[i]);
-                var match = candidates.FirstOrDefault(c => !used.Contains(c.Key) && (pass == 0 ? c.Names.First() == header : c.Names.Contains(header)));
+                var match = candidates.FirstOrDefault(c => !used.Contains(c.Key) && (pass == 0 ? c.Labels : c.Names).Contains(header));
                 if (match.Key is not null)
                 {
                     result[i] = match.Key;
@@ -161,7 +162,10 @@ public static class CrmImportTargets
     private static string Normalize(string text)
         => string.Concat(text.Where(c => !char.IsWhiteSpace(c) && c is not ('_' or '-' or '*' or ':' or '：' or '.' or '(' or ')' or '（' or '）'))).ToLowerInvariant(); // i18n-ignore: punctuation in headers
 
-    private sealed record Target(string Key, string Label, bool Required, string? Hint, string[] Aliases);
+    private sealed record Target(string Key, string LabelKey, bool Required, string? Hint, string[] Aliases)
+    {
+        public string Label => Texts.L(LabelKey);
+    }
 }
 
 internal sealed class CrmImportHandlers(

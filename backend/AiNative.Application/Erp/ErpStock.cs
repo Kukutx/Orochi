@@ -2,6 +2,7 @@ using AiNative.Application.Abstractions;
 using AiNative.Application.Access;
 using AiNative.Application.Common;
 using AiNative.Application.Crm;
+using AiNative.Application.Tenancy;
 using AiNative.Contracts.Common;
 using AiNative.Contracts.Erp;
 using AiNative.Domain.Erp;
@@ -67,7 +68,7 @@ public sealed class TransferErpStockCommandValidator : AbstractValidator<Transfe
     }
 }
 
-internal sealed class ErpStockHandlers(IAppDbContext db, ErpRecords records, IStockLedger ledger, ITextMatcher text) :
+internal sealed class ErpStockHandlers(IAppDbContext db, ITenantContext tenant, ErpRecords records, IStockLedger ledger, ITextMatcher text) :
     IRequestHandler<ListErpStockLevelsQuery, PagedResult<ErpStockLevelDto>>,
     IRequestHandler<ListErpStockMovementsQuery, PagedResult<ErpStockMovementDto>>,
     IRequestHandler<AdjustErpStockCommand, ErpStockLevelDto>,
@@ -178,7 +179,10 @@ internal sealed class ErpStockHandlers(IAppDbContext db, ErpRecords records, ISt
             delta = counted - current.OnHand;
             if (note.Length == 0)
             {
-                note = L("erp.stocktakeNote", ("before", ErpRecords.Quantity(current.OnHand)), ("after", ErpRecords.Quantity(counted)));
+                note = await db.SharedTextAsync(
+                    tenant.TenantId,
+                    () => L("erp.stocktakeNote", ("before", ErpRecords.Quantity(current.OnHand)), ("after", ErpRecords.Quantity(counted))),
+                    cancellationToken).ConfigureAwait(false);
             }
         }
         else
@@ -225,8 +229,9 @@ internal sealed class ErpStockHandlers(IAppDbContext db, ErpRecords records, ISt
         }
 
         var note = r.Note.Trim();
+        var language = await db.LanguageOfAsync(tenant.TenantId, cancellationToken).ConfigureAwait(false);
         var moved = await records.MoveStockAsync(
-            product.Id, from.Id, ErpStockMovementKind.TransferOut, -r.Quantity, 0, true, note.Length > 0 ? note : L("erp.transferOutNote", ("warehouse", to.Name)), null, null, request.RunId, cancellationToken)
+            product.Id, from.Id, ErpStockMovementKind.TransferOut, -r.Quantity, 0, true, note.Length > 0 ? note : In(language, () => L("erp.transferOutNote", ("warehouse", to.Name))), null, null, request.RunId, cancellationToken)
             .ConfigureAwait(false);
         if (moved is null)
         {
@@ -237,7 +242,7 @@ internal sealed class ErpStockHandlers(IAppDbContext db, ErpRecords records, ISt
         }
 
         await records.MoveStockAsync(
-                product.Id, to.Id, ErpStockMovementKind.TransferIn, r.Quantity, 0, false, note.Length > 0 ? note : L("erp.transferInNote", ("warehouse", from.Name)), null, null, request.RunId, cancellationToken,
+                product.Id, to.Id, ErpStockMovementKind.TransferIn, r.Quantity, 0, false, note.Length > 0 ? note : In(language, () => L("erp.transferInNote", ("warehouse", from.Name))), null, null, request.RunId, cancellationToken,
                 moved.UnitCost)
             .ConfigureAwait(false);
         return await LevelsAsync(product.Id, [from.Id, to.Id], cancellationToken).ConfigureAwait(false);

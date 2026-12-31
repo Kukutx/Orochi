@@ -345,7 +345,7 @@ internal sealed class ProjectPlacement(IAppDbContext db, IModuleAccess modules, 
 /// 项目负责人是智能体时的协作：被设为负责人、项目里的任务被阻塞、里程碑或整个项目的任务全部关闭时唤醒它。
 /// 自己造成的变化不唤醒自己。
 /// </summary>
-internal sealed class ProjectWorkflow(IAppDbContext db, IWakeupQueue wakeups, ITransactionLock locks, TimeProvider clock)
+internal sealed class ProjectWorkflow(IAppDbContext db, ITenantContext tenant, IWakeupQueue wakeups, ITransactionLock locks, TimeProvider clock)
 {
     public Task OnLeadAssignedAsync(Project project, Guid? previousLeadAgentId, Actor actor, CancellationToken cancellationToken)
     {
@@ -357,7 +357,7 @@ internal sealed class ProjectWorkflow(IAppDbContext db, IWakeupQueue wakeups, IT
         return WakeAsync(
             agentId,
             WakeupSource.Assignment,
-            L("projects.wakeLead", ("project", project.Name), ("id", project.Id)),
+            () => L("projects.wakeLead", ("project", project.Name), ("id", project.Id)),
             null,
             actor,
             cancellationToken);
@@ -382,10 +382,10 @@ internal sealed class ProjectWorkflow(IAppDbContext db, IWakeupQueue wakeups, IT
             return;
         }
 
-        var task = $"T-{item.Number} {Quoted(item.Title)}";
+        string Task() => $"T-{item.Number} {Quoted(item.Title)}";
         if (item.Status == WorkItemStatus.Blocked)
         {
-            await WakeAsync(leadId, WakeupSource.Delegation, L("projects.wakeBlocked", ("project", project.Name), ("task", task), ("id", project.Id)), item.Id, actor, cancellationToken)
+            await WakeAsync(leadId, WakeupSource.Delegation, () => L("projects.wakeBlocked", ("project", project.Name), ("task", Task()), ("id", project.Id)), item.Id, actor, cancellationToken)
                 .ConfigureAwait(false);
             return;
         }
@@ -406,7 +406,7 @@ internal sealed class ProjectWorkflow(IAppDbContext db, IWakeupQueue wakeups, IT
                 await WakeAsync(
                     leadId,
                     WakeupSource.Delegation,
-                    L("projects.wakeMilestoneDone", ("project", project.Name), ("milestone", milestone.Name), ("task", task), ("id", project.Id), ("milestoneId", milestoneId)),
+                    () => L("projects.wakeMilestoneDone", ("project", project.Name), ("milestone", milestone.Name), ("task", Task()), ("id", project.Id), ("milestoneId", milestoneId)),
                     null,
                     actor,
                     cancellationToken).ConfigureAwait(false);
@@ -419,19 +419,25 @@ internal sealed class ProjectWorkflow(IAppDbContext db, IWakeupQueue wakeups, IT
             await WakeAsync(
                 leadId,
                 WakeupSource.Delegation,
-                L("projects.wakeProjectDone", ("project", project.Name), ("task", task), ("id", project.Id)),
+                () => L("projects.wakeProjectDone", ("project", project.Name), ("task", Task()), ("id", project.Id)),
                 null,
                 actor,
                 cancellationToken).ConfigureAwait(false);
         }
     }
 
-    private Task WakeAsync(Guid agentId, WakeupSource source, string reason, Guid? workItemId, Actor actor, CancellationToken cancellationToken)
-        => wakeups.EnqueueAsync(
+    private async Task WakeAsync(Guid agentId, WakeupSource source, Func<string> reason, Guid? workItemId, Actor actor, CancellationToken cancellationToken)
+        => await wakeups.EnqueueAsync(
             agentId,
-            new WakeupItem { Source = source, Reason = reason, WorkItemId = workItemId, RequestedAt = clock.GetUtcNow() },
+            new WakeupItem
+            {
+                Source = source,
+                Reason = await db.SharedTextAsync(tenant.TenantId, reason, cancellationToken).ConfigureAwait(false),
+                WorkItemId = workItemId,
+                RequestedAt = clock.GetUtcNow(),
+            },
             actor,
-            cancellationToken: cancellationToken);
+            cancellationToken: cancellationToken).ConfigureAwait(false);
 
     private static bool IsSelf(Actor actor, Guid agentId) => actor.IsAgent && actor.Id == agentId;
 }

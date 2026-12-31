@@ -113,7 +113,7 @@ internal sealed class AgentRuntime(
         catch (OperationCanceledException) when (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
         {
             outcome = RunStatus.TimedOut;
-            error = L("runs.overTime", ("minutes", $"{_options.RunTimeout.TotalMinutes:0}"));
+            error = L("runs.overTime", ("minutes", Math.Round(_options.RunTimeout.TotalMinutes)));
         }
         catch (OperationCanceledException ex)
         {

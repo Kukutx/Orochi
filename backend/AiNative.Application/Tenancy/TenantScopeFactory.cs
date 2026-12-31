@@ -17,11 +17,18 @@ public interface ITenantScopeFactory
 internal static class TenantLanguage
 {
     /// <summary>
-    /// The language of a workspace, for work in the background: its notices, results and errors are read by everybody there.
+    /// The language of a workspace: for work in the background, and for texts that are stored and read by everybody there.
     /// </summary>
     public static async Task<string> LanguageOfAsync(this IAppDbContext db, Guid tenantId, CancellationToken cancellationToken)
         => await db.Tenants.AsNoTracking().Where(t => t.Id == tenantId).Select(t => t.Language).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false)
            ?? Texts.Language;
+
+    /// <summary>
+    /// A text that is stored for everybody in the workspace (a note on a stock movement, why an agent woke up), in the
+    /// language of the workspace and not in that of the member who happened to click.
+    /// </summary>
+    public static async Task<string> SharedTextAsync(this IAppDbContext db, Guid tenantId, Func<string> text, CancellationToken cancellationToken)
+        => Texts.In(await db.LanguageOfAsync(tenantId, cancellationToken).ConfigureAwait(false), text);
 }
 
 internal sealed class TenantScopeFactory(IServiceScopeFactory scopes) : ITenantScopeFactory

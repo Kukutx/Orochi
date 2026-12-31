@@ -130,7 +130,7 @@ internal sealed class WorkflowCommandHandlers(
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         foreach (var runId in active)
         {
-            await CancelAsync(runId, L("workflows.deletedCancel"), cancellationToken).ConfigureAwait(false);
+            await CancelAsync(runId, () => L("workflows.deletedCancel"), cancellationToken).ConfigureAwait(false);
         }
 
         // 运行记录随工作流级联删除。
@@ -189,7 +189,7 @@ internal sealed class WorkflowCommandHandlers(
     public async Task<WorkflowRunSummaryDto> HandleAsync(CancelWorkflowRunCommand request, CancellationToken cancellationToken)
     {
         var actors = await ActorNames.ResolveAsync(db, [tenant.Actor], cancellationToken).ConfigureAwait(false);
-        if (!await CancelAsync(request.RunId, L("workflows.cancelledBy", ("name", actors(tenant.Actor).Name ?? L("common.system"))), cancellationToken).ConfigureAwait(false))
+        if (!await CancelAsync(request.RunId, () => L("workflows.cancelledBy", ("name", actors(tenant.Actor).Name ?? L("common.system"))), cancellationToken).ConfigureAwait(false))
         {
             throw new ConflictException("workflow_run.finished", L("workflows.runEnded"));
         }
@@ -203,13 +203,16 @@ internal sealed class WorkflowCommandHandlers(
     /// 取消未结束的运行。正在执行的步骤提交进度时会发现运行已取消而整体回滚；等待中的审批一并拒绝，
     /// 避免之后有人批准时动作仍被执行。审批已通过、动作正在执行时拒绝取消，否则动作结果将无人接手。
     /// </summary>
-    private async Task<bool> CancelAsync(Guid runId, string reason, CancellationToken cancellationToken)
+    private async Task<bool> CancelAsync(Guid runId, Func<string> because, CancellationToken cancellationToken)
     {
         if (!await db.WorkflowRuns.AnyAsync(r => r.Id == runId, cancellationToken).ConfigureAwait(false))
         {
             throw new NotFoundException("workflow_run", runId);
         }
 
+        // The reason is stored for everybody. This ends with this method.
+        Use(await db.LanguageOfAsync(tenant.TenantId, cancellationToken).ConfigureAwait(false));
+        var reason = because();
         var now = clock.GetUtcNow();
         var cancelled = await db.WorkflowRuns
             .Where(r => r.Id == runId && (r.Status == WorkflowRunStatus.Queued || r.Status == WorkflowRunStatus.Running || r.Status == WorkflowRunStatus.Waiting))
