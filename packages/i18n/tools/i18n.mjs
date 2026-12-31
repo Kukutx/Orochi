@@ -1,4 +1,4 @@
-// Languages are files in packages/i18n/messages (the apps) and backend/AiNative.Domain/Localization (the server).
+// Languages are files in packages/i18n/messages (the apps) and backend/AiNative.Domain/Localization/Messages (the server).
 //   pnpm i18n:generate   writes src/generated.ts: the list of languages and the typed keys. Run it after changing a text file.
 //   pnpm i18n:check      fails on a key or parameter that differs between languages, a text that cannot be formatted, a key
 //                        nobody uses, and on Chinese text left in the code of the apps. CI runs it.
@@ -18,8 +18,16 @@ const folder = join(root, 'packages/i18n/messages');
 const generated = join(root, 'packages/i18n/src/generated.ts');
 const problems = [];
 
-const languages = readdirSync(folder).filter((name) => name.endsWith('.json')).map((name) => name.slice(0, -5)).sort();
-const files = Object.fromEntries(languages.map((language) => [language, JSON.parse(readFileSync(join(folder, `${language}.json`), 'utf8'))]));
+const files = read(folder);
+const languages = Object.keys(files);
+/** The texts of the server: error messages, titles, the first records of a new workspace. */
+const serverFolder = 'backend/AiNative.Domain/Localization/Messages';
+const serverFiles = read(join(root, serverFolder));
+
+function read(directory) {
+  const names = readdirSync(directory).filter((name) => name.endsWith('.json')).map((name) => name.slice(0, -5)).sort();
+  return Object.fromEntries(names.map((language) => [language, JSON.parse(readFileSync(join(directory, `${language}.json`), 'utf8'))]));
+}
 
 /** Every text of a language as `area.key`, without `meta`. */
 function flatten(messages) {
@@ -143,12 +151,12 @@ function checkLanguages(where, all, plain) {
 
 const CHINESE = /[\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]/;
 
-function* sources(directory) {
+function* sources(directory, wanted) {
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
     const path = join(directory, entry.name);
     if (entry.isDirectory()) {
-      yield* sources(path);
-    } else if (/\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name)) {
+      yield* sources(path, wanted);
+    } else if (wanted(entry.name)) {
       yield path;
     }
   }
@@ -159,7 +167,7 @@ function checkSources() {
   const used = new Set();
   const keys = flatten(files[REFERENCE]);
   for (const app of ['apps/web/src', 'apps/mobile/src']) {
-    for (const path of sources(join(root, app))) {
+    for (const path of sources(join(root, app), (file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file))) {
       const name = relative(root, path).replaceAll('\\', '/');
       const source = ts.createSourceFile(name, readFileSync(path, 'utf8'), ts.ScriptTarget.Latest, true, name.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
       const pending = PENDING.some((prefix) => name.startsWith(prefix));
@@ -186,6 +194,87 @@ function checkSources() {
   }
 }
 
+/** The strings of a C# file with their position; comments and characters are skipped. */
+function* csharpStrings(code) {
+  const token = /\/\/[^\n]*|\/\*[\s\S]*?\*\/|'(?:\\.|[^'\\\n])+'|\$*("{3,})[\s\S]*?\1(?!")|(?:@\$?|\$@)"(?:""|[^"])*"|\$?"(?:\\.|[^"\\\n])*"/g;
+  for (const match of code.matchAll(token)) {
+    if (!/^(\/|')/.test(match[0])) {
+      yield { text: match[0], index: match.index };
+    }
+  }
+}
+
+/** The same for the server: Chinese strings, the keys given to L(...) and the parameters that go with them. */
+function checkServer() {
+  const texts = flatten(serverFiles[REFERENCE]);
+  const used = new Set();
+  const projects = ['Domain', 'Application', 'Infrastructure', 'Api'].map((name) => `backend/AiNative.${name}`);
+  for (const project of projects) {
+    for (const path of sources(join(root, project), (file) => file.endsWith('.cs'))) {
+      const name = relative(root, path).replaceAll('\\', '/');
+      if (/\/(obj|bin|Migrations)\//.test(name)) {
+        continue;
+      }
+
+      const code = readFileSync(path, 'utf8');
+      const at = (index) => `${name}:${code.slice(0, index).split('\n').length}`;
+      const pending = PENDING.some((prefix) => name.startsWith(prefix));
+      for (const { text, index } of csharpStrings(code)) {
+        const key = text.replace(/^"|"$/g, '');
+        if (texts.has(key)) {
+          used.add(key);
+        } else if (!pending && CHINESE.test(text)) {
+          problems.push(`${at(index)}: text belongs in ${serverFolder}: ${text.trim().slice(0, 60)}`);
+        }
+      }
+
+      for (const call of code.matchAll(/(?<![\w.])L\("([^"]+)"/g)) {
+        if (!texts.has(call[1])) {
+          problems.push(`${at(call.index)}: there is no text ${call[1]}`);
+          continue;
+        }
+
+        const given = [...argumentsOf(code, call.index + 1).matchAll(/\("(\w+)",/g)].map((m) => m[1]).sort().join(', ');
+        const taken = [...describe(texts.get(call[1])).params.keys()].sort().join(', ');
+        if (given !== taken) {
+          problems.push(`${at(call.index)}: ${call[1]} takes (${taken}), the code gives (${given})`);
+        }
+      }
+    }
+  }
+
+  for (const key of texts.keys()) {
+    if (!used.has(key)) {
+      problems.push(`${serverFolder}: nobody uses ${key}`);
+    }
+  }
+}
+
+/** The arguments of a call, without what stands inside a nested L(...). */
+function argumentsOf(code, open) {
+  let depth = 0;
+  let end = open;
+  for (; end < code.length; end += 1) {
+    if (code[end] === '"') {
+      end = code.indexOf('"', end + 1);
+    } else if (code[end] === '(') {
+      depth += 1;
+    } else if (code[end] === ')') {
+      depth -= 1;
+      if (depth === 0) {
+        break;
+      }
+    }
+  }
+
+  let inside = code.slice(open + 1, end);
+  for (let nested = inside.search(/(?<![\w.])L\(/); nested >= 0; nested = inside.search(/(?<![\w.])L\(/)) {
+    inside = inside.slice(0, nested) + inside.slice(nested + 2 + argumentsOf(inside, nested + 1).length);
+  }
+
+  return inside;
+}
+
 if (process.argv[2] === 'generate') {
   writeFileSync(generated, render());
   console.log(`${relative(root, generated)}: ${languages.join(', ')}, ${flatten(files[REFERENCE]).size} texts`);
@@ -196,11 +285,17 @@ if (process.argv[2] === 'generate') {
   }
 
   checkSources();
+  checkLanguages(serverFolder, serverFiles, true);
+  if (Object.keys(serverFiles).join() !== languages.join()) {
+    problems.push(`${serverFolder} has ${Object.keys(serverFiles).join(', ')}, the apps have ${languages.join(', ')}`);
+  }
+
+  checkServer();
   if (problems.length) {
     console.error(problems.join('\n'));
     console.error(`\n${problems.length} problem(s)`);
     process.exit(1);
   }
 
-  console.log(`${languages.length} languages, ${flatten(files[REFERENCE]).size} texts: complete`);
+  console.log(`${languages.length} languages, ${flatten(files[REFERENCE]).size} texts in the apps, ${flatten(serverFiles[REFERENCE]).size} on the server: complete`);
 }

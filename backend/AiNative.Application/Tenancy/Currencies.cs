@@ -10,7 +10,7 @@ namespace AiNative.Application.Tenancy;
 /// </summary>
 public static partial class Currencies
 {
-    public const string InvalidMessage = "货币请填写 3 位字母代码，例如 CNY、USD。";
+    public static string InvalidMessage => L("settings.currency_invalid");
 
     /// <summary>
     /// 去掉空白并转成大写；没有填写或写法不对时返回 null。口头常说的 RMB 换成标准代码，否则会和 CNY 分成两种货币统计。
@@ -25,7 +25,7 @@ public static partial class Currencies
     /// 可以留空（由处理程序补上默认货币），填了就必须是 3 位字母代码。
     /// </summary>
     public static IRuleBuilderOptions<T, string?> Currency<T>(this IRuleBuilder<T, string?> rule)
-        => rule.Must(c => string.IsNullOrWhiteSpace(c) || Normalize(c) is not null).WithMessage(InvalidMessage);
+        => rule.Must(c => string.IsNullOrWhiteSpace(c) || Normalize(c) is not null).WithMessage(_ => InvalidMessage);
 
     [GeneratedRegex("^[A-Z]{3}$")]
     private static partial Regex CodePattern();

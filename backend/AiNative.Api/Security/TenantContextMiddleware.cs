@@ -14,6 +14,7 @@ internal sealed class TenantContextMiddleware(RequestDelegate next)
         if (context.Features.Get<ResolvedAccess>() is { } access && context.User.Identity?.IsAuthenticated == true)
         {
             tenant.Enter(access.TenantId, Actor.ForUser(access.UserId), access.Features, access.MembershipId);
+            RequestLanguage.Apply(context);
         }
 
         return next(context);

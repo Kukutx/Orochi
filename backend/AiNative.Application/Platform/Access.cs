@@ -10,7 +10,8 @@ using Microsoft.EntityFrameworkCore;
 namespace AiNative.Application.Platform;
 
 /// <param name="TokenVersion">用户当前的令牌版本，认证时与登录令牌里的版本比对。</param>
-public sealed record ResolvedAccess(Guid TenantId, Guid UserId, Guid MembershipId, bool IsOwner, IReadOnlyList<string> Features, int TokenVersion = 0);
+/// <param name="Language">这位成员的语言：自己选的，没选就是空间的。</param>
+public sealed record ResolvedAccess(Guid TenantId, Guid UserId, Guid MembershipId, bool IsOwner, IReadOnlyList<string> Features, int TokenVersion, string Language);
 
 /// <summary>
 /// 把令牌里的身份解析成当前权限：成员身份必须有效，权限 = 各角色功能键的并集，所有者拥有全部权限。
@@ -34,7 +35,13 @@ internal sealed class AccessResolver(IAppDbContext db, IdentityCache cache) : IA
         var version = cache.Version;
         var row = await db.Memberships.IgnoreQueryFilters().AsNoTracking()
             .Where(m => m.Id == membershipId && m.UserId == userId && m.TenantId == tenantId)
-            .Select(m => new { Membership = m, TokenVersion = db.Users.Where(u => u.Id == m.UserId).Select(u => u.TokenVersion).FirstOrDefault() })
+            .Select(m => new
+            {
+                Membership = m,
+                TokenVersion = db.Users.Where(u => u.Id == m.UserId).Select(u => u.TokenVersion).FirstOrDefault(),
+                Language = db.Users.Where(u => u.Id == m.UserId).Select(u => u.Language).FirstOrDefault()
+                           ?? db.Tenants.Where(t => t.Id == m.TenantId).Select(t => t.Language).First(),
+            })
             .FirstOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);
         if (row is null || row.Membership.Status != MembershipStatus.Active)
@@ -59,7 +66,7 @@ internal sealed class AccessResolver(IAppDbContext db, IdentityCache cache) : IA
             features = [.. roleFeatures.SelectMany(f => f).Distinct(StringComparer.Ordinal)];
         }
 
-        var access = new ResolvedAccess(tenantId, userId, membershipId, membership.IsOwner, features, row.TokenVersion);
+        var access = new ResolvedAccess(tenantId, userId, membershipId, membership.IsOwner, features, row.TokenVersion, row.Language);
         cache.Store(key, access, version);
         return access;
     }

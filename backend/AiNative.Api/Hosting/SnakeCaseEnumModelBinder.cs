@@ -32,7 +32,7 @@ internal sealed class SnakeCaseEnumModelBinder(Type enumType) : IModelBinder
         }
         else
         {
-            bindingContext.ModelState.TryAddModelError(bindingContext.ModelName, $"无效的取值：{value}");
+            bindingContext.ModelState.TryAddModelError(bindingContext.ModelName, L("error.invalid_value", ("value", value)));
         }
 
         return Task.CompletedTask;

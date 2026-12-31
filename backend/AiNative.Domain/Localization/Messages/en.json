@@ -1,0 +1,48 @@
+{
+  "auth": {
+    "password_unchanged": "The new password has to differ from the current one.",
+    "registration_disabled": "Sign-up is closed on this site. Ask an administrator to add you to a workspace.",
+    "email_taken": "This email is already registered. Please sign in.",
+    "wrong_credentials": "The email or password is incorrect.",
+    "wrong_password": "The current password is incorrect.",
+    "password_just_changed": "The password was changed a moment ago. Sign in again and retry.",
+    "no_workspace": "This account does not belong to a workspace yet.",
+    "not_a_member": "You are not a member of this workspace.",
+    "too_many_attempts": "Too many wrong passwords. Please try again later.",
+    "failed": "Authentication failed.",
+    "forbidden": "You do not have permission to do this.",
+    "missing_permission": "The permission {feature} is missing.",
+    "not_signed_in": "You are not signed in.",
+    "membership_ended": "You no longer have access to this workspace.",
+    "signed_out": "Your session has ended. Please sign in again.",
+    "token_invalid": "The token is invalid or has expired.",
+    "token_incomplete": "The token does not say who it belongs to.",
+    "api_key_invalid": "The API key is invalid, expired or revoked.",
+    "api_key_not_allowed": "This cannot be done with an API key. Use a sign-in token.",
+    "realtime_needs_token": "The realtime channel does not accept API keys. Use a sign-in token."
+  },
+  "error": {
+    "validation": "Some of the values are not valid.",
+    "not_found": "{entity} {id} does not exist.",
+    "duplicate": "This record already exists or conflicts with another one. Refresh and try again.",
+    "value_too_long": "The text is too long.",
+    "reference_conflict": "A linked record does not exist or has been deleted. Refresh and try again.",
+    "concurrent_update": "Somebody else changed this at the same time. Please try again.",
+    "request_too_large": "The upload is too large.",
+    "client_closed": "The request was cancelled.",
+    "internal": "Something went wrong on the server.",
+    "rate_limited": "Too many requests. Please try again later.",
+    "invalid_value": "Invalid value: {value}"
+  },
+  "run": {
+    "not_found": "The run does not exist."
+  },
+  "settings": {
+    "workspace_name": "Workspace name",
+    "workspace_name_required": "Enter a name for the workspace.",
+    "time_zone_required": "Choose a time zone.",
+    "time_zone_unknown": "Unknown time zone. Use an IANA name such as Europe/Rome.",
+    "currency_invalid": "Enter the currency as a 3-letter code, such as EUR or USD.",
+    "language_unknown": "This language is not available. Choose one of: {languages}."
+  }
+}

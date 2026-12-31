@@ -114,6 +114,7 @@ internal static class ApiSetup
         // 不会被当成 500 错误刷屏。真正的 500 由异常处理器连同堆栈记录。
         app.UseSerilogRequestLogging();
         app.UseExceptionHandler();
+        app.UseMiddleware<RequestLanguageMiddleware>();
         app.Use(DisableProxyBufferingForStreams);
         app.UseCors(CorsPolicy);
         app.UseRateLimiter();
@@ -149,7 +150,7 @@ internal static class ApiSetup
             http.Response.Headers.RetryAfter = ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
 
-        var details = new ProblemDetails { Title = "请求太频繁，请稍后再试。", Status = StatusCodes.Status429TooManyRequests };
+        var details = new ProblemDetails { Title = L("error.rate_limited"), Status = StatusCodes.Status429TooManyRequests };
         details.Extensions["code"] = "rate_limited";
         await http.RequestServices.GetRequiredService<IProblemDetailsService>()
             .WriteAsync(new ProblemDetailsContext { HttpContext = http, ProblemDetails = details })

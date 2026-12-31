@@ -1,3 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- 领域层：实体与领域规则，不依赖任何框架包。 -->
+  <!-- 领域层：实体与领域规则，不依赖任何框架包（MessageFormat 只负责把文案里的参数和复数填好）。 -->
+  <ItemGroup>
+    <PackageReference Include="MessageFormat" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Localization\Messages\*.json" LogicalName="messages.%(Filename)" WithCulture="false" />
+  </ItemGroup>
 </Project>

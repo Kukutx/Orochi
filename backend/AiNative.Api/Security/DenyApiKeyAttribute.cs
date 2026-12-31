@@ -15,7 +15,7 @@ public sealed class DenyApiKeyAttribute : Attribute, IAuthorizationFilter
     {
         if (IsApiKey(context.HttpContext.User))
         {
-            throw new ForbiddenException("API 密钥不能执行该操作，请使用登录令牌。", "auth.api_key_not_allowed");
+            throw new ForbiddenException(L("auth.api_key_not_allowed"), "auth.api_key_not_allowed");
         }
     }
 

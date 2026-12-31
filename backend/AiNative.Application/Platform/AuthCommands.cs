@@ -15,6 +15,7 @@ using AiNative.Application.Tenancy;
 using AiNative.Contracts.Auth;
 using AiNative.Domain.Agents;
 using AiNative.Domain.Identity;
+using AiNative.Domain.Localization;
 using AiNative.Domain.Modules;
 using AiNative.Domain.Tenancy;
 using FluentValidation;
@@ -36,6 +37,11 @@ public sealed record SwitchTenantCommand(Guid UserId, Guid TenantId) : ICommand<
 /// 修改密码：之前签发的所有登录令牌随之失效，返回当前空间的新令牌，本设备不用重新登录。
 /// </summary>
 public sealed record ChangePasswordCommand(Guid UserId, Guid TenantId, ChangePasswordRequest Request) : ICommand<AuthResponse>;
+
+/// <summary>
+/// 成员选择自己的界面语言（对他加入的所有空间有效）；为空时跟随空间。
+/// </summary>
+public sealed record SetLanguageCommand(Guid UserId, Guid MembershipId, SetLanguageRequest Request) : ICommand<SessionDto>;
 
 public sealed record GetSessionQuery(Guid UserId, Guid TenantId, Guid MembershipId) : IQuery<SessionDto>;
 
@@ -68,8 +74,13 @@ public sealed class ChangePasswordCommandValidator : AbstractValidator<ChangePas
     {
         RuleFor(x => x.Request.CurrentPassword).NotEmpty().MaximumLength(128);
         RuleFor(x => x.Request.NewPassword).NotEmpty().MinimumLength(8).MaximumLength(128)
-            .NotEqual(x => x.Request.CurrentPassword).WithMessage("新密码不能和当前密码相同。");
+            .NotEqual(x => x.Request.CurrentPassword).WithMessage(_ => L("auth.password_unchanged"));
     }
+}
+
+public sealed class SetLanguageCommandValidator : AbstractValidator<SetLanguageCommand>
+{
+    public SetLanguageCommandValidator() => RuleFor(x => x.Request.Language).Language();
 }
 
 internal sealed class AuthHandlers(
@@ -90,6 +101,7 @@ internal sealed class AuthHandlers(
     IRequestHandler<LoginCommand, AuthResponse>,
     IRequestHandler<SwitchTenantCommand, AuthResponse>,
     IRequestHandler<ChangePasswordCommand, AuthResponse>,
+    IRequestHandler<SetLanguageCommand, SessionDto>,
     IRequestHandler<GetSessionQuery, SessionDto>
 {
     // 邮箱不存在时也做一次同样耗时的哈希校验，不让响应时间透露邮箱是否注册过。
@@ -99,18 +111,33 @@ internal sealed class AuthHandlers(
     {
         if (!registration.Value.AllowRegistration)
         {
-            throw new ForbiddenException("这个站点已关闭自助注册，请联系管理员把你加入已有空间。", "auth.registration_disabled");
+            throw new ForbiddenException(L("auth.registration_disabled"), "auth.registration_disabled");
         }
 
         var r = request.Request;
         var email = User.NormalizeEmail(r.Email);
         if (await db.Users.AnyAsync(u => u.Email == email, cancellationToken).ConfigureAwait(false))
         {
-            throw new ConflictException("auth.email_taken", "该邮箱已注册，请直接登录。");
+            throw new ConflictException("auth.email_taken", L("auth.email_taken"));
         }
 
-        var user = new User { Email = email, DisplayName = r.DisplayName.Trim(), PasswordHash = passwords.Hash(r.Password), LastLoginAt = clock.GetUtcNow() };
-        var tenant = new Tenant { Name = r.TenantName.Trim(), Slug = Slugify(r.TenantName), TimeZone = TimeZones.Normalize(r.TimeZone) ?? TimeZones.Utc, DefaultCurrency = Currencies.Normalize(registration.Value.DefaultCurrency)! };
+        var tenant = new Tenant
+        {
+            Name = r.TenantName.Trim(),
+            Slug = Slugify(r.TenantName),
+            TimeZone = TimeZones.Normalize(r.TimeZone) ?? TimeZones.Utc,
+            DefaultCurrency = Currencies.Normalize(registration.Value.DefaultCurrency)!,
+            Language = Languages.Normalize(registration.Value.DefaultLanguage)!,
+        };
+        var user = new User
+        {
+            Email = email,
+            DisplayName = r.DisplayName.Trim(),
+            PasswordHash = passwords.Hash(r.Password),
+            LastLoginAt = clock.GetUtcNow(),
+            // 注册页是意大利语、站点是中文时，成员继续看意大利语；两者相同就跟随空间。
+            Language = Languages.Normalize(r.Language) is { } own && own != tenant.Language ? own : null,
+        };
         var root = new Organization { TenantId = tenant.Id, Name = tenant.Name };
         root.PlaceUnder(null);
 
@@ -159,16 +186,17 @@ internal sealed class AuthHandlers(
         }
 
         var token = tokens.Issue(user.Id, tenant.Id, membership.Id, user.TokenVersion);
-        var summary = new TenantSummaryDto(tenant.Id, tenant.Name, tenant.Slug, true, tenant.TimeZone, tenant.DefaultCurrency);
+        var summary = new TenantSummaryDto(tenant.Id, tenant.Name, tenant.Slug, true, tenant.TimeZone, tenant.DefaultCurrency, tenant.Language);
         var defaults = modules.ResolveEnabled(new Dictionary<string, bool>());
         List<string> enabled = [.. modules.Modules.Where(m => defaults.Contains(m.Key)).Select(m => m.Key)];
         var session = new SessionDto(
-            new UserDto(user.Id, user.Email, user.DisplayName),
+            new UserDto(user.Id, user.Email, user.DisplayName, user.Language),
             summary,
             [summary],
             [FeatureMatcher.All],
             enabled,
-            DisabledFeatures(enabled));
+            DisabledFeatures(enabled),
+            user.Language ?? tenant.Language);
         return new AuthResponse(token.AccessToken, token.ExpiresAt, session);
     }
 
@@ -184,7 +212,7 @@ internal sealed class AuthHandlers(
         if (user is null || !valid)
         {
             throttle.RecordFailure(email);
-            throw new UnauthorizedException("邮箱或密码不正确。");
+            throw new UnauthorizedException(L("auth.wrong_credentials"));
         }
 
         throttle.Reset(email);
@@ -207,7 +235,7 @@ internal sealed class AuthHandlers(
         {
             throw new ValidationFailedException(new Dictionary<string, string[]>
             {
-                [nameof(ChangePasswordRequest.CurrentPassword)] = ["当前密码不正确。"],
+                [nameof(ChangePasswordRequest.CurrentPassword)] = [L("auth.wrong_password")],
             });
         }
 
@@ -219,16 +247,25 @@ internal sealed class AuthHandlers(
             .ConfigureAwait(false);
         if (updated == 0)
         {
-            throw new ConflictException("auth.password_changed", "密码刚被修改过，请重新登录后再试。");
+            throw new ConflictException("auth.password_changed", L("auth.password_just_changed"));
         }
 
         // 各个空间里缓存的权限带着旧的令牌版本，一并清掉，旧令牌在所有实例上立即失效。
-        var membershipIds = await db.Memberships.IgnoreQueryFilters().AsNoTracking()
-            .Where(m => m.UserId == user.Id).Select(m => m.Id)
-            .ToListAsync(cancellationToken).ConfigureAwait(false);
-        AccessResolver.InvalidateAfterCommit(cache, postCommit, cluster, membershipIds);
+        await InvalidateAccessAsync(user.Id, cancellationToken).ConfigureAwait(false);
         user.TokenVersion++;
         return await IssueAsync(user, request.TenantId, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<SessionDto> HandleAsync(SetLanguageCommand request, CancellationToken cancellationToken)
+    {
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == request.UserId, cancellationToken).ConfigureAwait(false)
+                   ?? throw new UnauthorizedException();
+        var membership = await db.Memberships.IgnoreQueryFilters().AsNoTracking()
+            .FirstOrDefaultAsync(m => m.Id == request.MembershipId && m.UserId == user.Id, cancellationToken).ConfigureAwait(false)
+            ?? throw new UnauthorizedException();
+        user.Language = Languages.Normalize(request.Request.Language);
+        await InvalidateAccessAsync(user.Id, cancellationToken).ConfigureAwait(false);
+        return await BuildSessionAsync(user, membership, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<SessionDto> HandleAsync(GetSessionQuery request, CancellationToken cancellationToken)
@@ -241,6 +278,17 @@ internal sealed class AuthHandlers(
         return await BuildSessionAsync(user, membership, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// 令牌版本和语言跟权限缓存在一起：变化后清掉这个用户在各个空间里的缓存。
+    /// </summary>
+    private async Task InvalidateAccessAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var membershipIds = await db.Memberships.IgnoreQueryFilters().AsNoTracking()
+            .Where(m => m.UserId == userId).Select(m => m.Id)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        AccessResolver.InvalidateAfterCommit(cache, postCommit, cluster, membershipIds);
+    }
+
     private async Task<AuthResponse> IssueAsync(User user, Guid? tenantId, CancellationToken cancellationToken, bool switching = false)
     {
         var memberships = await db.Memberships.IgnoreQueryFilters().AsNoTracking()
@@ -251,12 +299,12 @@ internal sealed class AuthHandlers(
         if (membership is null && switching)
         {
             // 已登录的用户切换到不是成员的空间：身份没问题，只是无权访问，返回 403（客户端遇到 401 会直接登出）。
-            throw new ForbiddenException("你不是该空间的成员。", "auth.not_a_member");
+            throw new ForbiddenException(L("auth.not_a_member"), "auth.not_a_member");
         }
 
         if (membership is null)
         {
-            throw new UnauthorizedException(tenantId is null ? "该账号还没有加入任何空间。" : "你不是该空间的成员。");
+            throw new UnauthorizedException(tenantId is null ? L("auth.no_workspace") : L("auth.not_a_member"));
         }
 
         var token = tokens.Issue(user.Id, membership.TenantId, membership.Id, user.TokenVersion);
@@ -273,7 +321,7 @@ internal sealed class AuthHandlers(
             .ToDictionaryAsync(t => t.Id, cancellationToken).ConfigureAwait(false);
         var summaries = memberships
             .Where(m => tenants.ContainsKey(m.TenantId))
-            .Select(m => new TenantSummaryDto(m.TenantId, tenants[m.TenantId].Name, tenants[m.TenantId].Slug, m.IsOwner, tenants[m.TenantId].TimeZone, tenants[m.TenantId].DefaultCurrency))
+            .Select(m => new TenantSummaryDto(m.TenantId, tenants[m.TenantId].Name, tenants[m.TenantId].Slug, m.IsOwner, tenants[m.TenantId].TimeZone, tenants[m.TenantId].DefaultCurrency, tenants[m.TenantId].Language))
             .OrderBy(t => t.Name, StringComparer.Ordinal)
             .ToList();
 
@@ -297,12 +345,13 @@ internal sealed class AuthHandlers(
         var enabled = modules.Modules.Where(m => resolved.Contains(m.Key)).Select(m => m.Key).ToList();
 
         return new SessionDto(
-            new UserDto(user.Id, user.Email, user.DisplayName),
+            new UserDto(user.Id, user.Email, user.DisplayName, user.Language),
             summaries.First(t => t.Id == current.TenantId),
             summaries,
             features,
             enabled,
-            DisabledFeatures(enabled));
+            DisabledFeatures(enabled),
+            user.Language ?? tenants[current.TenantId].Language);
     }
 
     private string DecoyHash() => _decoyHash ??= passwords.Hash(Convert.ToBase64String(RandomNumberGenerator.GetBytes(18)));

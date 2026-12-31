@@ -56,7 +56,7 @@ public sealed class TenantContext : ITenantContext
     {
         if (!Can(feature))
         {
-            throw new ForbiddenException($"缺少权限 {feature}。");
+            throw new ForbiddenException(L("auth.missing_permission", ("feature", feature)));
         }
     }
 

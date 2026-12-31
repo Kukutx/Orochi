@@ -1,3 +1,4 @@
+using AiNative.Api.Security;
 using AiNative.Application.Common;
 using AiNative.Domain.Common;
 using Microsoft.AspNetCore.Diagnostics;
@@ -13,14 +14,16 @@ internal sealed class ApiExceptionHandler(IProblemDetailsService problemDetails,
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
+        // 这里在各个中间件之外，它们设置的语言到不了这一层。
+        RequestLanguage.Apply(httpContext);
         var postgres = FindPostgresError(exception);
         var (status, code, title) = postgres switch
         {
             // 数据库约束兜底：并发插入撞上唯一索引、超出列长度等，不应以 500 呈现给调用方
-            { SqlState: PostgresErrorCodes.UniqueViolation } => (StatusCodes.Status409Conflict, "duplicate", "记录已存在或与其他记录冲突，请刷新后重试。"),
-            { SqlState: PostgresErrorCodes.StringDataRightTruncation } => (StatusCodes.Status400BadRequest, "value_too_long", "输入内容超出长度限制。"),
-            { SqlState: PostgresErrorCodes.ForeignKeyViolation } => (StatusCodes.Status409Conflict, "reference_conflict", "关联的记录不存在或已被删除，请刷新后重试。"),
-            { SqlState: PostgresErrorCodes.DeadlockDetected or PostgresErrorCodes.SerializationFailure } => (StatusCodes.Status409Conflict, "concurrent_update", "操作与其他同时进行的修改冲突，请重试。"),
+            { SqlState: PostgresErrorCodes.UniqueViolation } => (StatusCodes.Status409Conflict, "duplicate", L("error.duplicate")),
+            { SqlState: PostgresErrorCodes.StringDataRightTruncation } => (StatusCodes.Status400BadRequest, "value_too_long", L("error.value_too_long")),
+            { SqlState: PostgresErrorCodes.ForeignKeyViolation } => (StatusCodes.Status409Conflict, "reference_conflict", L("error.reference_conflict")),
+            { SqlState: PostgresErrorCodes.DeadlockDetected or PostgresErrorCodes.SerializationFailure } => (StatusCodes.Status409Conflict, "concurrent_update", L("error.concurrent_update")),
             _ => Map(exception, httpContext),
         };
 
@@ -59,10 +62,10 @@ internal sealed class ApiExceptionHandler(IProblemDetailsService problemDetails,
             RateLimitedException ex => (StatusCodes.Status429TooManyRequests, ex.Code, ex.Message),
             AppException ex => (StatusCodes.Status400BadRequest, ex.Code, ex.Message),
             DomainException ex => (StatusCodes.Status422UnprocessableEntity, ex.Code, ex.Message),
-            BadHttpRequestException { StatusCode: StatusCodes.Status413PayloadTooLarge } => (StatusCodes.Status413PayloadTooLarge, "request_too_large", "上传的内容太大。"),
+            BadHttpRequestException { StatusCode: StatusCodes.Status413PayloadTooLarge } => (StatusCodes.Status413PayloadTooLarge, "request_too_large", L("error.request_too_large")),
             BadHttpRequestException ex => (ex.StatusCode, "bad_request", ex.Message),
-            OperationCanceledException when httpContext.RequestAborted.IsCancellationRequested => (499, "client_closed", "请求已取消。"),
-            _ => (StatusCodes.Status500InternalServerError, "internal_error", "服务器内部错误。"),
+            OperationCanceledException when httpContext.RequestAborted.IsCancellationRequested => (499, "client_closed", L("error.client_closed")),
+            _ => (StatusCodes.Status500InternalServerError, "internal_error", L("error.internal")),
         };
 
     /// <summary>EF 会把数据库错误包在 DbUpdateException 等异常里，沿内层异常链查找。</summary>

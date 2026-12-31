@@ -189,6 +189,7 @@ public sealed class AppDbContext : DbContext, IAppDbContext
             b.Property(x => x.Slug).HasMaxLength(64);
             b.Property(x => x.TimeZone).HasMaxLength(64).HasDefaultValue("UTC");
             b.Property(x => x.DefaultCurrency).HasMaxLength(3).IsFixedLength().HasDefaultValue("CNY");
+            b.Property(x => x.Language).HasMaxLength(20).HasDefaultValue("zh-CN");
             b.HasIndex(x => x.Slug).IsUnique();
         });
 
@@ -206,6 +207,7 @@ public sealed class AppDbContext : DbContext, IAppDbContext
             b.Property(x => x.Email).HasMaxLength(254);
             b.Property(x => x.DisplayName).HasMaxLength(100);
             b.Property(x => x.PasswordHash).HasMaxLength(500);
+            b.Property(x => x.Language).HasMaxLength(20);
             b.HasIndex(x => x.Email).IsUnique();
         });
 

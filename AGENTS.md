@@ -4,7 +4,7 @@ This file is for the people and AI coding assistants working in this repository.
 
 ## Principles
 
-- Code, comments and identifiers are in English, and so is everything on GitHub, whatever language the conversation is in: branch names, commit messages, pull request titles and bodies, reviews, comments. Interface text and error messages stay in the product's current language (Chinese).
+- Code, comments and identifiers are in English, and so is everything on GitHub, whatever language the conversation is in: branch names, commit messages, pull request titles and bodies, reviews, comments. Texts people read in the product are never written in the code, see [Languages](#languages).
 - The product is called Orochi. The `AiNative` code prefix, the `@ainative` packages, the token issuer and the app identifiers are neutral and do not follow the product name. The name itself stands in `PlatformInfo.cs` (backend), `apps/web/src/lib/config.ts`, `apps/mobile/app.json`, `apps/desktop/src-tauri/tauri.conf.json` and the documents.
 - The front page is `README.md` in English with `README.zh-CN.md` in Chinese: a change to one goes into the other.
 - Use the latest stable versions of dependencies. Mobile is the exception: React, React Native and the like follow the versions the Expo SDK pins (add native dependencies with `expo install`).
@@ -21,6 +21,8 @@ pnpm type-check && pnpm lint
 pnpm test:api              # all backend tests
 pnpm test:client           # unit tests of the shared TS client and of the web's pure logic (node:test)
 pnpm api:generate          # regenerate the TS client after an API change
+pnpm i18n:generate         # regenerate the typed text keys after changing packages/i18n/messages
+pnpm i18n:check            # missing, unknown and unused texts, and texts left in the code
 ```
 
 To run one test project: `dotnet test --project backend/AiNative.IntegrationTests/AiNative.IntegrationTests.csproj`. Integration tests start PostgreSQL with Testcontainers by default; to use an existing database, point `AINATIVE_TEST_POSTGRES` at it (the tests create a separate database for each test case).
@@ -70,9 +72,20 @@ One action definition serves the UI (`/api/actions`), agent tool calls, chat, wo
 - Web detail pages use query parameters (`/tasks/view?id=`) so that the `NEXT_OUTPUT=export` static export can be loaded by Tauri directly; components that use `useSearchParams` must be wrapped in `<Suspense>`.
 - UI components live in `apps/web/src/components/ui` (shadcn); business components go in `features/<domain>`.
 
+## Languages
+
+The product speaks Chinese, English and Italian. A language is two files with the same name, `packages/i18n/messages/<language>.json` for the web, desktop and mobile apps and `backend/AiNative.Domain/Localization/Messages/<language>.json` for the server; adding one needs no code change, only `pnpm i18n:generate`.
+
+- Texts are ICU MessageFormat under `area.key`. Put whole sentences in the files, with parameters and plurals inside them; never join sentences from pieces in the code, the order of the words differs by language.
+- Apps: `t('area.key', { name })`, `rich(...)` when an element stands inside the sentence, and `formatNumber`, `formatDay`, `formatDateTime` for numbers and dates. Call them while drawing or in an event handler, not once while a module loads: a module constant holds a getter (`get label() { return t('…'); }`).
+- Server: `L("area.key", ("name", value))`. In validators use `WithMessage(_ => L("…"))`, because validators are built once and used for everybody.
+- What members typed is never translated. What only the model reads (action descriptions, prompts) stays in one language: a prompt that changed with the reader would lose the prompt cache.
+- Write each language the way a native product says it, not word for word, and look at long labels at phone width.
+- `packages/i18n/tools/pending.json` lists the folders whose texts still stand in the code. It only gets shorter.
+
 ## Checks
 
-CI runs the backend build and tests (`pnpm test:api`), `pnpm type-check`, `pnpm lint`, `pnpm test:client` and the web build on every PR; locally run the parts your change touches.
+CI runs the backend build and tests (`pnpm test:api`), `pnpm i18n:check`, `pnpm type-check`, `pnpm lint`, `pnpm test:client` and the web build on every PR; locally run the parts your change touches.
 
 When you change the `Dockerfile`, static page hosting or startup configuration, run `docker build -t ainative-platform .` locally once, then bring up a stack with `deploy/docker-compose.yml` and confirm the pages open (see [docs/deployment.md](docs/deployment.md)).
 

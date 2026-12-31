@@ -43,6 +43,7 @@ openssl rand -base64 48   # 令牌签名密钥
 | `Auth__SigningKey` | **必填**。登录令牌的签名密钥，至少 32 个字符。缺失、太短或沿用仓库里的开发密钥时拒绝启动。更换后所有成员需要重新登录（API 密钥不受影响）；没有设置 `Secrets__MasterKey` 时，「集成」里已保存的密钥也会解不开。 |
 | `Auth__AllowRegistration` | 是否允许自助注册新空间，默认 `true`。私有部署建好自己的空间后设为 `false`，之后由管理员在「设置 → 成员」里添加成员（可设置初始密码）。 |
 | `Auth__DefaultCurrency` | 新空间的默认货币，3 位字母代码，默认 `CNY`。每个空间之后可以在「设置 → 空间」里改。 |
+| `Auth__DefaultLanguage` | 新空间的语言：`zh-CN`、`en` 或 `it`，默认 `zh-CN`。每个空间之后可以在「设置 → 空间」里改，每个成员也可以选自己的语言；登录和注册页跟随浏览器的语言。 |
 | `Auth__AccessTokenLifetime` | 登录有效期，默认 `7.00:00:00`（7 天）。`POST /api/auth/refresh` 可换发新令牌；修改密码会让之前签发的令牌全部失效。 |
 | `Auth__RateLimitPerMinute` | 每个客户端 IP 每分钟最多调用登录、注册、修改密码的次数，默认 `20`，`0` 表示不限。部署在反向代理后面时要打开 `ASPNETCORE_FORWARDEDHEADERS_ENABLED`，否则所有人共用代理的 IP。 |
 | `Auth__LoginThrottle__MaxFailures` | 同一邮箱在 `Auth__LoginThrottle__Window`（默认 15 分钟）内连续输错密码达到这个次数（默认 `10`）后暂时拒绝登录，`0` 表示不限。 |
