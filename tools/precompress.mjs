@@ -1,7 +1,7 @@
 // 为 Web 静态导出预先生成 .br 和 .gz 压缩版本，后端按浏览器的 Accept-Encoding 直接发送（见 WebClientHosting）。
 // 构建镜像时压缩一次、用最高压缩率，运行时不再占用 CPU。
 // 用法：node tools/precompress.mjs apps/web/out
-import { readdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path';
 import { brotliCompress, constants, gzip } from 'node:zlib';
 import { promisify } from 'node:util';
@@ -34,12 +34,12 @@ const pending = [];
 for await (const path of walk(root)) {
   pending.push(
     (async () => {
-      const { size } = await stat(path);
+      const content = await readFile(path);
+      const size = content.length;
       if (size < minimumSize) {
         return;
       }
 
-      const content = await readFile(path);
       const [br, gzipped] = await Promise.all([
         brotli(content, {
           params: {
