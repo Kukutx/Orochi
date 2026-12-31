@@ -51,13 +51,13 @@ export default function ErpOverviewPage() {
             {can('erp.purchase') ? (
               <Button variant='outline' onClick={() => setCreating('purchase')}>
                 <Icons.add />
-                {t('nouns.purchaseOrders')}
+                {t('erp.newPurchaseOrder')}
               </Button>
             ) : null}
             {can('erp.sales') ? (
               <Button onClick={() => setCreating('sales')}>
                 <Icons.add />
-                {t('nouns.salesOrders')}
+                {t('erp.newSalesOrder')}
               </Button>
             ) : null}
           </>

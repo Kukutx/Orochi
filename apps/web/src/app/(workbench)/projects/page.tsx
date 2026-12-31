@@ -72,7 +72,7 @@ function Projects() {
               value={filter}
               onValueChange={(v) => setFilters({ status: v, page: 1 })}
             >
-              <SelectTrigger className='w-32'>
+              <SelectTrigger className='min-w-32'>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

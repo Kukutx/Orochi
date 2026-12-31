@@ -68,7 +68,7 @@ export function DealList({
           <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('crm.dealSearchHint')} className='w-56 pl-8' aria-label={t('crm.searchDeals')} />
         </div>
         <Select value={stageId ?? ALL} onValueChange={(v) => onChange({ stage: v === ALL ? '' : v, page: 1 })}>
-          <SelectTrigger className='w-36' aria-label={t('crm.filterByStage')}>
+          <SelectTrigger className='min-w-36' aria-label={t('crm.filterByStage')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -81,7 +81,7 @@ export function DealList({
           </SelectContent>
         </Select>
         <Select value={status ?? ALL} onValueChange={(v) => onChange({ status: v === ALL ? '' : v, page: 1 })}>
-          <SelectTrigger className='w-28' aria-label={t('common.filterByStatus')}>
+          <SelectTrigger className='min-w-28' aria-label={t('common.filterByStatus')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

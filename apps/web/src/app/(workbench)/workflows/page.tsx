@@ -166,7 +166,7 @@ function Workflows() {
             <CardTitle>{t('workflows.recentRuns')}</CardTitle>
             <CardAction>
               <Select value={runStatus ?? ALL} onValueChange={(v) => setFilters({ runStatus: v === ALL ? '' : v, page: 1 })}>
-                <SelectTrigger className='w-28' size='sm' aria-label={t('workflows.filterByRunStatus')}>
+                <SelectTrigger className='min-w-28' size='sm' aria-label={t('workflows.filterByRunStatus')}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

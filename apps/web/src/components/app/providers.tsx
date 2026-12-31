@@ -1,17 +1,18 @@
 'use client';
 
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ThemeProvider } from 'next-themes';
 import { toast } from 'sonner';
 import { toProblem } from '@ainative/api-client';
 import { getLocale, subscribeLocale, t } from '@ainative/i18n';
+import { Button } from '@/components/ui/button';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { installHistoryGuard } from '@/hooks/use-unsaved-changes';
 import { errorMessage, mutationErrorMessage } from '@/lib/errors';
 import { createIdentityStore } from '@/lib/identity';
-import { openInLocale } from '@/lib/locale';
+import { NO_LANGUAGE, openInLocale } from '@/lib/locale';
 import { subscribeToken } from '@/lib/token';
 import { ConfirmProvider } from './confirm-provider';
 import { RealtimeProvider } from './realtime-provider';
@@ -58,7 +59,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   // Null while prerendering and until the first language has loaded.
   const locale = useSyncExternalStore(subscribeLocale, getLocale, () => null);
-  useEffect(() => void openInLocale(!!token), [token]);
+  const [failed, setFailed] = useState(false);
+  const open = useCallback(() => openInLocale(!!token).then(() => setFailed(false), () => setFailed(true)), [token]);
+  useEffect(() => void open(), [open]);
   useEffect(() => {
     if (locale) {
       document.documentElement.lang = locale;
@@ -90,6 +93,11 @@ export function Providers({ children }: { children: React.ReactNode }) {
           </RealtimeProvider>
         </SessionProvider>
       </QueryClientProvider>
+      ) : failed ? (
+        <main className='flex min-h-svh flex-col items-center justify-center gap-4 p-6 text-center'>
+          <p>{NO_LANGUAGE.text}</p>
+          <Button onClick={() => void open()}>{NO_LANGUAGE.retry}</Button>
+        </main>
       ) : null}
       <Toaster position='top-center' richColors />
     </ThemeProvider>

@@ -98,7 +98,7 @@ export function TaskFilterBar({
         <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('tasks.searchHint')} className='w-56 pl-8' aria-label={t('tasks.search')} />
       </div>
       <Select value={filters.assignee || ALL} onValueChange={(v) => onChange({ assignee: v === ALL ? '' : v, page: 1 })}>
-        <SelectTrigger className='w-36' aria-label={t('tasks.filterByOwner')}>
+        <SelectTrigger className='min-w-36' aria-label={t('tasks.filterByOwner')}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -136,7 +136,7 @@ export function TaskFilterBar({
       </Select>
       {can('projects.view') && (projectOptions.length || filters.project) ? (
         <Select value={filters.project || ALL} onValueChange={(v) => onChange({ project: v === ALL ? '' : v, page: 1 })}>
-          <SelectTrigger className='w-40' aria-label={t('tasks.filterByProject')}>
+          <SelectTrigger className='min-w-40' aria-label={t('tasks.filterByProject')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -151,7 +151,7 @@ export function TaskFilterBar({
         </Select>
       ) : null}
       <Select value={priorityFilter(filters.priority) ?? ALL} onValueChange={(v) => onChange({ priority: v === ALL ? '' : v, page: 1 })}>
-        <SelectTrigger className='w-32' aria-label={t('tasks.filterByPriority')}>
+        <SelectTrigger className='min-w-32' aria-label={t('tasks.filterByPriority')}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

@@ -81,7 +81,7 @@ export function ActivityTimeline({ scope }: { scope: TimelineScope }) {
             <Textarea value={content} onChange={(e) => setContent(e.target.value)} rows={3} placeholder={t('crm.activityHint')} />
             <div className='flex items-center gap-2'>
               <Select value={kind} onValueChange={(v) => setKind(v as CrmActivityKind)}>
-                <SelectTrigger className='w-28' size='sm'>
+                <SelectTrigger className='min-w-28' size='sm'>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

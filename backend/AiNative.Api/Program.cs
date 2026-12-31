@@ -1,6 +1,7 @@
 using System.Globalization;
 using AiNative.Api.Hosting;
 using AiNative.Application;
+using AiNative.Application.Platform;
 using AiNative.Infrastructure;
 using Microsoft.Extensions.Options;
 using Serilog;
@@ -25,6 +26,8 @@ try
 {
     await app.MigrateDatabaseIfConfiguredAsync().ConfigureAwait(false);
     app.UsePlatformApi();
+    // Work nobody asked for in a request (schedules, recovery) speaks the language of the deployment until it knows its workspace.
+    CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.GetCultureInfo(app.Services.GetRequiredService<IOptions<RegistrationOptions>>().Value.DefaultLanguage);
     await app.RunAsync().ConfigureAwait(false);
     return 0;
 }

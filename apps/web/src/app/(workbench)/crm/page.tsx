@@ -106,7 +106,7 @@ function CrmDeals() {
               </TabsList>
             </Tabs>
             <Select value={mine ? 'mine' : 'all'} onValueChange={(v) => setFilters({ mine: v === 'mine', page: 1 })}>
-              <SelectTrigger className='w-32' aria-label={t('common.owner')}>
+              <SelectTrigger className='min-w-32' aria-label={t('common.owner')}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -188,7 +188,7 @@ function CrmDeals() {
                   {manage && column.stage.kind === 'open' ? (
                     <Button variant='ghost' size='sm' className='text-muted-foreground justify-start' onClick={() => setCreating(column.stage.id)}>
                       <Icons.add />
-                      {t('common.new')}
+                      {t('crm.newInStage')}
                     </Button>
                   ) : null}
                 </div>

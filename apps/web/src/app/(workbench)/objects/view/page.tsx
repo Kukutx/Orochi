@@ -101,7 +101,7 @@ function RecordDetail({ definition, id }: { definition: ObjectDefinitionDto; id:
         ) : null}
       </div>
       <div className='grid gap-6 lg:grid-cols-3'>
-        <Card className='h-fit lg:col-span-2'>
+        <Card className='min-w-0 h-fit lg:col-span-2'>
           <CardHeader>
             <CardTitle>{t('common.details')}</CardTitle>
           </CardHeader>

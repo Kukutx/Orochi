@@ -72,7 +72,7 @@ function PurchaseOrders() {
               value={status ?? ALL}
               onValueChange={(v) => setFilters({ status: v === ALL ? '' : v, page: 1 })}
             >
-              <SelectTrigger className='w-28'>
+              <SelectTrigger className='min-w-28'>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

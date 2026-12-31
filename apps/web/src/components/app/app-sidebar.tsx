@@ -35,6 +35,7 @@ import {
   SidebarTrigger,
   useSidebar,
 } from '@/components/ui/sidebar';
+import { useConfirmDiscard } from '@/hooks/use-unsaved-changes';
 import { Spinner } from '@/components/ui/spinner';
 import { ObjectsNav } from '@/features/objects/objects-nav';
 import { api } from '@/lib/api';
@@ -52,6 +53,7 @@ export function AppSidebar({ width, onWidthChange }: { width: number; onWidthCha
   const { isMobile, open, setOpenMobile } = useSidebar();
   const { resolvedTheme, setTheme } = useTheme();
   const active = navigationEntryFor(pathname);
+  const confirmDiscard = useConfirmDiscard();
   const pending = useQuery({
     queryKey: queryKeys.approvals('pending'),
     queryFn: ({ signal }) => api.approvals.list('pending', signal),
@@ -61,7 +63,7 @@ export function AppSidebar({ width, onWidthChange }: { width: number; onWidthCha
   const waiting = pending.data?.filter((approval) => !approval.contentHidden).length ?? 0;
   // 切换失败时由全局错误提示说明原因；成功后回到当前模块的首页，原来打开的记录属于上一个空间。
   const switching = useMutation({
-    mutationFn: (tenant: TenantSummaryDto) => switchTenant(tenant.id),
+    mutationFn: async (tenant: TenantSummaryDto) => (await confirmDiscard()) && switchTenant(tenant.id),
     onSuccess: (switched, tenant) => {
       if (!switched) {
         return;
@@ -71,7 +73,13 @@ export function AppSidebar({ width, onWidthChange }: { width: number; onWidthCha
       router.push(active?.href ?? '/');
     },
   });
-  const choosing = useMutation({ mutationFn: (language: string) => setLanguage(language || null) });
+  const choosing = useMutation({
+    mutationFn: async (language: string) => {
+      if (await confirmDiscard()) {
+        await setLanguage(language || null);
+      }
+    },
+  });
   const closeOnMobile = () => {
     if (isMobile) {
       setOpenMobile(false);

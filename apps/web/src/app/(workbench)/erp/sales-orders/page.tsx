@@ -73,7 +73,7 @@ function SalesOrders() {
               value={status ?? ALL}
               onValueChange={(v) => setFilters({ status: v === ALL ? '' : v, page: 1 })}
             >
-              <SelectTrigger className='w-28'>
+              <SelectTrigger className='min-w-28'>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -90,7 +90,7 @@ function SalesOrders() {
               value={mine ? 'mine' : 'all'}
               onValueChange={(v) => setFilters({ mine: v === 'mine', page: 1 })}
             >
-              <SelectTrigger className='w-28'>
+              <SelectTrigger className='min-w-28'>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

@@ -168,7 +168,7 @@ function FilterForm({
           setPicked(undefined);
         }}
       >
-        <SelectTrigger className='w-40' aria-label={t('objects.filterField')}>
+        <SelectTrigger className='min-w-40' aria-label={t('objects.filterField')}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -180,7 +180,7 @@ function FilterForm({
         </SelectContent>
       </Select>
       <Select value={operator} onValueChange={(next) => setOperator(next as ObjectFilterOperator)}>
-        <SelectTrigger className='w-28' aria-label={t('objects.filterOperator')}>
+        <SelectTrigger className='min-w-28' aria-label={t('objects.filterOperator')}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

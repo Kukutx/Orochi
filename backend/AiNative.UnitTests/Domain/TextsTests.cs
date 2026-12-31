@@ -18,9 +18,17 @@ public sealed class TextsTests
 
         var texts = await Task.WhenAll(InAsync("en"), InAsync("it"), InAsync("zh-CN"));
 
-        texts.Should().Equal("The permission crm.view is missing.", "Manca l’autorizzazione crm.view.", "缺少权限 crm.view。");
+        texts.Should().Equal("The permission crm.view is missing.", "Manca il permesso crm.view.", "缺少权限 crm.view。");
         L("auth.not_signed_in").Should().Be("未登录。", "a language ends with the work it was set for");
     }
+
+    [Theory]
+    [InlineData("O'Brien")]
+    [InlineData("a''b")]
+    [InlineData("'{x}'")]
+    [InlineData("{feature} <b>")]
+    public void What_a_member_typed_stays_as_it_is(string typed)
+        => L("auth.missing_permission", ("feature", typed)).Should().Be($"缺少权限 {typed}。");
 
     [Fact]
     public async Task An_unknown_language_reads_English()

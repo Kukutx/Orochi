@@ -123,7 +123,7 @@ function Levels({ warehouseId, filters, setFilters }: { warehouseId?: string; fi
             value={lowOnly ? 'low' : 'all'}
             onValueChange={(v) => setFilters({ low: v === 'low', page: 1 })}
           >
-            <SelectTrigger className='w-32'>
+            <SelectTrigger className='min-w-32'>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -210,7 +210,7 @@ function Movements({
             value={kind ?? ALL}
             onValueChange={(v) => setFilters({ kind: v === ALL ? '' : v, mpage: 1 })}
           >
-            <SelectTrigger className='w-32'>
+            <SelectTrigger className='min-w-32'>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

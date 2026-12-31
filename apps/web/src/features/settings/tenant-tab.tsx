@@ -27,7 +27,7 @@ export function TenantTab() {
 }
 
 function TenantForm({ tenant }: { tenant: TenantSummaryDto }) {
-  const { can } = useSession();
+  const { can, session, showLanguage } = useSession();
   const queryClient = useQueryClient();
   const manage = can('platform.settings.manage');
   const [name, setName] = useState(tenant.name);
@@ -47,6 +47,11 @@ function TenantForm({ tenant }: { tenant: TenantSummaryDto }) {
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.session });
       await queryClient.invalidateQueries({ queryKey: ['analytics'] });
+      if (session?.user.language == null) {
+        // Whoever changes the language of the workspace and follows it sees the change at once; others when they open the workbench again.
+        await showLanguage(language);
+      }
+
       toast.success(t('settings.workspaceSaved'));
     },
   });

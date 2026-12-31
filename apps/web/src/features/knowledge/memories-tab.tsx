@@ -89,7 +89,7 @@ export function MemoriesTab() {
       <div className='flex flex-wrap items-center gap-2'>
         <Input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={t('knowledge.searchMemories')} className='w-56' aria-label={t('knowledge.searchMemories')} />
         <Select value={scope} onValueChange={(v) => setUrlFilters({ scope: v === ALL ? '' : v })}>
-          <SelectTrigger className='w-36' aria-label={t('knowledge.memoryScope')}>
+          <SelectTrigger className='min-w-36' aria-label={t('knowledge.memoryScope')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

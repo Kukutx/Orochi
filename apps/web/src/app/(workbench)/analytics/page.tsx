@@ -79,7 +79,7 @@ export default function AnalyticsOverviewPage() {
 function TrendCard({ metric, range }: { metric: MetricDefinitionDto; range: AnalyticsRange }) {
   const query = useMetricQuery({ metric: metric.key, range, interval: defaultInterval(range), compare: false });
   return (
-    <Card>
+    <Card className='min-w-0'>
       <CardHeader className='flex flex-row items-start justify-between gap-2'>
         <div className='space-y-1'>
           <CardTitle className='text-sm font-medium'>
@@ -103,7 +103,7 @@ function Sections({ overview }: { overview: AnalyticsOverviewDto }) {
   return (
     <div className='grid gap-4 xl:grid-cols-2'>
       {overview.pipeline ? (
-        <Card>
+        <Card className='min-w-0'>
           <CardHeader>
             <CardTitle className='text-sm font-medium'>{t('analytics.funnelOpen')}</CardTitle>
           </CardHeader>
@@ -131,7 +131,7 @@ function Sections({ overview }: { overview: AnalyticsOverviewDto }) {
         </Card>
       ) : null}
       {overview.projects ? (
-        <Card>
+        <Card className='min-w-0'>
           <CardHeader>
             <CardTitle className='text-sm font-medium'>{t('analytics.projectProgress')}</CardTitle>
           </CardHeader>
@@ -178,7 +178,7 @@ function Sections({ overview }: { overview: AnalyticsOverviewDto }) {
         </Card>
       ) : null}
       {overview.agents ? (
-        <Card>
+        <Card className='min-w-0'>
           <CardHeader>
             <CardTitle className='text-sm font-medium'>{t('analytics.agentWorkload')}</CardTitle>
           </CardHeader>
@@ -214,7 +214,7 @@ function Sections({ overview }: { overview: AnalyticsOverviewDto }) {
         </Card>
       ) : null}
       {overview.lowStock ? (
-        <Card>
+        <Card className='min-w-0'>
           <CardHeader>
             <CardTitle className='text-sm font-medium'>{t('analytics.lowStock')}</CardTitle>
           </CardHeader>

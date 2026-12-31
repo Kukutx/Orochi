@@ -162,7 +162,7 @@ function SalesOrderDetail() {
         ) : null}
       </div>
       <div className='grid gap-6 lg:grid-cols-3'>
-        <div className='space-y-6 lg:col-span-2'>
+        <div className='min-w-0 space-y-6 lg:col-span-2'>
           <Card>
             <CardHeader>
               <CardTitle>{t('erp.lines')}</CardTitle>
@@ -186,7 +186,7 @@ function SalesOrderDetail() {
             <InfoRow icon={Icons.building} label={t('nouns.warehouse')}>
               {order.warehouseName}
             </InfoRow>
-            <InfoRow icon={Icons.calendar} label={t('erp.placeOrder')}>
+            <InfoRow icon={Icons.calendar} label={t('erp.orderedOn')}>
               {formatDate(order.orderDate)}
             </InfoRow>
             <InfoRow icon={Icons.user} label={t('common.owner')}>

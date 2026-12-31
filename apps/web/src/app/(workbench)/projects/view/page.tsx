@@ -170,7 +170,7 @@ function ProjectDetail() {
         </TabsList>
         <TabsContent value='overview' className='mt-4'>
           <div className='grid gap-6 lg:grid-cols-3'>
-            <div className='space-y-6 lg:col-span-2'>
+            <div className='min-w-0 space-y-6 lg:col-span-2'>
               <div className='flex items-center justify-between'>
                 <h2 className='text-lg font-semibold'>{t('nouns.milestones')}</h2>
                 {editMilestones ? (

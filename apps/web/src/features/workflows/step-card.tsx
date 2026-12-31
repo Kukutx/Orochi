@@ -147,7 +147,7 @@ function StepCard({
             onChange(value === 'branch' ? withDefaultBranches(next) : next);
           }}
         >
-          <SelectTrigger className='w-36' aria-label={t('workflows.stepType')}>
+          <SelectTrigger className='min-w-36' aria-label={t('workflows.stepType')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -319,7 +319,7 @@ function StepCard({
               <Label htmlFor={id('url')}>{t('workflows.url')}</Label>
               <div className='flex gap-2'>
                 <Select value={step.method ?? 'GET'} onValueChange={(value) => set({ method: value })}>
-                  <SelectTrigger className='w-28 shrink-0' aria-label={t('workflows.method')}>
+                  <SelectTrigger className='min-w-28 shrink-0' aria-label={t('workflows.method')}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

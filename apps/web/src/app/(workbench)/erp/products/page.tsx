@@ -72,7 +72,7 @@ function ErpProducts() {
                 value={category ?? ALL}
                 onValueChange={(v) => setFilters({ category: v === ALL ? '' : v, page: 1 })}
               >
-                <SelectTrigger className='w-32'>
+                <SelectTrigger className='min-w-32'>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -89,7 +89,7 @@ function ErpProducts() {
               value={includeInactive ? 'all' : 'active'}
               onValueChange={(v) => setFilters({ inactive: v === 'all', page: 1 })}
             >
-              <SelectTrigger className='w-28'>
+              <SelectTrigger className='min-w-28'>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

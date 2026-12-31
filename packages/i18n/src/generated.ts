@@ -143,6 +143,7 @@ export interface MessageParams {
   'analytics.saveReport': undefined;
   'analytics.saveReportHint': undefined;
   'analytics.reportQuestion': undefined;
+  'analytics.changeAgainst': { change: string | number; label: string | number };
   'app.pageError': undefined;
   'app.pageErrorHint': undefined;
   'app.retry': undefined;
@@ -185,7 +186,7 @@ export interface MessageParams {
   'app.unknownPermissions': undefined;
   'app.removePermission': { feature: string | number };
   'app.shownOf': { shown: string | number; total: string | number };
-  'app.image': undefined;
+  'app.image': { name: string | number };
   'app.pageOf': { page: string | number; pages: string | number; total: string | number };
   'app.previousPage': undefined;
   'app.nextPage': undefined;
@@ -340,7 +341,6 @@ export interface MessageParams {
   'common.amount': undefined;
   'common.mine': undefined;
   'common.open': undefined;
-  'common.new': undefined;
   'common.allTypes': undefined;
   'common.viewAll': undefined;
   'common.category': undefined;
@@ -543,6 +543,7 @@ export interface MessageParams {
   'crm.stageName': undefined;
   'crm.winProbability': undefined;
   'crm.addStage': undefined;
+  'crm.newInStage': undefined;
   'erp.inventoryIntro': undefined;
   'erp.transfer': undefined;
   'erp.adjustStock': undefined;
@@ -583,7 +584,7 @@ export interface MessageParams {
   'erp.noSalesToShip': undefined;
   'erp.noCustomer': undefined;
   'erp.partlyShipped': undefined;
-  'erp.orderedOn': { date: string | number };
+  'erp.orderedOn': undefined;
   'erp.purchasesToReceive': undefined;
   'erp.noPurchasesToReceive': undefined;
   'erp.partlyReceived': undefined;
@@ -763,6 +764,8 @@ export interface MessageParams {
   'erp.newWarehouse': undefined;
   'erp.warehouseName': undefined;
   'erp.addressOptional': undefined;
+  'erp.newPurchaseOrder': undefined;
+  'erp.newSalesOrder': undefined;
   'errors.unreachable': undefined;
   'errors.forbidden': undefined;
   'errors.notFound': undefined;

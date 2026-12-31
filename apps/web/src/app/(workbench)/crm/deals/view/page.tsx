@@ -127,7 +127,7 @@ function DealDetail() {
       </div>
       {stages.data ? <StageBar deal={deal} stages={stages.data} disabled={!manage || move.isPending} onSelect={requestMove} /> : null}
       <div className='grid gap-6 lg:grid-cols-3'>
-        <div className='space-y-6 lg:col-span-2'>
+        <div className='min-w-0 space-y-6 lg:col-span-2'>
           {deal.description ? (
             <Card>
               <CardContent className='text-sm whitespace-pre-wrap'>{deal.description}</CardContent>

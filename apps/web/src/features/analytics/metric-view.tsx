@@ -83,8 +83,7 @@ export function ChangeBadge({ value, previous, isRatio, label }: { value?: numbe
       )}
     >
       {change.direction === 'up' ? <Icons.trendingUp className='size-3.5' /> : change.direction === 'down' ? <Icons.trendingDown className='size-3.5' /> : null}
-      {label ? `${label} ` : ''}
-      {change.text}
+      {label ? t('analytics.changeAgainst', { label, change: change.text }) : change.text}
     </span>
   );
 }

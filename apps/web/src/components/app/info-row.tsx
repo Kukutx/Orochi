@@ -3,7 +3,7 @@ export function InfoRow({ icon: Icon, label, children }: { icon: React.Component
   return (
     <div className='flex items-start gap-3'>
       <Icon className='text-muted-foreground mt-0.5 size-4 shrink-0' />
-      <span className='text-muted-foreground w-14 shrink-0'>{label}</span>
+      <span className='text-muted-foreground w-22 shrink-0 [overflow-wrap:anywhere] [:lang(zh)_&]:w-14'>{label}</span>
       <span className='min-w-0 flex-1'>{children ?? <span className='text-muted-foreground'>—</span>}</span>
     </div>
   );

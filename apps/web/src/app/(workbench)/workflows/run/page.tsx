@@ -68,7 +68,7 @@ function WorkflowRunDetail() {
         ) : null}
       </div>
       <div className='grid gap-6 lg:grid-cols-3'>
-        <Card className='lg:col-span-2'>
+        <Card className='min-w-0 lg:col-span-2'>
           <CardHeader>
             <CardTitle>{t('nouns.steps')}</CardTitle>
           </CardHeader>

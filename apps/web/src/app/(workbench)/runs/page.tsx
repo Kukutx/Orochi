@@ -46,7 +46,7 @@ function Runs() {
             value={agent || ALL}
             onValueChange={(value) => setFilters({ agent: value === ALL ? '' : value, page: 1 })}
           >
-            <SelectTrigger className='w-48' aria-label={t('runs.filterByAgent')}>
+            <SelectTrigger className='min-w-48' aria-label={t('runs.filterByAgent')}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

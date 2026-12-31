@@ -33,7 +33,8 @@ public static class Texts
         var arguments = new Dictionary<string, object?>(values.Length, StringComparer.Ordinal);
         foreach (var (name, value) in values)
         {
-            arguments[name] = value;
+            // The formatter reads '' in the finished text as one apostrophe, also in what a member typed.
+            arguments[name] = value is string text ? text.Replace("'", "''", StringComparison.Ordinal) : value;
         }
 
         // The culture decides the plural form.

@@ -2,6 +2,9 @@ import { FALLBACK_LOCALE, loadLocale, matchLocale, type Locale } from '@ainative
 
 const REMEMBERED = 'ainative.locale';
 
+/** Shown when no file with texts could be loaded, so it cannot come from one. */
+export const NO_LANGUAGE = { text: 'The page could not be loaded. Check your connection.', retry: 'Try again' };
+
 function read(): string | null {
   try {
     return window.localStorage.getItem(REMEMBERED);
