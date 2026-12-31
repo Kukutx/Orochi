@@ -25,11 +25,13 @@ COPY apps/web/package.json apps/web/
 COPY apps/desktop/package.json apps/desktop/
 COPY apps/mobile/package.json apps/mobile/
 COPY packages/api-client/package.json packages/api-client/
+COPY packages/i18n/package.json packages/i18n/
 RUN --mount=type=cache,id=ainative-pnpm-store,target=/pnpm/store \
     pnpm install --frozen-lockfile --store-dir /pnpm/store --filter "@ainative/web..."
 
 COPY tools/precompress.mjs tools/
 COPY packages/api-client packages/api-client
+COPY packages/i18n packages/i18n
 COPY apps/web apps/web
 # 接口地址留空：页面和接口同源。
 ARG PRODUCT_NAME=""
