@@ -767,7 +767,8 @@
     "warehouseName": "Warehouse name",
     "addressOptional": "Address (optional)",
     "newPurchaseOrder": "Purchase order",
-    "newSalesOrder": "Sales order"
+    "newSalesOrder": "Sales order",
+    "orderedOnDate": "Ordered {date}"
   },
   "errors": {
     "unreachable": "Can’t reach the server. Check your connection and try again.",

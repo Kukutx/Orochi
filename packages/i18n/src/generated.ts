@@ -766,6 +766,7 @@ export interface MessageParams {
   'erp.addressOptional': undefined;
   'erp.newPurchaseOrder': undefined;
   'erp.newSalesOrder': undefined;
+  'erp.orderedOnDate': { date: string | number };
   'errors.unreachable': undefined;
   'errors.forbidden': undefined;
   'errors.notFound': undefined;

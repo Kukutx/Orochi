@@ -767,7 +767,8 @@
     "warehouseName": "Nome del magazzino",
     "addressOptional": "Indirizzo (facoltativo)",
     "newPurchaseOrder": "Ordine di acquisto",
-    "newSalesOrder": "Ordine di vendita"
+    "newSalesOrder": "Ordine di vendita",
+    "orderedOnDate": "Ordinato il {date}"
   },
   "errors": {
     "unreachable": "Impossibile raggiungere il server. Controlla la connessione e riprova.",
