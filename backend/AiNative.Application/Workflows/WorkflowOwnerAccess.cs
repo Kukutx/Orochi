@@ -28,18 +28,18 @@ internal sealed class WorkflowOwnerAccess(IAppDbContext db, IAccessResolver acce
                     .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
                 var resolved = membershipId is { } id ? await access.ResolveAsync(userId, tenantId, id, cancellationToken).ConfigureAwait(false) : null;
                 return resolved is null
-                    ? throw new WorkflowRunException("工作流的所有者已不在当前空间或已被停用。请其他成员检查并重新保存工作流后再运行。")
+                    ? throw new WorkflowRunException(L("workflows.ownerGone"))
                     : new WorkflowPrincipal(owner, resolved.Features, [], null);
 
             case { Kind: ActorKind.Agent, Id: { } agentId }:
                 var agent = await db.Agents.AsNoTracking().FirstOrDefaultAsync(a => a.Id == agentId, cancellationToken).ConfigureAwait(false)
-                            ?? throw new WorkflowRunException("工作流所属的智能体已不存在。");
+                            ?? throw new WorkflowRunException(L("workflows.agentGone"));
                 return agent.CanWork
                     ? new WorkflowPrincipal(owner, agent.Permissions, agent.ApprovalRequiredActions, agent)
-                    : throw new WorkflowRunException($"工作流所属的智能体「{agent.Name}」已暂停或终止。");
+                    : throw new WorkflowRunException(L("workflows.agentInactive", ("agent", agent.Name)));
 
             default:
-                throw new WorkflowRunException("工作流没有有效的所有者。");
+                throw new WorkflowRunException(L("workflows.noOwner"));
         }
     }
 }

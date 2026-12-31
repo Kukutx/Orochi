@@ -143,7 +143,7 @@ internal sealed class MemoryHandlers(
         // 共享记忆只有记下它的人（或管理者）可以删除。
         if (!tenant.Can(Features.Memory.Manage) && memory.Scope == MemoryScope.Tenant && memory.CreatedBy != tenant.Actor)
         {
-            throw new ForbiddenException("只能删除自己记下的共享记忆。");
+            throw new ForbiddenException(L("knowledge.onlyOwnMemory"));
         }
 
         db.MemoryEntries.Remove(memory);

@@ -7,6 +7,6 @@ namespace AiNative.Application.Common;
 /// </summary>
 internal static class ValidationRules
 {
-    public static IRuleBuilderOptions<T, string> Text<T>(this IRuleBuilder<T, string> rule, int max, string field)
-        => rule.MaximumLength(max).WithMessage($"{field}最多 {max} 个字。");
+    public static IRuleBuilderOptions<T, string> Text<T>(this IRuleBuilder<T, string> rule, int max, string fieldKey)
+        => rule.MaximumLength(max).WithMessage(_ => L("validation.tooLong", ("field", L(fieldKey)), ("max", max)));
 }

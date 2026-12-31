@@ -242,5 +242,5 @@ public sealed class CrmImportController : ApiControllerBase
     }
 
     private static Stream OpenFile(IFormFile? file)
-        => file?.OpenReadStream() ?? throw new TabularFileException("file.missing", "请选择要导入的文件。");
+        => file?.OpenReadStream() ?? throw new TabularFileException("file.missing", L("files.chooseImport"));
 }

@@ -54,11 +54,11 @@ public sealed class CreateWorkItemCommandValidator : AbstractValidator<CreateWor
         RuleFor(x => x.Request.Title).NotEmpty().MaximumLength(300);
         RuleFor(x => x.Request.Description).MaximumLength(50_000);
         RuleFor(x => x.Request).Must(r => r.AssigneeAgentId is null || r.AssigneeUserId is null)
-            .WithMessage("任务只能指派给一个负责人。");
+            .WithMessage(_ => L("tasks.oneAssignee"));
         RuleFor(x => x.Request.StartDate).Must((x, start) => start is null || x.Request.DueDate is null || start <= x.Request.DueDate)
-            .WithMessage("开始日期不能晚于截止日期。").OverridePropertyName("startDate");
+            .WithMessage(_ => L("tasks.startAfterDue")).OverridePropertyName("startDate");
         RuleFor(x => x.Request.DependsOn).Must(d => d is null || d.Distinct().Count() <= WorkItemDependencyRules.MaxPredecessors)
-            .WithMessage($"一个任务最多 {WorkItemDependencyRules.MaxPredecessors} 个前置任务。").OverridePropertyName("dependsOn");
+            .WithMessage(_ => L("tasks.predecessorsMax", ("max", WorkItemDependencyRules.MaxPredecessors))).OverridePropertyName("dependsOn");
     }
 }
 
@@ -69,9 +69,9 @@ public sealed class UpdateWorkItemCommandValidator : AbstractValidator<UpdateWor
         RuleFor(x => x.Request.Title).NotEmpty().MaximumLength(300);
         RuleFor(x => x.Request.Description).MaximumLength(50_000);
         RuleFor(x => x.Request).Must(r => r.AssigneeAgentId is null || r.AssigneeUserId is null)
-            .WithMessage("任务只能指派给一个负责人。");
+            .WithMessage(_ => L("tasks.oneAssignee"));
         RuleFor(x => x.Request.StartDate).Must((x, start) => start is null || x.Request.DueDate is null || start <= x.Request.DueDate)
-            .WithMessage("开始日期不能晚于截止日期。").OverridePropertyName("startDate");
+            .WithMessage(_ => L("tasks.startAfterDue")).OverridePropertyName("startDate");
     }
 }
 
@@ -168,7 +168,7 @@ internal sealed class WorkItemCommandHandlers(
         if (r.ExpectedUpdatedAt is { } expected)
         {
             await OptimisticConcurrency.EnsureUnchangedAsync(
-                db.WorkItems, item.Id, expected, now, "work_item.modified", "任务刚被其他人或智能体修改过，已刷新为最新内容，请确认后再改。", cancellationToken)
+                db.WorkItems, item.Id, expected, now, "work_item.modified", L("conflict.task"), cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -241,7 +241,7 @@ internal sealed class WorkItemCommandHandlers(
     {
         if (request.AgentId is not null && request.UserId is not null)
         {
-            throw new ConflictException("work_item.single_assignee", "任务只能指派给一个负责人。");
+            throw new ConflictException("work_item.single_assignee", L("tasks.oneAssignee"));
         }
 
         var item = await FindAsync(request.Id, cancellationToken).ConfigureAwait(false);

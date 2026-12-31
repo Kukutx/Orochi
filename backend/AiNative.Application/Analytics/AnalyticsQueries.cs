@@ -33,10 +33,10 @@ public sealed class QueryMetricQueryValidator : AbstractValidator<QueryMetricQue
 {
     public QueryMetricQueryValidator()
     {
-        RuleFor(x => x.Request.Metric).NotEmpty().WithMessage("请指定指标。").MaximumLength(64);
+        RuleFor(x => x.Request.Metric).NotEmpty().WithMessage(_ => L("analytics.metricMissing")).MaximumLength(64);
         RuleFor(x => x.Request.Breakdown).MaximumLength(32);
         RuleFor(x => x.Request.Currency!).Matches("^[A-Za-z]{3}$").When(x => !string.IsNullOrWhiteSpace(x.Request.Currency))
-            .WithMessage("货币用三位字母代码，例如 CNY。");
+            .WithMessage(_ => L("validation.currency"));
         RuleFor(x => x.Request.TimeZone).MaximumLength(64);
         RuleFor(x => x.Request.Limit).InclusiveBetween(1, 20);
     }
@@ -94,7 +94,7 @@ internal sealed class AnalyticsQueryHandlers(
             .ConfigureAwait(false);
         if (period.Days > AnalyticsEngine.MaxDays(AnalyticsInterval.Day))
         {
-            throw new ValidationFailedException(new Dictionary<string, string[]> { ["to"] = ["概览的区间最长 366 天。"] });
+            throw new ValidationFailedException(new Dictionary<string, string[]> { ["to"] = [L("analytics.overviewRange")] });
         }
 
         var available = (await catalog.AvailableAsync(cancellationToken).ConfigureAwait(false)).Select(m => m.Key).ToHashSet(StringComparer.Ordinal);

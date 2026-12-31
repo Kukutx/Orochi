@@ -46,6 +46,7 @@ internal sealed class AgentRuntime(
     public async Task ExecuteAsync(Guid tenantId, Guid runId, CancellationToken cancellationToken)
     {
         tenant.Enter(tenantId, Actor.System, []);
+        Use(await db.LanguageOfAsync(tenantId, cancellationToken).ConfigureAwait(false));
         var run = await db.HeartbeatRuns.FirstAsync(r => r.Id == runId, cancellationToken).ConfigureAwait(false);
         var agent = await db.Agents.FirstAsync(a => a.Id == run.AgentId, cancellationToken).ConfigureAwait(false);
         var wakeup = run.WakeupRequestId is { } wakeupId
@@ -67,7 +68,7 @@ internal sealed class AgentRuntime(
             // 领取到开始执行之间，智能体可能刚被暂停或终止。
             if (!agent.CanWork)
             {
-                throw new OperationCanceledException("智能体已暂停或终止。");
+                throw new OperationCanceledException(L("runs.agentInactive"));
             }
 
             // 以"仍可工作"为条件改成运行中：读到智能体之后被暂停或终止的，不会被这里覆盖回运行中。
@@ -77,7 +78,7 @@ internal sealed class AgentRuntime(
                 .ConfigureAwait(false);
             if (started == 0)
             {
-                throw new OperationCanceledException("智能体已暂停或终止。");
+                throw new OperationCanceledException(L("runs.agentInactive"));
             }
 
             var status = db.Entry(agent).Property(a => a.Status);
@@ -107,17 +108,17 @@ internal sealed class AgentRuntime(
         {
             budgetExhausted = true;
             outcome = RunStatus.Failed;
-            error = "本月预算已用完，智能体已自动暂停。调整预算后恢复即可继续。";
+            error = L("runs.budgetSpent");
         }
         catch (OperationCanceledException) when (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
         {
             outcome = RunStatus.TimedOut;
-            error = $"执行超过 {_options.RunTimeout.TotalMinutes:0} 分钟上限。";
+            error = L("runs.overTime", ("minutes", Math.Round(_options.RunTimeout.TotalMinutes)));
         }
         catch (OperationCanceledException ex)
         {
             outcome = RunStatus.Cancelled;
-            error = cancellationToken.IsCancellationRequested ? "服务停止，执行被取消。" : ex.Message;
+            error = cancellationToken.IsCancellationRequested ? L("runs.serviceStopped") : ex.Message;
         }
         catch (Exception ex)
         {
@@ -196,7 +197,7 @@ internal sealed class AgentRuntime(
 
             if (response.FinishReason == ChatFinishReason.ContentFilter)
             {
-                throw new InvalidOperationException("模型拒绝了本轮请求。");
+                throw new InvalidOperationException(L("runs.modelRefused"));
             }
 
             var calls = response.Messages.SelectMany(m => m.Contents).OfType<FunctionCallContent>().ToList();
@@ -220,11 +221,11 @@ internal sealed class AgentRuntime(
 
             if (step == _options.MaxStepsPerRun)
             {
-                lastText = (lastText is null ? string.Empty : lastText + "\n") + $"（已达到单轮 {step} 步上限，剩余工作留到下一轮。）";
+                lastText = (lastText is null ? string.Empty : lastText + "\n") + L("runs.stepLimit", ("steps", step));
             }
         }
 
-        run.Summary = lastText is null ? "（本轮没有输出总结）" : Truncate(lastText, 4000);
+        run.Summary = lastText is null ? L("runs.noSummary") : Truncate(lastText, 4000);
     }
 
     private async Task<ChatResponse> StreamStepAsync(
@@ -272,7 +273,7 @@ internal sealed class AgentRuntime(
         ActionInvocationResult result;
         if (action is null)
         {
-            result = new ActionInvocationResult(ActionInvocationStatus.NotFound, Error: $"没有名为 {call.Name} 的工具。");
+            result = new ActionInvocationResult(ActionInvocationStatus.NotFound, Error: L("actions.noTool", ("tool", call.Name)));
         }
         else
         {
@@ -298,7 +299,7 @@ internal sealed class AgentRuntime(
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 logger.LogError(ex, "Tool {ActionKey} crashed in run {RunId}", action.Key, run.Id);
-                result = new ActionInvocationResult(ActionInvocationStatus.Failed, Error: "工具执行出现内部错误。");
+                result = new ActionInvocationResult(ActionInvocationStatus.Failed, Error: L("actions.internalError"));
             }
         }
 
@@ -362,9 +363,9 @@ internal sealed class AgentRuntime(
         // 执行期间管理员可能暂停或终止了智能体：状态在数据库里按当前值条件更新（一条语句），
         // 只把"运行中"改回空闲或出错、只暂停仍可工作的智能体，不会用本轮开始时的快照覆盖并发的暂停或终止。
         // 智能体列表人人可看，这次运行碰过限制访问的内容时只说失败，原因留在运行记录里。
-        var lastError = outcome == RunStatus.Succeeded ? null : run.RestrictedTo.Count > 0 ? "上次执行失败，原因见执行记录。" : error;
+        var lastError = outcome == RunStatus.Succeeded ? null : run.RestrictedTo.Count > 0 ? L("runs.failedSeeRun") : error;
         var settled = outcome == RunStatus.Failed ? AgentStatus.Error : AgentStatus.Idle;
-        const string budgetReason = "本月预算已用完";
+        var budgetReason = L("runs.budgetSpentShort");
         try
         {
             await db.Agents.Where(a => a.Id == agent.Id)

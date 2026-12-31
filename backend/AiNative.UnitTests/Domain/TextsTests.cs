@@ -1,8 +1,9 @@
+using System.Text.RegularExpressions;
 using AiNative.Domain.Localization;
 
 namespace AiNative.UnitTests.Domain;
 
-public sealed class TextsTests
+public sealed partial class TextsTests
 {
     [Fact]
     public async Task A_text_follows_the_language_of_the_flow_it_is_read_in()
@@ -29,6 +30,45 @@ public sealed class TextsTests
     [InlineData("{feature} <b>")]
     public void What_a_member_typed_stays_as_it_is(string typed)
         => L("auth.missing_permission", ("feature", typed)).Should().Be($"缺少权限 {typed}。");
+
+    [Fact]
+    public async Task Every_text_can_be_formatted_in_every_language()
+    {
+        await Task.Run(() =>
+        {
+            foreach (var language in Languages.Supported)
+            {
+                Use(language);
+                foreach (var (key, text) in Texts.Files[language])
+                {
+                    var values = Parameters().Matches(text).Select(m => m.Groups[1].Value).Distinct().Select(name => (name, (object?)1234)).ToArray();
+                    var spoken = values.Length == 0 ? L(key) : L(key, values);
+                    Parameters().IsMatch(spoken).Should().BeFalse($"{language} {key} has no parameter left open: {spoken}");
+                    spoken.Should().NotContain("'{'", $"{language} {key} shows its braces as they are");
+                }
+            }
+        }, TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
+    public async Task A_number_takes_the_plural_and_the_digits_of_the_language()
+    {
+        string Limit(string language, int max)
+        {
+            Use(language);
+            return L("crm.stagesMax", ("max", max));
+        }
+
+        await Task.Run(() =>
+        {
+            Limit("en", 1).Should().Be("At most 1 sales stage.");
+            Limit("it", 20).Should().Be("Al massimo 20 fasi di vendita.");
+            Limit("zh-CN", 20).Should().Be("销售阶段最多 20 个。");
+        }, TestContext.Current.CancellationToken);
+    }
+
+    [GeneratedRegex(@"\{(\w+)[,}]")]
+    private static partial Regex Parameters();
 
     [Fact]
     public async Task An_unknown_language_reads_English()

@@ -42,7 +42,7 @@ internal sealed class ConfirmToolCallHandler(
 {
     public async Task<ToolCallDto> HandleAsync(ConfirmToolCallCommand request, CancellationToken cancellationToken)
     {
-        var userId = tenant.Actor is { IsUser: true, Id: { } id } ? id : throw new ForbiddenException("只有成员可以使用对话。");
+        var userId = tenant.Actor is { IsUser: true, Id: { } id } ? id : throw new ForbiddenException(L("chat.membersOnly"));
         if (!await db.Conversations.AnyAsync(c => c.Id == request.ConversationId && c.UserId == userId, cancellationToken).ConfigureAwait(false))
         {
             throw new NotFoundException("conversation", request.ConversationId);
@@ -50,7 +50,7 @@ internal sealed class ConfirmToolCallHandler(
 
         // 和对话的一轮用同一把锁：确认期间不会有新消息让它作废，两次点击也只有一次能执行。
         await using var turn = await locks.TryAcquireAsync(ChatTurnRunner.LockKey(request.ConversationId), cancellationToken).ConfigureAwait(false)
-                               ?? throw new ConflictException("conversation.busy", "这段对话还在处理中，请稍后再试。");
+                               ?? throw new ConflictException("conversation.busy", L("chat.busy"));
 
         // 拿到锁以后再读：刚结束的一轮可能记下了新接触到的限制访问的内容。
         var conversation = await db.Conversations.FirstOrDefaultAsync(c => c.Id == request.ConversationId, cancellationToken).ConfigureAwait(false)
@@ -64,13 +64,13 @@ internal sealed class ConfirmToolCallHandler(
         var call = caller is null ? null : ChatMapping.Deserialize(caller)?.Contents.OfType<FunctionCallContent>().FirstOrDefault(c => c.CallId == request.CallId);
         if (call is null || ChatMapping.FindResult(rows, caller!, request.CallId) is not { } found)
         {
-            throw new ConflictException("tool_call.expired", "对话已经继续，这个操作没有执行。还需要的话，让助手重新提交。");
+            throw new ConflictException("tool_call.expired", L("chat.confirmationStale"));
         }
 
         var pending = ChatMapping.ResultElement(found.Result.Result);
         if (ChatMapping.StatusOf(pending) != ToolCallStatus.NeedsConfirmation)
         {
-            throw new ConflictException("tool_call.already_decided", "这个操作已经处理过。");
+            throw new ConflictException("tool_call.already_decided", L("chat.alreadyDecided"));
         }
 
         // 执行的就是卡片上显示的这份参数，不再回头读模型写的原文。
@@ -80,11 +80,11 @@ internal sealed class ConfirmToolCallHandler(
         var actionKey = toolset.Resolve(call.Name)?.Key;
         if (!request.Approve)
         {
-            return await RecordAsync(PlatformJson.Serialize(new { status = ToolCallStatus.Declined, message = "对方选择不执行。" })).ConfigureAwait(false);
+            return await RecordAsync(PlatformJson.Serialize(new { status = ToolCallStatus.Declined, message = L("chat.declined") })).ConfigureAwait(false);
         }
 
         // 先记下“已确认、结果未知”再执行：进程在执行途中退出时，界面和模型看到的是需要核实，而不是可以再点一次。
-        await RecordAsync(PlatformJson.Serialize(new { status = ToolCallStatus.Unknown, error = "已确认，但执行结果没有写回。先核实有没有生效，不要直接重做。" })).ConfigureAwait(false);
+        await RecordAsync(PlatformJson.Serialize(new { status = ToolCallStatus.Unknown, error = L("chat.outcomeUnknown") })).ConfigureAwait(false);
 
         // 答复已经落定，之后不再响应请求取消：客户端断开也要执行完并写回结果。
         cancellationToken = CancellationToken.None;
@@ -92,14 +92,14 @@ internal sealed class ConfirmToolCallHandler(
         try
         {
             result = actionKey is null
-                ? new ActionInvocationResult(ActionInvocationStatus.NotFound, Error: $"没有名为 {call.Name} 的工具，或者已经没有权限使用它。")
+                ? new ActionInvocationResult(ActionInvocationStatus.NotFound, Error: L("chat.toolGone", ("tool", call.Name)))
                 : await scopes.RunAsync(tenant.TenantId, tenant.Actor, tenant.Features, services =>
                     services.GetRequiredService<IActionInvoker>().InvokeAsync(actionKey, input, new ActionInvocationOptions { RestrictedTo = conversation.RestrictedTo }, cancellationToken)).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "Confirmed action {ActionKey} crashed in conversation {ConversationId}", actionKey, conversation.Id);
-            result = new ActionInvocationResult(ActionInvocationStatus.Failed, Error: "执行出错，请先核实有没有生效。");
+            result = new ActionInvocationResult(ActionInvocationStatus.Failed, Error: L("chat.toolFailed"));
         }
 
         conversation.RestrictedTo = RestrictedAccess.Union(conversation.RestrictedTo, result.RestrictedTo);

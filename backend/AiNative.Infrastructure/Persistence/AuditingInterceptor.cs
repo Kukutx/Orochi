@@ -69,7 +69,7 @@ internal sealed class AuditingInterceptor(ITenantContext tenant, TimeProvider cl
             }
             else if (tenant.HasTenant && scoped.TenantId != tenant.TenantId)
             {
-                throw new InvalidOperationException($"拒绝跨租户写入：{entry.Metadata.ClrType.Name} {entry.Entity.Id}。");
+                throw new InvalidOperationException($"Refused to write to another workspace: {entry.Metadata.ClrType.Name} {entry.Entity.Id}.");
             }
         }
     }

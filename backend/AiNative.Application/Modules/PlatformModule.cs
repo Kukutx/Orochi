@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using AiNative.Application.Access;
 
 namespace AiNative.Application.Modules;
@@ -65,26 +66,26 @@ public sealed class ModuleCatalog(IEnumerable<IPlatformModule> modules) : IModul
     private readonly IReadOnlyList<IPlatformModule> _modules = [.. modules.OrderBy(m => m.IsCore ? 0 : 1).ThenBy(m => m.Key, StringComparer.Ordinal)];
 
     // 模块在启动时就固定了，目录和索引只算一次；每个请求的权限检查都会查这里。
-    private IReadOnlyList<FeatureDefinition>? _features;
-    private IReadOnlyList<PlatformEventDefinition>? _events;
+    // Names and descriptions depend on the language, so there is one set for each.
+    private readonly ConcurrentDictionary<string, Definitions> _definitions = new(StringComparer.Ordinal);
     private Dictionary<string, IPlatformModule>? _moduleIndex;
-    private Dictionary<string, FeatureDefinition>? _featureIndex;
-    private Dictionary<string, PlatformEventDefinition>? _eventIndex;
+
+    private Definitions Current => _definitions.GetOrAdd(Texts.Language, static (_, modules) => new Definitions(modules), _modules);
 
     public IReadOnlyList<IPlatformModule> Modules => _modules;
 
     public IPlatformModule? Find(string key)
         => (_moduleIndex ??= _modules.DistinctBy(m => m.Key).ToDictionary(m => m.Key, StringComparer.Ordinal)).GetValueOrDefault(key);
 
-    public IReadOnlyList<FeatureDefinition> AllFeatures => _features ??= [.. _modules.SelectMany(m => m.Features)];
+    public IReadOnlyList<FeatureDefinition> AllFeatures => Current.Features;
 
     public FeatureDefinition? FindFeature(string key)
-        => (_featureIndex ??= AllFeatures.DistinctBy(f => f.Key).ToDictionary(f => f.Key, StringComparer.Ordinal)).GetValueOrDefault(key);
+        => Current.FeatureIndex.GetValueOrDefault(key);
 
-    public IReadOnlyList<PlatformEventDefinition> AllEvents => _events ??= [.. _modules.SelectMany(m => m.Events)];
+    public IReadOnlyList<PlatformEventDefinition> AllEvents => Current.Events;
 
     public PlatformEventDefinition? FindEvent(string key)
-        => (_eventIndex ??= AllEvents.DistinctBy(e => e.Key).ToDictionary(e => e.Key, StringComparer.Ordinal)).GetValueOrDefault(key);
+        => Current.EventIndex.GetValueOrDefault(key);
 
     public IReadOnlySet<string> ResolveEnabled(IReadOnlyDictionary<string, bool> overrides)
     {
@@ -121,6 +122,17 @@ public sealed class ModuleCatalog(IEnumerable<IPlatformModule> modules) : IModul
 
             return on;
         }
+    }
+
+    private sealed class Definitions(IReadOnlyList<IPlatformModule> modules)
+    {
+        public IReadOnlyList<FeatureDefinition> Features { get; } = [.. modules.SelectMany(m => m.Features)];
+
+        public IReadOnlyList<PlatformEventDefinition> Events { get; } = [.. modules.SelectMany(m => m.Events)];
+
+        public Dictionary<string, FeatureDefinition> FeatureIndex => field ??= Features.DistinctBy(f => f.Key).ToDictionary(f => f.Key, StringComparer.Ordinal);
+
+        public Dictionary<string, PlatformEventDefinition> EventIndex => field ??= Events.DistinctBy(e => e.Key).ToDictionary(e => e.Key, StringComparer.Ordinal);
     }
 }
 

@@ -61,11 +61,11 @@ public static class KnowledgeFiles
     {
         if (LegacyFormats.TryGetValue(extension, out var modern))
         {
-            return $"暂不支持旧版 {extension} 文件，请用 Office 或 WPS 另存为 {modern} 后再上传。";
+            return L("files.oldFormat", ("extension", extension), ("modern", modern));
         }
 
-        var name = extension.Length == 0 ? "没有扩展名的文件" : $"{extension} 文件";
-        return $"暂不支持{name}。支持的格式：{string.Join("、", supported)}。";
+        var name = extension.Length == 0 ? L("files.noExtension") : L("files.withExtension", ("extension", extension));
+        return L("files.unsupported", ("files", name), ("formats", Listed(supported)));
     }
 
     /// <summary>
@@ -149,7 +149,7 @@ public static class KnowledgeFiles
             title = Path.GetFileNameWithoutExtension(fileName).Trim();
         }
 
-        title = string.IsNullOrWhiteSpace(title) ? "未命名文档" : title;
+        title = string.IsNullOrWhiteSpace(title) ? L("knowledge.untitled") : title;
         return title.Length <= 300 ? title : title[..300];
     }
 }
@@ -169,14 +169,14 @@ internal sealed class ExtractKnowledgeFileQueryHandler(IEnumerable<IKnowledgeFil
 
         if (request.Length == 0)
         {
-            throw new KnowledgeFileException("knowledge.file_empty", "文件是空的。");
+            throw new KnowledgeFileException("knowledge.file_empty", L("files.empty"));
         }
 
         using var buffer = await UploadedFiles.ReadAsync(
             request.Content,
             request.Length,
             KnowledgeFiles.MaxFileBytes,
-            () => new KnowledgeFileException("knowledge.file_too_large", $"文件超过 {KnowledgeFiles.MaxFileBytes / 1024 / 1024} MB，请拆分后再上传。"),
+            () => new KnowledgeFileException("knowledge.file_too_large", L("files.tooLarge", ("size", KnowledgeFiles.MaxFileBytes / 1024 / 1024))),
             cancellationToken).ConfigureAwait(false);
 
         ExtractedText extracted;
@@ -188,20 +188,20 @@ internal sealed class ExtractKnowledgeFileQueryHandler(IEnumerable<IKnowledgeFil
         {
             // 解析库对畸形文件抛出的异常五花八门，统一告诉用户文件读不了，细节留在日志里。
             logger.LogWarning(ex, "Failed to extract {Format} file {FileName}", extractor.Format, fileName);
-            throw new KnowledgeFileException("knowledge.file_unreadable", $"无法解析这个{extractor.Format}文件，可能已损坏或使用了不支持的特性。");
+            throw new KnowledgeFileException("knowledge.file_unreadable", L("files.cannotParse", ("format", extractor.Format)));
         }
 
         var content = KnowledgeFiles.Normalize(extracted.Content);
         if (content.Length == 0)
         {
-            throw new KnowledgeFileException("knowledge.file_empty", "没有从文件里读到文字。");
+            throw new KnowledgeFileException("knowledge.file_empty", L("files.noText"));
         }
 
         var warnings = extracted.Warnings?.ToList() ?? [];
         var (kept, truncated) = KnowledgeFiles.Truncate(content, KnowledgeLimits.MaxDocumentChars);
         if (truncated)
         {
-            warnings.Add($"内容超过 {KnowledgeLimits.MaxDocumentChars / 10_000} 万字，只保留了前面的部分，其余内容请拆成单独的文档。");
+            warnings.Add(L("files.cut", ("max", KnowledgeLimits.MaxDocumentChars)));
         }
 
         return new ExtractedKnowledgeFileDto(KnowledgeFiles.TitleFor(extracted.Title, fileName), kept, fileName, extractor.Format, extracted.Pages, truncated, warnings);

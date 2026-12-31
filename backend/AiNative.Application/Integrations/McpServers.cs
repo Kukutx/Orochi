@@ -51,25 +51,25 @@ public sealed partial class SaveMcpServerRequestValidator : AbstractValidator<Sa
 
     public SaveMcpServerRequestValidator()
     {
-        RuleFor(x => x.Key).NotEmpty().WithMessage("请填写标识。")
-            .Matches(McpToolNames.ServerKeyPattern()).WithMessage("标识为 2 到 20 个小写字母或数字，以字母开头，不能有下划线，例如 github。")
+        RuleFor(x => x.Key).NotEmpty().WithMessage(_ => L("validation.keyMissing"))
+            .Matches(McpToolNames.ServerKeyPattern()).WithMessage(_ => L("mcp.key"))
             .OverridePropertyName("key");
-        RuleFor(x => x.Name).NotEmpty().WithMessage("请填写名称。").Text(100, "名称").OverridePropertyName("name");
-        RuleFor(x => x.Description).Text(1_000, "说明").OverridePropertyName("description");
-        RuleFor(x => x.Url).NotEmpty().WithMessage("请填写服务地址。").MaximumLength(2_000).WithMessage("地址太长。")
-            .Must(IsHttpUrl).WithMessage("请填写以 http:// 或 https:// 开头的完整地址，例如 https://example.com/mcp。")
-            .Must(HasNoCredentials).WithMessage("地址里不能包含用户名和密码，请把令牌存进密钥，再在请求头里引用。")
+        RuleFor(x => x.Name).NotEmpty().WithMessage(_ => L("validation.nameMissing")).Text(100, "fields.name").OverridePropertyName("name");
+        RuleFor(x => x.Description).Text(1_000, "fields.description").OverridePropertyName("description");
+        RuleFor(x => x.Url).NotEmpty().WithMessage(_ => L("mcp.urlMissing")).MaximumLength(2_000).WithMessage(_ => L("mcp.urlTooLong"))
+            .Must(IsHttpUrl).WithMessage(_ => L("mcp.urlInvalid"))
+            .Must(HasNoCredentials).WithMessage(_ => L("mcp.urlCredentials"))
             .OverridePropertyName("url");
         RuleFor(x => x.ApprovalMode).IsInEnum().OverridePropertyName("approvalMode");
-        RuleFor(x => x.Headers).Must(h => h.Count <= MaxHeaders).WithMessage($"请求头不能超过 {MaxHeaders} 个。")
-            .Must(h => h.Select(x => x.Name.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).Count() == h.Count).WithMessage("请求头名称不能重复。")
+        RuleFor(x => x.Headers).Must(h => h.Count <= MaxHeaders).WithMessage(_ => L("mcp.headersMax", ("max", MaxHeaders)))
+            .Must(h => h.Select(x => x.Name.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).Count() == h.Count).WithMessage(_ => L("mcp.headerTwice"))
             .OverridePropertyName("headers");
         RuleForEach(x => x.Headers).ChildRules(header =>
         {
-            header.RuleFor(h => h.Name).Must(n => HeaderNamePattern().IsMatch(n?.Trim() ?? string.Empty)).WithMessage(h => $"请求头名称 {h.Name} 不合法。");
-            header.RuleFor(h => h.Value).NotNull().MaximumLength(2_000).WithMessage("请求头的值不能超过 2000 个字符。")
+            header.RuleFor(h => h.Name).Must(n => HeaderNamePattern().IsMatch(n?.Trim() ?? string.Empty)).WithMessage(h => L("mcp.headerName", ("name", h.Name)));
+            header.RuleFor(h => h.Value).NotNull().MaximumLength(2_000).WithMessage(_ => L("mcp.headerValue"))
                 .Must(v => !SecretTemplate.Strip(v ?? string.Empty).Contains("{{", StringComparison.Ordinal))
-                .WithMessage("请求头里只能用 {{ secrets.名称 }} 引用密钥，名称为大写字母、数字和下划线。");
+                .WithMessage(_ => L("mcp.headerReference"));
         }).OverridePropertyName("headers");
     }
 
@@ -99,7 +99,7 @@ public sealed class UpdateMcpServerCommandValidator : AbstractValidator<UpdateMc
 public sealed class UpdateMcpToolCommandValidator : AbstractValidator<UpdateMcpToolCommand>
 {
     public UpdateMcpToolCommandValidator()
-        => RuleFor(x => x.Request.Tool).NotEmpty().WithMessage("请指定工具。").OverridePropertyName("tool");
+        => RuleFor(x => x.Request.Tool).NotEmpty().WithMessage(_ => L("mcp.toolMissing")).OverridePropertyName("tool");
 }
 
 /// <summary>
@@ -158,7 +158,7 @@ internal sealed class McpServerTools(IMcpGateway gateway, ITenantSecrets secrets
             redactor = await RedactorAsync(server, cancellationToken).ConfigureAwait(false);
             var list = await gateway.ListToolsAsync(endpoint, MaxTools, cancellationToken).ConfigureAwait(false);
             IReadOnlyList<McpRemoteTool> tools = [.. list.Tools.Take(MaxTools).Select(t => Clean(t, redactor))];
-            return new McpDiscovery(tools, list.HasMore ? $"服务提供的工具超过 {MaxTools} 个，只接入了前 {MaxTools} 个。" : null);
+            return new McpDiscovery(tools, list.HasMore ? L("mcp.toolsMax", ("max", MaxTools), ("count", MaxTools)) : null);
         }
         catch (Exception ex) when (ex is McpGatewayException or SecretUnavailableException)
         {
@@ -268,7 +268,7 @@ internal sealed class McpServerHandlers(
         if (key != draft.Key)
         {
             await EnsureKeyAvailableAsync(key, draft.Id, cancellationToken).ConfigureAwait(false);
-            await EnsureNotReferencedAsync(draft, "改标识", cancellationToken).ConfigureAwait(false);
+            await EnsureNotReferencedAsync(draft, deleting: false, cancellationToken).ConfigureAwait(false);
         }
 
         EnsureCanUseSecrets(draft, r);
@@ -324,7 +324,7 @@ internal sealed class McpServerHandlers(
         var r = request.Request;
         if (!server.Tools.Any(t => t.Name == r.Tool))
         {
-            throw new NotFoundException("mcp_tool", r.Tool, $"「{server.Name}」没有工具 {r.Tool}，请先刷新工具列表。");
+            throw new NotFoundException("mcp_tool", r.Tool, L("mcp.noTool", ("service", server.Name), ("tool", r.Tool)));
         }
 
         if (r.Enabled is { } enabled)
@@ -345,7 +345,7 @@ internal sealed class McpServerHandlers(
     public async Task<Unit> HandleAsync(DeleteMcpServerCommand request, CancellationToken cancellationToken)
     {
         var server = await FindAsync(request.Id, tracked: true, cancellationToken).ConfigureAwait(false);
-        await EnsureNotReferencedAsync(server, "删除", cancellationToken).ConfigureAwait(false);
+        await EnsureNotReferencedAsync(server, deleting: true, cancellationToken).ConfigureAwait(false);
         db.McpServers.Remove(server);
         changes.Publish(IntegrationRealtime.McpServer, server.Id, RealtimeChangeKind.Deleted);
         return Unit.Value;
@@ -358,14 +358,14 @@ internal sealed class McpServerHandlers(
     {
         var query = tracked ? db.McpServers : db.McpServers.AsNoTracking();
         return await query.FirstOrDefaultAsync(s => s.Id == id, cancellationToken).ConfigureAwait(false)
-               ?? throw new NotFoundException("mcp_server", id, "外部服务不存在。");
+               ?? throw new NotFoundException("mcp_server", id, L("mcp.notFound"));
     }
 
     private async Task EnsureKeyAvailableAsync(string key, Guid? exceptId, CancellationToken cancellationToken)
     {
         if (await db.McpServers.AnyAsync(s => s.Key == key && s.Id != exceptId, cancellationToken).ConfigureAwait(false))
         {
-            throw new ConflictException("mcp_server.duplicate_key", $"标识 {key} 已被其他外部服务使用。");
+            throw new ConflictException("mcp_server.duplicate_key", L("mcp.keyTaken", ("key", key)));
         }
     }
 
@@ -388,7 +388,7 @@ internal sealed class McpServerHandlers(
         {
             throw new ValidationFailedException(new Dictionary<string, string[]>
             {
-                ["headers"] = [$"在请求头里引用密钥需要权限 {IntegrationFeatures.SecretsUse}。"],
+                ["headers"] = [L("mcp.secretPermission", ("permission", IntegrationFeatures.SecretsUse))],
             });
         }
     }
@@ -406,7 +406,7 @@ internal sealed class McpServerHandlers(
         {
             throw new ValidationFailedException(new Dictionary<string, string[]>
             {
-                ["headers"] = [$"密钥 {string.Join("、", missing)} 不存在，请先在「集成 → 密钥」里添加。"],
+                ["headers"] = [L("mcp.secretMissing", ("names", Listed(missing)))],
             });
         }
     }
@@ -414,20 +414,19 @@ internal sealed class McpServerHandlers(
     /// <summary>
     /// 工作流按动作键引用工具，改标识或删除服务会让它们失效，先挡住。
     /// </summary>
-    private async Task EnsureNotReferencedAsync(McpServer server, string operation, CancellationToken cancellationToken)
+    private async Task EnsureNotReferencedAsync(McpServer server, bool deleting, CancellationToken cancellationToken)
     {
         var prefix = McpToolNames.ActionKey(server.Key, string.Empty);
         var workflows = await db.Workflows.AsNoTracking().Select(w => new { w.Name, w.Steps }).ToListAsync(cancellationToken).ConfigureAwait(false);
         var users = workflows
             .Where(w => w.Steps.SelectMany(s => s.SelfAndDescendants())
                 .Any(s => s.Kind == WorkflowStepKind.Action && s.ActionKey?.StartsWith(prefix, StringComparison.Ordinal) == true))
-            .Select(w => $"「{w.Name}」")
+            .Select(w => Quoted(w.Name))
             .ToList();
         if (users.Count > 0)
         {
-            throw new ConflictException(
-                "mcp_server.in_use",
-                $"工作流{string.Join("、", users.Take(5))}{(users.Count > 5 ? $" 等 {users.Count} 个" : string.Empty)}用到了这个服务的工具，先改掉这些步骤再{operation}。");
+            var names = Listed(users.Take(5)) + (users.Count > 5 ? L("common.andOthers", ("count", users.Count - 5)) : string.Empty);
+            throw new ConflictException("mcp_server.in_use", deleting ? L("mcp.inUseDelete", ("workflows", names)) : L("mcp.inUseKey", ("workflows", names)));
         }
     }
 

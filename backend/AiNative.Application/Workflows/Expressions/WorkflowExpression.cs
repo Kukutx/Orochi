@@ -42,12 +42,12 @@ public sealed class WorkflowExpression
     {
         if (string.IsNullOrWhiteSpace(source))
         {
-            throw new WorkflowExpressionException("表达式不能为空。");
+            throw new WorkflowExpressionException(L("expression.empty"));
         }
 
         if (source.Length > MaxLength)
         {
-            throw new WorkflowExpressionException($"表达式不能超过 {MaxLength} 个字符。");
+            throw new WorkflowExpressionException(L("expression.tooLong", ("max", MaxLength)));
         }
 
         var parser = new Parser(Tokenize(source));
@@ -100,7 +100,7 @@ public sealed class WorkflowExpression
                 {
                     if (i >= source.Length)
                     {
-                        throw new WorkflowExpressionException($"第 {start + 1} 个字符开始的字符串没有结束引号。");
+                        throw new WorkflowExpressionException(L("expression.openQuote", ("position", start + 1)));
                     }
 
                     var ch = source[i];
@@ -136,7 +136,7 @@ public sealed class WorkflowExpression
                 var text = source[start..i];
                 if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out _))
                 {
-                    throw new WorkflowExpressionException($"无法识别的数字 {text}。");
+                    throw new WorkflowExpressionException(L("expression.badNumber", ("text", text)));
                 }
 
                 tokens.Add(new Token(TokenKind.Number, text, start));
@@ -169,7 +169,7 @@ public sealed class WorkflowExpression
                 continue;
             }
 
-            throw new WorkflowExpressionException($"第 {i + 1} 个字符 '{c}' 无法识别。");
+            throw new WorkflowExpressionException(L("expression.badCharacter", ("position", i + 1), ("character", c)));
         }
 
         tokens.Add(new Token(TokenKind.End, string.Empty, source.Length));
@@ -204,7 +204,7 @@ public sealed class WorkflowExpression
             var node = ParseOr();
             if (Current.Kind != TokenKind.End)
             {
-                throw Error($"多余的内容 '{Current.Text}'");
+                throw Error(L("expression.surplus", ("text", Current.Text)));
             }
 
             return node;
@@ -281,7 +281,7 @@ public sealed class WorkflowExpression
                     _position++;
                     if (Current.Kind != TokenKind.Identifier)
                     {
-                        throw Error("'.' 后面应该是属性名");
+                        throw Error(L("expression.nameExpected"));
                     }
 
                     node = new MemberNode(node, new LiteralNode(Current.Text));
@@ -337,7 +337,7 @@ public sealed class WorkflowExpression
                     Expect(")");
                     return inner;
                 default:
-                    throw Error(token.Kind == TokenKind.End ? "表达式不完整" : $"意外的 '{token.Text}'");
+                    throw Error(token.Kind == TokenKind.End ? L("expression.incomplete") : L("expression.unexpected", ("text", token.Text)));
             }
         }
 
@@ -356,14 +356,14 @@ public sealed class WorkflowExpression
             }
 
             Expect(")");
-            return CallNode.Create(name.Text, args) ?? throw new WorkflowExpressionException($"未知函数 {name.Text}，可用：length、lower、upper、trim、json、default。");
+            return CallNode.Create(name.Text, args) ?? throw new WorkflowExpressionException(L("expression.badFunction", ("name", name.Text)));
         }
 
         private Node Enter(Func<Node> parse)
         {
             if (++_depth > MaxDepth)
             {
-                throw new WorkflowExpressionException("表达式嵌套过深。");
+                throw new WorkflowExpressionException(L("expression.tooDeep"));
             }
 
             try
@@ -380,14 +380,14 @@ public sealed class WorkflowExpression
         {
             if (!Current.Is(op))
             {
-                throw Error($"缺少 '{op}'");
+                throw Error(L("expression.expected", ("text", op)));
             }
 
             _position++;
         }
 
         private WorkflowExpressionException Error(string message)
-            => new($"{message}（第 {Current.Position + 1} 个字符）。");
+            => new(L("expression.at", ("problem", message), ("position", Current.Position + 1)));
     }
 
     private abstract class Node
@@ -484,7 +484,7 @@ public sealed class WorkflowExpression
             {
                 if (name is "length" or "lower" or "upper" or "trim" or "json" or "default")
                 {
-                    throw new WorkflowExpressionException($"函数 {name} 的参数个数不对。");
+                    throw new WorkflowExpressionException(L("expression.arguments", ("name", name)));
                 }
 
                 return null;

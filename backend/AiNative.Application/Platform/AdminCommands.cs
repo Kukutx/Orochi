@@ -62,7 +62,7 @@ public sealed class SaveRoleRequestValidator : AbstractValidator<SaveRoleRequest
 {
     public SaveRoleRequestValidator()
     {
-        RuleFor(x => x.Key).NotEmpty().MaximumLength(50).Matches("^[a-z][a-z0-9_-]*$").WithMessage("角色键只能包含小写字母、数字、下划线和连字符。");
+        RuleFor(x => x.Key).NotEmpty().MaximumLength(50).Matches("^[a-z][a-z0-9_-]*$").WithMessage(_ => L("admin.roleKey"));
         RuleFor(x => x.Name).NotEmpty().MaximumLength(100);
         RuleForEach(x => x.Features).NotEmpty().MaximumLength(100);
     }
@@ -115,7 +115,7 @@ internal sealed class MemberHandlers(
         {
             if (string.IsNullOrEmpty(r.Password))
             {
-                throw new ValidationFailedException(new Dictionary<string, string[]> { [nameof(r.Password)] = ["新用户需要设置初始密码。"] });
+                throw new ValidationFailedException(new Dictionary<string, string[]> { [nameof(r.Password)] = [L("admin.passwordMissing")] });
             }
 
             user = new User { Email = email, DisplayName = r.DisplayName.Trim(), PasswordHash = passwords.Hash(r.Password) };
@@ -123,7 +123,7 @@ internal sealed class MemberHandlers(
         }
         else if (await db.Memberships.AnyAsync(m => m.UserId == user.Id, cancellationToken).ConfigureAwait(false))
         {
-            throw new ConflictException("member.exists", "该用户已经是成员。");
+            throw new ConflictException("member.exists", L("admin.alreadyMember"));
         }
 
         var membership = new Membership { UserId = user.Id, OrganizationId = r.OrganizationId, RoleIds = [.. r.RoleIds.Distinct()] };
@@ -139,7 +139,7 @@ internal sealed class MemberHandlers(
         await EnsureOrganizationAsync(r.OrganizationId, cancellationToken).ConfigureAwait(false);
         if (membership.IsOwner && r.Status != MembershipStatus.Active)
         {
-            throw new ConflictException("member.owner_locked", "不能停用空间所有者。");
+            throw new ConflictException("member.owner_locked", L("admin.ownerNotDisabled"));
         }
 
         membership.RoleIds = [.. r.RoleIds.Distinct()];
@@ -155,12 +155,12 @@ internal sealed class MemberHandlers(
         var membership = await FindAsync(request.MembershipId, cancellationToken).ConfigureAwait(false);
         if (membership.IsOwner)
         {
-            throw new ConflictException("member.owner_locked", "不能移除空间所有者。");
+            throw new ConflictException("member.owner_locked", L("admin.ownerNotRemoved"));
         }
 
         if (membership.Id == tenant.MembershipId)
         {
-            throw new ConflictException("member.self", "不能移除自己。");
+            throw new ConflictException("member.self", L("admin.notYourself"));
         }
 
         db.Memberships.Remove(membership);
@@ -181,7 +181,7 @@ internal sealed class MemberHandlers(
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         if (roles.Count != distinct.Count)
         {
-            throw new ValidationFailedException(new Dictionary<string, string[]> { ["RoleIds"] = ["包含不存在的角色。"] });
+            throw new ValidationFailedException(new Dictionary<string, string[]> { ["RoleIds"] = [L("admin.unknownRole")] });
         }
 
         // 新分配的角色不能带有操作者自己没有的权限，否则成员管理员可以给自己或别人挂上管理员角色。
@@ -218,7 +218,7 @@ internal sealed class RoleHandlers(IAppDbContext db, ITenantContext tenant, Iden
         var r = request.Request;
         if (await db.Roles.AnyAsync(x => x.Key == r.Key, cancellationToken).ConfigureAwait(false))
         {
-            throw new ConflictException("role.key_taken", $"角色键 {r.Key} 已存在。");
+            throw new ConflictException("role.key_taken", L("admin.roleKeyTaken", ("key", r.Key)));
         }
 
         GrantCeiling.Ensure(tenant, r.Features);
@@ -234,7 +234,7 @@ internal sealed class RoleHandlers(IAppDbContext db, ITenantContext tenant, Iden
         var r = request.Request;
         if (role.Key != r.Key && await db.Roles.AnyAsync(x => x.Key == r.Key, cancellationToken).ConfigureAwait(false))
         {
-            throw new ConflictException("role.key_taken", $"角色键 {r.Key} 已存在。");
+            throw new ConflictException("role.key_taken", L("admin.roleKeyTaken", ("key", r.Key)));
         }
 
         GrantCeiling.Ensure(tenant, r.Features, role.Features);
@@ -253,7 +253,7 @@ internal sealed class RoleHandlers(IAppDbContext db, ITenantContext tenant, Iden
                    ?? throw new NotFoundException("role", request.Id);
         if (role.IsSystem)
         {
-            throw new ConflictException("role.system", "内置角色不能删除。");
+            throw new ConflictException("role.system", L("admin.builtInRole"));
         }
 
         var holders = await db.Memberships.Where(m => m.RoleIds.Contains(role.Id)).ToListAsync(cancellationToken).ConfigureAwait(false);
@@ -329,7 +329,7 @@ internal sealed class ModuleHandlers(
         var module = catalog.Find(request.Key) ?? throw new NotFoundException("module", request.Key);
         if (module.IsCore)
         {
-            throw new ConflictException("module.core", "核心模块不能停用。");
+            throw new ConflictException("module.core", L("admin.coreModule"));
         }
 
         await locks.AcquireAsync($"modules:{tenant.TenantId}", cancellationToken).ConfigureAwait(false);
@@ -341,7 +341,7 @@ internal sealed class ModuleHandlers(
             var missing = module.DependsOn.Where(key => !enabled.Contains(key)).Select(key => catalog.Find(key)?.Name ?? key).ToList();
             if (missing.Count > 0)
             {
-                throw new ConflictException("module.dependency_disabled", $"「{module.Name}」依赖{string.Join("、", missing.Select(n => $"「{n}」"))}，请先启用。");
+                throw new ConflictException("module.dependency_disabled", L("admin.moduleNeeds", ("module", module.Name), ("modules", Listed(missing.Select(n => Quoted(n))))));
             }
         }
         else
@@ -349,7 +349,7 @@ internal sealed class ModuleHandlers(
             var dependents = catalog.Modules.Where(m => m.DependsOn.Contains(module.Key) && enabled.Contains(m.Key)).Select(m => m.Name).ToList();
             if (dependents.Count > 0)
             {
-                throw new ConflictException("module.required_by", $"{string.Join("、", dependents.Select(n => $"「{n}」"))}依赖「{module.Name}」，请先停用它们。");
+                throw new ConflictException("module.required_by", L("admin.moduleNeededBy", ("modules", Listed(dependents.Select(n => Quoted(n)))), ("module", module.Name)));
             }
         }
 

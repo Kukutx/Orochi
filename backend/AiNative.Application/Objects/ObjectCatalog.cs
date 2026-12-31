@@ -66,12 +66,12 @@ internal sealed class ObjectCatalog(IAppDbContext db, ITenantContext tenant, Res
     /// </summary>
     public async Task<ObjectDefinition> RequireAsync(string key, CancellationToken cancellationToken)
         => await FindVisibleAsync(key, cancellationToken).ConfigureAwait(false)
-           ?? throw new NotFoundException("object", key, $"没有标识为「{key}」的业务对象。");
+           ?? throw new NotFoundException("object", key, L("objects.unknownKey", ("key", key)));
 
     public async Task<ObjectDefinition> RequireManageableAsync(string key, CancellationToken cancellationToken)
     {
         var definition = await RequireAsync(key, cancellationToken).ConfigureAwait(false);
-        return CanManage(definition) ? definition : throw new ForbiddenException($"没有修改「{definition.Name}」记录的权限。");
+        return CanManage(definition) ? definition : throw new ForbiddenException(L("objects.recordsForbidden", ("name", definition.Name)));
     }
 
     public ObjectDefinitionDto ToDto(ObjectDefinition definition, int? recordCount = null) => new(
@@ -104,8 +104,8 @@ internal sealed class ObjectFeatureSource(ObjectCatalog objects) : IDynamicFeatu
         [
             .. (await objects.VisibleAsync(cancellationToken).ConfigureAwait(false)).Where(d => d.Restricted).SelectMany(d => new FeatureDefinition[]
             {
-                new(ObjectFeatures.ViewOf(d.Key), $"查看「{d.Name}」（限制访问）", ModuleKey),
-                new(ObjectFeatures.ManageOf(d.Key), $"新建、编辑、删除「{d.Name}」（限制访问）", ModuleKey),
+                new(ObjectFeatures.ViewOf(d.Key), L("objects.permissionView", ("name", d.Name)), ModuleKey),
+                new(ObjectFeatures.ManageOf(d.Key), L("objects.permissionManage", ("name", d.Name)), ModuleKey),
             }),
         ];
 }

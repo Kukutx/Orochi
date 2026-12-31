@@ -115,7 +115,7 @@ internal sealed class HeartbeatScheduler(
             await tenantScopes.RunAsync(tenantId, Actor.System, [], sp => UnitOfWork.RunAsync(sp, async () =>
             {
                 await sp.GetRequiredService<IWakeupQueue>()
-                    .EnqueueAsync(agentId, new WakeupItem { Source = WakeupSource.Timer, Reason = "定时心跳", RequestedAt = now }, Actor.System, null, cancellationToken)
+                    .EnqueueAsync(agentId, new WakeupItem { Source = WakeupSource.Timer, Reason = L("agents.scheduledWake"), RequestedAt = now }, Actor.System, null, cancellationToken)
                     .ConfigureAwait(false);
                 return true;
             }, cancellationToken)).ConfigureAwait(false);

@@ -78,7 +78,7 @@ public sealed class Agent : TenantEntity
     {
         if (Status == AgentStatus.Terminated)
         {
-            throw new DomainException("agent.terminated", "已终止的智能体不能恢复。");
+            throw new DomainException("agent.terminated", L("agents.terminatedNotResumed"));
         }
 
         Status = AgentStatus.Idle;
@@ -100,7 +100,7 @@ public sealed class Agent : TenantEntity
         {
             if (current == Id)
             {
-                throw new DomainException("agent.reporting_cycle", "汇报关系不能形成环。");
+                throw new DomainException("agent.reporting_cycle", L("agents.reportingLoop"));
             }
 
             if (++guard > 1000 || !reportingLines.TryGetValue(current, out cursor))

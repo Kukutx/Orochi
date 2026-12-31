@@ -12051,7 +12051,8 @@
             "type": "string"
           },
           "unit": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "category": {
             "type": "string"

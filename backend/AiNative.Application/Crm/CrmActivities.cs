@@ -28,11 +28,11 @@ public sealed class LogCrmActivityCommandValidator : AbstractValidator<LogCrmAct
 {
     public LogCrmActivityCommandValidator()
     {
-        RuleFor(x => x.Request.Kind).NotEqual(CrmActivityKind.StageChange).WithMessage("阶段变化由系统在推进商机时自动记录。").OverridePropertyName("kind");
-        RuleFor(x => x.Request.Content).NotEmpty().WithMessage("请填写跟进内容。").MaximumLength(10_000).WithMessage("跟进内容最多 10000 个字。")
+        RuleFor(x => x.Request.Kind).NotEqual(CrmActivityKind.StageChange).WithMessage(_ => L("crm.stageChangeAutomatic")).OverridePropertyName("kind");
+        RuleFor(x => x.Request.Content).NotEmpty().WithMessage(_ => L("crm.activityEmpty")).MaximumLength(10_000).WithMessage(_ => L("crm.activityTooLong"))
             .OverridePropertyName("content");
         RuleFor(x => x.Request).Must(r => r.CompanyId.HasValue || r.ContactId.HasValue || r.DealId.HasValue)
-            .WithMessage("跟进记录需要关联客户、联系人或商机中的至少一个。").OverridePropertyName("companyId");
+            .WithMessage(_ => L("crm.activityLinkMissing")).OverridePropertyName("companyId");
     }
 }
 
@@ -79,13 +79,13 @@ internal sealed class CrmActivityHandlers(IAppDbContext db, ITenantContext tenan
         var errors = new Dictionary<string, string[]>();
         if (r.CompanyId is { } requested && deal?.CompanyId is { } dealCompany && dealCompany != requested)
         {
-            errors["dealId"] = ["商机不属于所选客户。"];
+            errors["dealId"] = [L("crm.dealOtherCompany")];
         }
 
         if (contact?.CompanyId is { } contactCompany
             && ((r.CompanyId is { } chosen && contactCompany != chosen) || (deal?.CompanyId is { } ofDeal && contactCompany != ofDeal)))
         {
-            errors["contactId"] = [r.CompanyId is null ? "联系人与商机不属于同一个客户。" : "联系人不属于所选客户。"];
+            errors["contactId"] = [r.CompanyId is null ? L("crm.contactOtherDeal") : L("crm.contactOtherCompany")];
         }
 
         if (errors.Count > 0)
@@ -121,7 +121,7 @@ internal sealed class CrmActivityHandlers(IAppDbContext db, ITenantContext tenan
                        ?? throw new NotFoundException("crm_activity", request.Id);
         if (activity.Kind == CrmActivityKind.StageChange)
         {
-            throw new ConflictException("crm_activity.system", "阶段变化记录由系统生成，不能删除。");
+            throw new ConflictException("crm_activity.system", L("crm.stageChangeKept"));
         }
 
         db.CrmActivities.Remove(activity);

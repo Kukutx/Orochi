@@ -52,24 +52,24 @@ public sealed class SaveErpProductRequestValidator : AbstractValidator<SaveErpPr
 {
     public SaveErpProductRequestValidator()
     {
-        RuleFor(x => x.Sku).NotEmpty().WithMessage("请填写产品编码（SKU）。").Text(64, "产品编码")
-            .Must(s => !s.Trim().Any(char.IsWhiteSpace)).WithMessage("产品编码不能包含空格。").OverridePropertyName("sku");
-        RuleFor(x => x.Name).NotEmpty().WithMessage("请填写产品名称。").Text(200, "产品名称").OverridePropertyName("name");
-        RuleFor(x => x.Unit).NotEmpty().WithMessage("请填写计量单位。").Text(20, "计量单位").OverridePropertyName("unit");
-        RuleFor(x => x.Category).Text(50, "分类").OverridePropertyName("category");
-        RuleFor(x => x.Description).Text(10_000, "描述").OverridePropertyName("description");
+        RuleFor(x => x.Sku).NotEmpty().WithMessage(_ => L("erp.skuMissing")).Text(64, "fields.sku")
+            .Must(s => !s.Trim().Any(char.IsWhiteSpace)).WithMessage(_ => L("erp.skuSpaces")).OverridePropertyName("sku");
+        RuleFor(x => x.Name).NotEmpty().WithMessage(_ => L("erp.productNameMissing")).Text(200, "params.productName").OverridePropertyName("name");
+        RuleFor(x => x.Unit!).NotEmpty().WithMessage(_ => L("erp.unitMissing")).Text(20, "fields.unit").When(x => x.Unit is not null).OverridePropertyName("unit");
+        RuleFor(x => x.Category).Text(50, "params.category").OverridePropertyName("category");
+        RuleFor(x => x.Description).Text(10_000, "fields.longDescription").OverridePropertyName("description");
         RuleFor(x => x.Currency).Currency().OverridePropertyName("currency");
         RuleFor(x => x.Price).GreaterThanOrEqualTo(0).LessThan(ErpValidation.MaxPrice).When(x => x.Price.HasValue)
-            .WithMessage("售价必须是不小于 0 的数字。")
-            .Must(v => ErpValidation.HasPriceScale(v!.Value)).When(x => x.Price.HasValue).WithMessage("售价最多 4 位小数。")
+            .WithMessage(_ => L("erp.priceNegative"))
+            .Must(v => ErpValidation.HasPriceScale(v!.Value)).When(x => x.Price.HasValue).WithMessage(_ => L("erp.priceDecimals"))
             .OverridePropertyName("price");
         RuleFor(x => x.Cost).GreaterThanOrEqualTo(0).LessThan(ErpValidation.MaxPrice).When(x => x.Cost.HasValue)
-            .WithMessage("采购价必须是不小于 0 的数字。")
-            .Must(v => ErpValidation.HasPriceScale(v!.Value)).When(x => x.Cost.HasValue).WithMessage("采购价最多 4 位小数。")
+            .WithMessage(_ => L("erp.costNegative"))
+            .Must(v => ErpValidation.HasPriceScale(v!.Value)).When(x => x.Cost.HasValue).WithMessage(_ => L("erp.costDecimals"))
             .OverridePropertyName("cost");
         RuleFor(x => x.ReorderPoint).GreaterThanOrEqualTo(0).LessThan(ErpValidation.MaxQuantity).When(x => x.ReorderPoint.HasValue)
-            .WithMessage("补货提醒线必须是不小于 0 的数字。")
-            .Must(v => ErpValidation.HasQuantityScale(v!.Value)).When(x => x.ReorderPoint.HasValue).WithMessage("补货提醒线最多 4 位小数。")
+            .WithMessage(_ => L("erp.reorderNegative"))
+            .Must(v => ErpValidation.HasQuantityScale(v!.Value)).When(x => x.ReorderPoint.HasValue).WithMessage(_ => L("erp.reorderDecimals"))
             .OverridePropertyName("reorderPoint");
     }
 }
@@ -88,8 +88,8 @@ public sealed class SaveErpWarehouseRequestValidator : AbstractValidator<SaveErp
 {
     public SaveErpWarehouseRequestValidator()
     {
-        RuleFor(x => x.Name).NotEmpty().WithMessage("请填写仓库名称。").Text(100, "仓库名称").OverridePropertyName("name");
-        RuleFor(x => x.Address).Text(500, "地址").OverridePropertyName("address");
+        RuleFor(x => x.Name).NotEmpty().WithMessage(_ => L("erp.warehouseNameMissing")).Text(100, "fields.warehouseName").OverridePropertyName("name");
+        RuleFor(x => x.Address).Text(500, "params.address").OverridePropertyName("address");
     }
 }
 
@@ -182,6 +182,7 @@ internal sealed class ErpProductHandlers(
         {
             Sku = sku,
             Name = request.Request.Name.Trim(),
+            Unit = await db.SharedTextAsync(tenant.TenantId, () => L("erp.piece"), cancellationToken).ConfigureAwait(false),
             Currency = await currencies.ResolveAsync(request.Request.Currency, cancellationToken).ConfigureAwait(false),
             CreatedBy = tenant.Actor,
         };
@@ -204,7 +205,7 @@ internal sealed class ErpProductHandlers(
         if (r.ExpectedUpdatedAt is { } expected)
         {
             await OptimisticConcurrency.EnsureUnchangedAsync(
-                db.ErpProducts, product.Id, expected, now, "erp_product.modified", "产品刚被其他人修改过，已刷新为最新内容，请确认后再保存。", cancellationToken)
+                db.ErpProducts, product.Id, expected, now, "erp_product.modified", L("conflict.product"), cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -221,13 +222,13 @@ internal sealed class ErpProductHandlers(
                     o => (o.Status == ErpSalesOrderStatus.Confirmed || o.Status == ErpSalesOrderStatus.PartiallyShipped) && o.Lines.Any(l => l.ProductId == product.Id),
                     cancellationToken).ConfigureAwait(false))
             {
-                throw new ConflictException("erp_product.open_orders", "产品还有已确认未发完货的销售订单，等它们发货、结束发货或取消后再修改是否管库存。");
+                throw new ConflictException("erp_product.open_orders", L("erp.trackingInOrders"));
             }
 
             if (!r.TrackInventory
                 && await db.ErpStockLevels.AnyAsync(l => l.ProductId == product.Id && (l.OnHand != 0 || l.Reserved != 0), cancellationToken).ConfigureAwait(false))
             {
-                throw new ConflictException("erp_product.has_stock", "产品还有库存，不能改为不管库存。请先把库存调整为 0。");
+                throw new ConflictException("erp_product.has_stock", L("erp.trackingHasStock"));
             }
         }
 
@@ -236,7 +237,7 @@ internal sealed class ErpProductHandlers(
         if (currency != product.Currency
             && await db.ErpStockLevels.AnyAsync(l => l.ProductId == product.Id && l.OnHand != 0, cancellationToken).ConfigureAwait(false))
         {
-            throw new ConflictException("erp_product.currency_locked", $"产品还有库存，库存成本按 {product.Currency} 计算，不能改货币。请先把库存调整为 0。");
+            throw new ConflictException("erp_product.currency_locked", L("erp.currencyHasStock", ("currency", product.Currency)));
         }
 
         product.Sku = sku;
@@ -259,7 +260,7 @@ internal sealed class ErpProductHandlers(
                    || await db.ErpStockLevels.AnyAsync(l => l.ProductId == product.Id && (l.OnHand != 0 || l.Reserved != 0), cancellationToken).ConfigureAwait(false);
         if (used)
         {
-            throw new ConflictException("erp_product.in_use", $"产品「{product.Name}」已有订单或库存记录，不能删除，可以改为停用。");
+            throw new ConflictException("erp_product.in_use", L("erp.productUsed", ("product", product.Name)));
         }
 
         await db.ErpStockLevels.Where(l => l.ProductId == product.Id).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
@@ -279,13 +280,13 @@ internal sealed class ErpProductHandlers(
         await locks.AcquireAsync($"erp-sku:{tenant.TenantId}:{sku}", cancellationToken).ConfigureAwait(false);
         if (await db.ErpProducts.AnyAsync(p => p.Sku == sku && p.Id != exceptId, cancellationToken).ConfigureAwait(false))
         {
-            throw new ConflictException("erp_product.duplicate_sku", $"编码 {sku} 已被其他产品使用。");
+            throw new ConflictException("erp_product.duplicate_sku", L("erp.skuTaken", ("sku", sku)));
         }
     }
 
     private static void Apply(ErpProduct product, SaveErpProductRequest r)
     {
-        product.Unit = r.Unit.Trim();
+        product.Unit = r.Unit?.Trim() ?? product.Unit;
         product.Category = r.Category.Trim();
         product.Description = r.Description.Trim();
         product.Price = r.Price;
@@ -315,7 +316,7 @@ internal sealed class ErpWarehouseHandlers(IAppDbContext db, ITenantContext tena
         var existing = await db.ErpWarehouses.ToListAsync(cancellationToken).ConfigureAwait(false);
         if (existing.Count >= MaxWarehouses)
         {
-            throw new ConflictException("erp_warehouse.limit", $"最多 {MaxWarehouses} 个仓库。");
+            throw new ConflictException("erp_warehouse.limit", L("erp.warehousesMax", ("max", MaxWarehouses)));
         }
 
         var name = request.Request.Name.Trim();
@@ -340,7 +341,7 @@ internal sealed class ErpWarehouseHandlers(IAppDbContext db, ITenantContext tena
         EnsureUniqueName(existing, name, warehouse.Id);
         if (warehouse.IsDefault && !request.Request.IsDefault)
         {
-            throw new ConflictException("erp_warehouse.default_required", "需要有一个默认仓库：请把另一个仓库设为默认，这个仓库会自动取消默认。");
+            throw new ConflictException("erp_warehouse.default_required", L("erp.defaultNeeded"));
         }
 
         if (request.Request.IsDefault && !warehouse.IsDefault)
@@ -364,12 +365,12 @@ internal sealed class ErpWarehouseHandlers(IAppDbContext db, ITenantContext tena
         var warehouse = await records.WarehouseAsync(request.Id, cancellationToken).ConfigureAwait(false);
         if (warehouse.IsDefault)
         {
-            throw new ConflictException("erp_warehouse.default", "不能删除默认仓库，请先把另一个仓库设为默认。");
+            throw new ConflictException("erp_warehouse.default", L("erp.defaultNotDeletable"));
         }
 
         if (await db.ErpStockLevels.AnyAsync(l => l.WarehouseId == warehouse.Id && (l.OnHand != 0 || l.Reserved != 0), cancellationToken).ConfigureAwait(false))
         {
-            throw new ConflictException("erp_warehouse.has_stock", $"仓库「{warehouse.Name}」还有库存，请先调拨或调整为 0。");
+            throw new ConflictException("erp_warehouse.has_stock", L("erp.warehouseHasStock", ("warehouse", warehouse.Name)));
         }
 
         var used = await db.ErpStockMovements.AnyAsync(m => m.WarehouseId == warehouse.Id, cancellationToken).ConfigureAwait(false)
@@ -378,7 +379,7 @@ internal sealed class ErpWarehouseHandlers(IAppDbContext db, ITenantContext tena
                    || await db.ErpStockDocuments.AnyAsync(d => d.WarehouseId == warehouse.Id, cancellationToken).ConfigureAwait(false);
         if (used)
         {
-            throw new ConflictException("erp_warehouse.in_use", $"仓库「{warehouse.Name}」已有订单或库存流水，不能删除。");
+            throw new ConflictException("erp_warehouse.in_use", L("erp.warehouseUsed", ("warehouse", warehouse.Name)));
         }
 
         await db.ErpStockLevels.Where(l => l.WarehouseId == warehouse.Id).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
@@ -396,7 +397,7 @@ internal sealed class ErpWarehouseHandlers(IAppDbContext db, ITenantContext tena
     {
         if (existing.Any(w => w.Id != exceptId && string.Equals(w.Name, name, StringComparison.OrdinalIgnoreCase)))
         {
-            throw new ConflictException("erp_warehouse.duplicate_name", $"已经有名为「{name}」的仓库。");
+            throw new ConflictException("erp_warehouse.duplicate_name", L("erp.warehouseNameTaken", ("warehouse", name)));
         }
     }
 

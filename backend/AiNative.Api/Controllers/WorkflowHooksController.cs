@@ -68,7 +68,7 @@ public sealed class WorkflowHooksController : ApiControllerBase
         }
         catch (JsonException)
         {
-            throw new ValidationFailedException(new Dictionary<string, string[]> { ["body"] = ["请求体不是合法的 JSON。"] });
+            throw new ValidationFailedException(new Dictionary<string, string[]> { ["body"] = [L("hooks.badJson")] });
         }
     }
 }

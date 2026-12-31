@@ -62,23 +62,23 @@ public sealed class SaveCrmFieldRequestValidator : AbstractValidator<SaveCrmFiel
 {
     public SaveCrmFieldRequestValidator()
     {
-        RuleFor(x => x.RecordType).IsInEnum().WithMessage("记录类型不正确。").OverridePropertyName("recordType");
-        RuleFor(x => x.Type).Must(CrmFieldLimits.IsSupported).WithMessage("字段类型不正确。").OverridePropertyName("type");
-        RuleFor(x => x.Key).NotEmpty().WithMessage("请填写字段标识。")
-            .Must(k => CustomFieldLimits.KeyPattern().IsMatch(k)).WithMessage("字段标识以小写字母开头，只能包含小写字母、数字和下划线，最多 40 个字符。")
+        RuleFor(x => x.RecordType).IsInEnum().WithMessage(_ => L("crm.badRecordType")).OverridePropertyName("recordType");
+        RuleFor(x => x.Type).Must(CrmFieldLimits.IsSupported).WithMessage(_ => L("crm.badFieldType")).OverridePropertyName("type");
+        RuleFor(x => x.Key).NotEmpty().WithMessage(_ => L("validation.fieldKeyMissing"))
+            .Must(k => CustomFieldLimits.KeyPattern().IsMatch(k)).WithMessage(_ => L("validation.fieldKey"))
             .OverridePropertyName("key");
-        RuleFor(x => x.Label).Must(l => !string.IsNullOrWhiteSpace(l)).WithMessage("请填写字段名称。").Text(50, "字段名称").OverridePropertyName("label");
-        RuleFor(x => x.Description).Text(500, "说明").OverridePropertyName("description");
-        RuleFor(x => x.Required).Equal(false).When(x => x.Type == CustomFieldType.Checkbox).WithMessage("“是否”类字段不能设为必填。").OverridePropertyName("required");
+        RuleFor(x => x.Label).Must(l => !string.IsNullOrWhiteSpace(l)).WithMessage(_ => L("validation.fieldNameMissing")).Text(50, "fields.fieldName").OverridePropertyName("label");
+        RuleFor(x => x.Description).Text(500, "fields.description").OverridePropertyName("description");
+        RuleFor(x => x.Required).Equal(false).When(x => x.Type == CustomFieldType.Checkbox).WithMessage(_ => L("crm.yesNoNotRequired")).OverridePropertyName("required");
         When(x => CustomFieldLimits.HasOptions(x.Type), () =>
         {
             RuleFor(x => x.Options)
-                .Must(o => o.Any(v => !string.IsNullOrWhiteSpace(v))).WithMessage("请至少填写一个选项。")
-                .Must(o => o.Count <= CustomFieldLimits.MaxOptions).WithMessage($"选项最多 {CustomFieldLimits.MaxOptions} 个。")
+                .Must(o => o.Any(v => !string.IsNullOrWhiteSpace(v))).WithMessage(_ => L("validation.optionMissing"))
+                .Must(o => o.Count <= CustomFieldLimits.MaxOptions).WithMessage(_ => L("validation.optionsMax", ("max", CustomFieldLimits.MaxOptions)))
                 .Must(o => o.Where(v => !string.IsNullOrWhiteSpace(v)).Select(v => v.Trim().ToUpperInvariant()).Distinct().Count() == o.Count(v => !string.IsNullOrWhiteSpace(v)))
-                .WithMessage("选项不能重复。")
+                .WithMessage(_ => L("validation.optionTwice"))
                 .OverridePropertyName("options");
-            RuleForEach(x => x.Options).MaximumLength(CustomFieldLimits.MaxOptionLength).WithMessage($"单个选项最多 {CustomFieldLimits.MaxOptionLength} 个字。").OverridePropertyName("options");
+            RuleForEach(x => x.Options).MaximumLength(CustomFieldLimits.MaxOptionLength).WithMessage(_ => L("validation.optionTooLong", ("max", CustomFieldLimits.MaxOptionLength))).OverridePropertyName("options");
         });
     }
 }
@@ -97,8 +97,8 @@ public sealed class ReorderCrmFieldsCommandValidator : AbstractValidator<Reorder
 {
     public ReorderCrmFieldsCommandValidator()
     {
-        RuleFor(x => x.Request.RecordType).IsInEnum().WithMessage("记录类型不正确。").OverridePropertyName("recordType");
-        RuleFor(x => x.Request.Ids).Must(ids => ids.Distinct().Count() == ids.Count).WithMessage("同一个字段不能出现两次。").OverridePropertyName("ids");
+        RuleFor(x => x.Request.RecordType).IsInEnum().WithMessage(_ => L("crm.badRecordType")).OverridePropertyName("recordType");
+        RuleFor(x => x.Request.Ids).Must(ids => ids.Distinct().Count() == ids.Count).WithMessage(_ => L("validation.fieldTwice")).OverridePropertyName("ids");
     }
 }
 
@@ -134,12 +134,12 @@ internal sealed class CrmFieldHandlers(
         var siblings = await db.CrmFieldDefinitions.Where(f => f.RecordType == r.RecordType).ToListAsync(cancellationToken).ConfigureAwait(false);
         if (siblings.Count >= CrmFieldLimits.MaxFieldsPerRecordType)
         {
-            throw new ConflictException("crm_field.limit_reached", $"每类记录最多 {CrmFieldLimits.MaxFieldsPerRecordType} 个自定义字段。");
+            throw new ConflictException("crm_field.limit_reached", L("crm.fieldsMax", ("max", CrmFieldLimits.MaxFieldsPerRecordType)));
         }
 
         if (siblings.Any(f => f.Key == r.Key))
         {
-            throw new ConflictException("crm_field.key_taken", $"已经有标识为「{r.Key}」的字段，请换一个标识。");
+            throw new ConflictException("crm_field.key_taken", L("validation.fieldKeyTaken", ("key", r.Key)));
         }
 
         EnsureLabelAvailable(siblings, r.Label, exceptId: null);
@@ -170,17 +170,17 @@ internal sealed class CrmFieldHandlers(
         var errors = new Dictionary<string, string[]>();
         if (field.RecordType != r.RecordType)
         {
-            errors["recordType"] = ["字段所属的记录类型不能修改。"];
+            errors["recordType"] = [L("crm.fieldRecordTypeFixed")];
         }
 
         if (field.Key != r.Key)
         {
-            errors["key"] = ["字段标识创建后不能修改。"];
+            errors["key"] = [L("crm.fieldKeyFixed")];
         }
 
         if (field.Type != r.Type)
         {
-            errors["type"] = ["字段类型创建后不能修改，可以新建一个字段。"];
+            errors["type"] = [L("crm.fieldTypeFixed")];
         }
 
         if (errors.Count > 0)
@@ -237,7 +237,7 @@ internal sealed class CrmFieldHandlers(
         var fields = await db.CrmFieldDefinitions.Where(f => f.RecordType == r.RecordType).ToDictionaryAsync(f => f.Id, cancellationToken).ConfigureAwait(false);
         if (fields.Count != r.Ids.Count || r.Ids.Any(id => !fields.ContainsKey(id)))
         {
-            throw new ValidationFailedException(new Dictionary<string, string[]> { ["ids"] = ["字段列表已经变化，请刷新后再调整顺序。"] });
+            throw new ValidationFailedException(new Dictionary<string, string[]> { ["ids"] = [L("crm.fieldListChanged")] });
         }
 
         for (var position = 0; position < r.Ids.Count; position++)
@@ -264,7 +264,7 @@ internal sealed class CrmFieldHandlers(
         var trimmed = label.Trim();
         if (siblings.Any(f => f.Id != exceptId && string.Equals(f.Label, trimmed, StringComparison.OrdinalIgnoreCase)))
         {
-            throw new ConflictException("crm_field.label_taken", $"已经有名为「{trimmed}」的字段。");
+            throw new ConflictException("crm_field.label_taken", L("validation.fieldNameTaken", ("name", trimmed)));
         }
     }
 

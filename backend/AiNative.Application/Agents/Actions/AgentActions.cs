@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using AiNative.Application.Abstractions;
 using AiNative.Application.Access;
 using AiNative.Application.Actions;
@@ -17,9 +16,9 @@ internal sealed class ListTeamAction(IRequestDispatcher dispatcher) : PlatformAc
 
     public override string ModuleKey => AgentsModuleKeys.Agents;
 
-    public override string Title => "查看团队";
+    public override string Title => L("titles.agentsList");
 
-    public override string Description => "列出租户里所有在岗的智能体员工（姓名、岗位、状态、汇报关系），用于判断该把工作委派给谁。";
+    public override string Description => L("hints.agentsList");
 
     public override string RequiredFeature => Features.Agents.View;
 
@@ -36,13 +35,13 @@ internal sealed class ListTeamAction(IRequestDispatcher dispatcher) : PlatformAc
 
 public sealed class WakeAgentInput
 {
-    [Description("要唤醒的智能体 ID")]
+    [Explained("params.wakeAgent")]
     public required Guid AgentId { get; init; }
 
-    [Description("唤醒原因，对方会在下一轮开始时看到")]
+    [Explained("params.wakeReason")]
     public required string Reason { get; init; }
 
-    [Description("相关任务 ID（可选）")]
+    [Explained("params.relatedTask")]
     public Guid? TaskId { get; init; }
 }
 
@@ -52,9 +51,9 @@ internal sealed class WakeAgentAction(IRequestDispatcher dispatcher) : PlatformA
 
     public override string ModuleKey => AgentsModuleKeys.Agents;
 
-    public override string Title => "唤醒智能体";
+    public override string Title => L("titles.agentsWake");
 
-    public override string Description => "请另一个智能体立即开始一轮工作，例如请它查看某个任务的新进展。指派任务时会自动唤醒，不需要再调用。";
+    public override string Description => L("hints.agentsWake");
 
     public override string RequiredFeature => Features.Agents.Wake;
 
@@ -66,19 +65,19 @@ internal sealed class WakeAgentAction(IRequestDispatcher dispatcher) : PlatformA
 
 public sealed class HireAgentInput
 {
-    [Description("新智能体的名字")]
+    [Explained("params.agentName")]
     public required string Name { get; init; }
 
-    [Description("岗位名称，例如“市场研究员”")]
+    [Explained("params.agentTitle")]
     public required string Title { get; init; }
 
-    [Description("岗位职责与工作方式，会成为它的系统提示词")]
+    [Explained("params.agentCharter")]
     public required string Instructions { get; init; }
 
-    [Description("向谁汇报；为空时向发起者本人汇报")]
+    [Explained("params.reportsTo")]
     public Guid? ReportsToId { get; init; }
 
-    [Description("月度预算（美元），0 表示不限")]
+    [Explained("params.agentBudget")]
     public decimal MonthlyBudgetUsd { get; init; }
 }
 
@@ -88,9 +87,9 @@ internal sealed class HireAgentAction(IRequestDispatcher dispatcher) : PlatformA
 
     public override string ModuleKey => AgentsModuleKeys.Agents;
 
-    public override string Title => "招聘智能体";
+    public override string Title => L("titles.agentsHire");
 
-    public override string Description => "新增一名智能体员工。由智能体发起时需要人工审批，批准后才会真正创建。";
+    public override string Description => L("hints.agentsHire");
 
     public override string RequiredFeature => Features.Agents.Manage;
 

@@ -90,7 +90,7 @@ internal sealed class ModelGateway : IModelGateway
     {
         if (!HasProvider(provider))
         {
-            throw new ConflictException("model.provider_unavailable", $"模型提供方 {provider} 未配置或缺少密钥。");
+            throw new ConflictException("model.provider_unavailable", L("ai.providerNotSet", ("provider", provider)));
         }
 
         return _clients.GetOrAdd((provider.ToLowerInvariant(), model), _ =>
@@ -133,7 +133,7 @@ internal sealed class ModelGateway : IModelGateway
         var options = _providers[target.Provider];
         return _factories.TryGetValue(options.Kind, out var factory)
             ? new OpenTelemetryChatClient(factory.Create(options, target.Model), logger: null, Telemetry.SourceName) { EnableSensitiveData = false }
-            : throw new ConflictException("model.kind_unsupported", $"不支持的模型协议 {options.Kind}。");
+            : throw new ConflictException("model.kind_unsupported", L("models.badKind", ("kind", options.Kind)));
     }
 
     public decimal EstimateCostUsd(ModelSelection served, UsageDetails? usage)

@@ -60,7 +60,7 @@ public sealed class Approval : TenantEntity
     {
         if (Status != ApprovalStatus.Pending)
         {
-            throw new DomainException("approval.already_decided", "该审批已经处理过。");
+            throw new DomainException("approval.already_decided", L("approvals.alreadyDecided"));
         }
 
         Status = approve ? ApprovalStatus.Approved : ApprovalStatus.Rejected;

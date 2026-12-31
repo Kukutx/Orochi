@@ -59,7 +59,7 @@ internal static class KnowledgeValidation
 
     public static void Tags<T>(AbstractValidator<T> validator, System.Linq.Expressions.Expression<Func<T, IEnumerable<string>>> tags)
     {
-        validator.RuleFor(tags).Must(t => t is null || t.Count() <= KnowledgeLimits.MaxTags).WithMessage($"标签最多 {KnowledgeLimits.MaxTags} 个。");
+        validator.RuleFor(tags).Must(t => t is null || t.Count() <= KnowledgeLimits.MaxTags).WithMessage(_ => L("validation.tagsMax", ("max", KnowledgeLimits.MaxTags)));
         validator.RuleForEach(tags).NotEmpty().MaximumLength(KnowledgeLimits.MaxTagLength);
     }
 

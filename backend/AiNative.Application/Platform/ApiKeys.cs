@@ -89,7 +89,7 @@ internal sealed class ApiKeyHandlers(
     public Task<CreatedApiKeyDto> HandleAsync(CreateApiKeyCommand request, CancellationToken cancellationToken)
     {
         var userId = CurrentUserId();
-        var membershipId = tenant.MembershipId ?? throw new ForbiddenException("只有空间成员可以创建 API 密钥。");
+        var membershipId = tenant.MembershipId ?? throw new ForbiddenException(L("apiKeys.membersCreate"));
         var (token, prefix, hash) = ApiKeyTokens.Generate();
         var key = new ApiKey
         {
@@ -126,7 +126,7 @@ internal sealed class ApiKeyHandlers(
         return ToDto(key);
     }
 
-    private Guid CurrentUserId() => tenant.Actor is { IsUser: true, Id: { } id } ? id : throw new ForbiddenException("只有成员可以管理 API 密钥。");
+    private Guid CurrentUserId() => tenant.Actor is { IsUser: true, Id: { } id } ? id : throw new ForbiddenException(L("apiKeys.membersManage"));
 
     private static ApiKeyDto ToDto(ApiKey key)
         => new(key.Id, key.Name, key.Prefix, key.Features, key.ExpiresAt, key.LastUsedAt, key.RevokedAt, key.CreatedAt);

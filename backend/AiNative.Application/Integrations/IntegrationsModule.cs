@@ -38,19 +38,19 @@ internal sealed class IntegrationsModule : IPlatformModule
 
     public string Key => ModuleKey;
 
-    public string Name => "集成";
+    public string Name => L("modules.integrations");
 
-    public string Description => "接入外部 MCP 服务（GitHub、数据库、搜索等），智能体、对话和工作流都能调用它们的工具；外部服务的令牌加密保存，只在发请求时使用。";
+    public string Description => L("hints.moduleIntegrations");
 
     public bool IsCore => false;
 
     public bool EnabledByDefault => true;
 
-    public IReadOnlyList<FeatureDefinition> Features { get; } =
+    public IReadOnlyList<FeatureDefinition> Features =>
     [
-        new(IntegrationFeatures.View, "查看接入的外部服务和密钥名称", ModuleKey),
-        new(IntegrationFeatures.Manage, "管理外部 MCP 服务和密钥", ModuleKey),
-        new(IntegrationFeatures.ToolsUse, "调用外部 MCP 服务提供的工具", ModuleKey),
-        new(IntegrationFeatures.SecretsUse, "在工作流 HTTP 请求和外部服务的请求头里引用密钥", ModuleKey),
+        new(IntegrationFeatures.View, L("permissions.integrationsView"), ModuleKey),
+        new(IntegrationFeatures.Manage, L("permissions.integrationsManage"), ModuleKey),
+        new(IntegrationFeatures.ToolsUse, L("permissions.integrationsUse"), ModuleKey),
+        new(IntegrationFeatures.SecretsUse, L("permissions.secretsUse"), ModuleKey),
     ];
 }

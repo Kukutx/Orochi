@@ -157,7 +157,7 @@ internal static class ChatMapping
         }
 
         static ChatMessage Interrupted(IEnumerable<FunctionCallContent> calls) => new(ChatRole.Tool, [.. calls.Select(c => new FunctionResultContent(
-            c.CallId, """{"status":"interrupted","error":"执行到一半被停止，不知道有没有完成。需要时先查看当前状态，再决定要不要重做。"}"""))]);
+            c.CallId, """{"status":"interrupted","error":"执行到一半被停止，不知道有没有完成。需要时先查看当前状态，再决定要不要重做。"}"""))]); // i18n-ignore: what the model reads
     }
 
     /// <summary>
@@ -206,7 +206,7 @@ internal sealed class ConversationHandlers(IAppDbContext db, ITenantContext tena
         {
             UserId = CurrentUserId(),
             AgentId = request.Request.AgentId,
-            Title = string.IsNullOrWhiteSpace(request.Request.Title) ? "新对话" : request.Request.Title.Trim(),
+            Title = string.IsNullOrWhiteSpace(request.Request.Title) ? L("chat.newConversation") : request.Request.Title.Trim(),
             LastMessageAt = clock.GetUtcNow(),
         };
         db.Conversations.Add(conversation);
@@ -238,5 +238,5 @@ internal sealed class ConversationHandlers(IAppDbContext db, ITenantContext tena
                ?? throw new NotFoundException("conversation", id);
     }
 
-    private Guid CurrentUserId() => tenant.Actor is { IsUser: true, Id: { } id } ? id : throw new ForbiddenException("只有成员可以使用对话。");
+    private Guid CurrentUserId() => tenant.Actor is { IsUser: true, Id: { } id } ? id : throw new ForbiddenException(L("chat.membersOnly"));
 }

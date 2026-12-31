@@ -57,13 +57,13 @@ public sealed class SaveProjectRequestValidator : AbstractValidator<SaveProjectR
 {
     public SaveProjectRequestValidator()
     {
-        RuleFor(x => x.Name).NotEmpty().WithMessage("请填写项目名称。").Text(100, "项目名称").OverridePropertyName("name");
-        RuleFor(x => x.Description).Text(10_000, "项目说明").OverridePropertyName("description");
+        RuleFor(x => x.Name).NotEmpty().WithMessage(_ => L("projects.nameMissing")).Text(100, "fields.projectName").OverridePropertyName("name");
+        RuleFor(x => x.Description).Text(10_000, "fields.projectDescription").OverridePropertyName("description");
         RuleFor(x => x.Status).IsInEnum().OverridePropertyName("status");
         RuleFor(x => x).Must(r => r.LeadUserId is null || r.LeadAgentId is null)
-            .WithMessage("项目只能有一位负责人。").OverridePropertyName("leadUserId");
+            .WithMessage(_ => L("projects.oneLead")).OverridePropertyName("leadUserId");
         RuleFor(x => x.TargetDate).Must((r, target) => target is null || r.StartDate is null || target >= r.StartDate)
-            .WithMessage("目标日期不能早于开始日期。").OverridePropertyName("targetDate");
+            .WithMessage(_ => L("projects.targetBeforeStart")).OverridePropertyName("targetDate");
     }
 }
 
@@ -75,7 +75,7 @@ public sealed class CreateProjectCommandValidator : AbstractValidator<CreateProj
     {
         RuleFor(x => x.Request).SetValidator(new SaveProjectRequestValidator());
         RuleFor(x => x.Milestones).Must(m => m is null || m.Count <= MaxMilestones)
-            .WithMessage($"一次最多创建 {MaxMilestones} 个里程碑。").OverridePropertyName("milestones");
+            .WithMessage(_ => L("projects.milestonesMax", ("max", MaxMilestones))).OverridePropertyName("milestones");
         RuleForEach(x => x.Milestones).SetValidator(new SaveProjectMilestoneRequestValidator()).OverridePropertyName("milestones");
     }
 }
@@ -89,8 +89,8 @@ public sealed class SaveProjectMilestoneRequestValidator : AbstractValidator<Sav
 {
     public SaveProjectMilestoneRequestValidator()
     {
-        RuleFor(x => x.Name).NotEmpty().WithMessage("请填写里程碑名称。").Text(100, "里程碑名称").OverridePropertyName("name");
-        RuleFor(x => x.Description).Text(2_000, "里程碑说明").OverridePropertyName("description");
+        RuleFor(x => x.Name).NotEmpty().WithMessage(_ => L("projects.milestoneNameMissing")).Text(100, "params.milestoneName").OverridePropertyName("name");
+        RuleFor(x => x.Description).Text(2_000, "fields.milestoneDescription").OverridePropertyName("description");
     }
 }
 
@@ -109,15 +109,15 @@ public sealed class AddProjectMemberCommandValidator : AbstractValidator<AddProj
     public AddProjectMemberCommandValidator()
     {
         RuleFor(x => x.Request).Must(r => (r.UserId is null) != (r.AgentId is null))
-            .WithMessage("请选择一位成员或一个智能体。").OverridePropertyName("userId");
-        RuleFor(x => x.Request.Responsibility).Text(100, "职责").OverridePropertyName("responsibility");
+            .WithMessage(_ => L("projects.memberMissing")).OverridePropertyName("userId");
+        RuleFor(x => x.Request.Responsibility).Text(100, "fields.projectRole").OverridePropertyName("responsibility");
     }
 }
 
 public sealed class UpdateProjectMemberCommandValidator : AbstractValidator<UpdateProjectMemberCommand>
 {
     public UpdateProjectMemberCommandValidator()
-        => RuleFor(x => x.Request.Responsibility).Text(100, "职责").OverridePropertyName("responsibility");
+        => RuleFor(x => x.Request.Responsibility).Text(100, "fields.projectRole").OverridePropertyName("responsibility");
 }
 
 internal sealed class ProjectHandlers(
@@ -205,7 +205,7 @@ internal sealed class ProjectHandlers(
         if (r.ExpectedUpdatedAt is { } expected)
         {
             await OptimisticConcurrency.EnsureUnchangedAsync(
-                db.Projects, project.Id, expected, now, "project.modified", "项目刚被其他人或智能体修改过，已刷新为最新内容，请确认后再保存。", cancellationToken)
+                db.Projects, project.Id, expected, now, "project.modified", L("conflict.project"), cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -287,7 +287,7 @@ internal sealed class ProjectHandlers(
             cancellationToken).ConfigureAwait(false);
         if (open > 0)
         {
-            throw new ConflictException("project.open_tasks", $"项目里还有 {open} 个未关闭的任务，全部完成或取消后才能把项目标记为完成。");
+            throw new ConflictException("project.open_tasks", L("projects.openTasks", ("count", open)));
         }
     }
 
@@ -391,7 +391,7 @@ internal sealed class ProjectMilestoneHandlers(IAppDbContext db, ProjectRecords 
                 cancellationToken).ConfigureAwait(false);
             if (open > 0)
             {
-                throw new ConflictException("project_milestone.open_tasks", $"里程碑「{milestone.Name}」下还有 {open} 个未关闭的任务，全部完成或取消后才能标记完成。");
+                throw new ConflictException("project_milestone.open_tasks", L("projects.milestoneOpenTasks", ("milestone", milestone.Name), ("count", open)));
             }
         }
 
@@ -420,7 +420,7 @@ internal sealed class ProjectMilestoneHandlers(IAppDbContext db, ProjectRecords 
         var project = await records.ProjectAsync(projectId, cancellationToken).ConfigureAwait(false);
         if (project.IsClosed)
         {
-            throw new ConflictException("project.closed", $"项目「{project.Name}」已经结束，不能再调整里程碑。需要的话先把项目改回进行中。");
+            throw new ConflictException("project.closed", L("projects.closedMilestones", ("project", project.Name)));
         }
 
         return project;
@@ -451,7 +451,7 @@ internal sealed class ProjectMemberHandlers(IAppDbContext db, ProjectRecords rec
             cancellationToken).ConfigureAwait(false);
         if (exists)
         {
-            throw new ConflictException("project_member.duplicate", "TA 已经是这个项目的成员了。");
+            throw new ConflictException("project_member.duplicate", L("projects.alreadyMember"));
         }
 
         var member = new ProjectMember { ProjectId = project.Id, UserId = r.UserId, AgentId = r.AgentId, Responsibility = r.Responsibility.Trim() };
@@ -476,7 +476,7 @@ internal sealed class ProjectMemberHandlers(IAppDbContext db, ProjectRecords rec
         var member = await MemberAsync(project.Id, request.MemberId, cancellationToken).ConfigureAwait(false);
         if ((member.UserId is not null && member.UserId == project.LeadUserId) || (member.AgentId is not null && member.AgentId == project.LeadAgentId))
         {
-            throw new ConflictException("project_member.is_lead", "TA 是项目负责人，先更换负责人再移出项目。");
+            throw new ConflictException("project_member.is_lead", L("projects.leadNotRemoved"));
         }
 
         db.ProjectMembers.Remove(member);

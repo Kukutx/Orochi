@@ -60,8 +60,10 @@ public static class TimeZones
     {
         var id = Normalize(zoneId) ?? Utc;
         var local = TimeZoneInfo.ConvertTime(instant, Find(id) ?? TimeZoneInfo.Utc);
+        // i18n-ignore-start: what the model reads
         string[] weekdays = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
         return string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{local:yyyy-MM-dd HH:mm}（{weekdays[(int)local.DayOfWeek]}，{id}）");
+        // i18n-ignore-end
     }
 }
 

@@ -31,14 +31,14 @@ public sealed record ScheduleWorkItemCommand(Guid Id, ScheduleWorkItemRequest Re
 public sealed class AddWorkItemDependencyCommandValidator : AbstractValidator<AddWorkItemDependencyCommand>
 {
     public AddWorkItemDependencyCommandValidator()
-        => RuleFor(x => x.DependsOnId).NotEqual(x => x.WorkItemId).WithMessage("任务不能依赖自己。").OverridePropertyName("dependsOnId");
+        => RuleFor(x => x.DependsOnId).NotEqual(x => x.WorkItemId).WithMessage(_ => L("tasks.dependsOnItself")).OverridePropertyName("dependsOnId");
 }
 
 public sealed class ScheduleWorkItemCommandValidator : AbstractValidator<ScheduleWorkItemCommand>
 {
     public ScheduleWorkItemCommandValidator()
         => RuleFor(x => x.Request.StartDate).Must((x, start) => start is null || x.Request.DueDate is null || start <= x.Request.DueDate)
-            .WithMessage("开始日期不能晚于截止日期。").OverridePropertyName("startDate");
+            .WithMessage(_ => L("tasks.startAfterDue")).OverridePropertyName("startDate");
 }
 
 /// <summary>
@@ -79,19 +79,19 @@ internal sealed class WorkItemDependencyRules(IAppDbContext db, ITenantContext t
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         if (existing.Contains(predecessor.Id))
         {
-            throw new ConflictException("work_item_dependency.duplicate", $"{Key(item)} 已经在等 {Key(predecessor)} 了。");
+            throw new ConflictException("work_item_dependency.duplicate", L("tasks.alreadyWaits", ("task", Key(item)), ("predecessor", Key(predecessor))));
         }
 
         if (existing.Count >= MaxPredecessors)
         {
-            throw new ConflictException("work_item_dependency.too_many", $"一个任务最多 {MaxPredecessors} 个前置任务。");
+            throw new ConflictException("work_item_dependency.too_many", L("tasks.predecessorsMax", ("max", MaxPredecessors)));
         }
 
         if (await graph.DependsOnAsync(predecessor.Id, item.Id, cancellationToken).ConfigureAwait(false))
         {
             throw new ConflictException(
                 "work_item_dependency.cycle",
-                $"{Key(predecessor)} 已经直接或间接依赖 {Key(item)}，再让 {Key(item)} 等 {Key(predecessor)} 会形成循环。");
+                L("tasks.dependencyLoop", ("predecessor", Key(predecessor)), ("task", Key(item)), ("task2", Key(item)), ("predecessor2", Key(predecessor))));
         }
 
         db.WorkItemDependencies.Add(new WorkItemDependency { WorkItemId = item.Id, DependsOnId = predecessor.Id });
@@ -149,7 +149,7 @@ internal sealed class WorkItemDependencyHandlers(
         if (r.ExpectedUpdatedAt is { } expected)
         {
             await OptimisticConcurrency.EnsureUnchangedAsync(
-                db.WorkItems, item.Id, expected, now, "work_item.modified", "任务刚被其他人或智能体修改过，已刷新为最新内容，请确认后再改。", cancellationToken)
+                db.WorkItems, item.Id, expected, now, "work_item.modified", L("conflict.task"), cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -195,7 +195,7 @@ internal sealed class WorkItemDependencyHandlers(
             var key = WorkItemMapping.KeyOf(task.Number);
             if (updated == 0)
             {
-                throw new ConflictException("work_item.modified", $"后续任务 {key} 刚被修改过，请刷新后重试。");
+                throw new ConflictException("work_item.modified", L("tasks.successorChanged", ("task", key)));
             }
 
             changes.Publish(RealtimeEntities.WorkItem, shift.Id, RealtimeChangeKind.Updated);

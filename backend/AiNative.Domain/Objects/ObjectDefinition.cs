@@ -38,7 +38,7 @@ public sealed class ObjectDefinition : TenantEntity
     /// <summary>
     /// 每条记录标题那一栏叫什么，例如「设备名称」「单号」。
     /// </summary>
-    public string TitleLabel { get; set; } = "名称";
+    public string TitleLabel { get; set; } = L("fields.name");
 
     /// <summary>
     /// 自动编号的前缀，例如 ZL 得到 ZL-0001。填了以后新建记录可以不写标题。

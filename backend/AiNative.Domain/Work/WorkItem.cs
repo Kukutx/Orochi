@@ -71,7 +71,7 @@ public sealed class WorkItem : TenantEntity
     {
         if (milestoneId is not null && projectId is null)
         {
-            throw new DomainException("work_item.milestone_without_project", "里程碑必须属于某个项目。");
+            throw new DomainException("work_item.milestone_without_project", L("projects.milestoneNeedsProject"));
         }
 
         ProjectId = projectId;
@@ -82,7 +82,7 @@ public sealed class WorkItem : TenantEntity
     {
         if (startDate > dueDate)
         {
-            throw new DomainException("work_item.start_after_due", "开始日期不能晚于截止日期。");
+            throw new DomainException("work_item.start_after_due", L("tasks.startAfterDue"));
         }
 
         StartDate = startDate;
