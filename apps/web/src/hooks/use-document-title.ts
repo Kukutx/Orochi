@@ -2,14 +2,15 @@
 
 import { useEffect } from 'react';
 import { PRODUCT_NAME } from '@/lib/config';
+import { showTitle } from '@/lib/document-title';
 
 /** 当前页面要显示的标题；没有页面设置时为 null。 */
 let wanted: string | null = null;
 let observer: MutationObserver | null = null;
 
 function apply() {
-  if (wanted !== null && document.title !== wanted) {
-    document.title = wanted;
+  if (wanted !== null) {
+    showTitle(document, wanted);
   }
 }
 
