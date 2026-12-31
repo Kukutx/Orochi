@@ -7,7 +7,7 @@ import { t } from '@ainative/i18n';
 import { ProgressBar } from '@/components/progress';
 import { Card, Chip, Empty, Muted } from '@/components/ui';
 import { getApi } from '@/lib/api';
-import { analyticsRanges, describeChange, formatDate, formatMetric, formatQuantity, formatTotals } from '@/lib/labels';
+import { analyticsRanges, describeChange, formatDate, formatMetric, formatQuantity, formatTotals, formatUsd } from '@/lib/labels';
 import { usePalette, type Palette } from '@/lib/theme';
 
 /** 趋势图依次取第一个可用的指标。 */

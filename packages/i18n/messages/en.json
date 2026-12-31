@@ -1207,7 +1207,8 @@
     "serverAddress": "Server address",
     "httpsOnly": "The Android release build only allows HTTPS connections: an address that starts with http:// can’t be reached. Use an https:// address.",
     "actionFailed": "That didn’t work",
-    "statusIs": "Status: {status}"
+    "statusIs": "Status: {status}",
+    "approvalsTab": "Approvals"
   },
   "nouns": {
     "members": "Members",

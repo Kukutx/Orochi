@@ -93,7 +93,7 @@ function KnowledgeScreen() {
               </Text>
               <Muted>
                 {item.tags.length ? `${item.tags.join(t('common.listSeparator'))} · ` : ''}
-                {t('knowledge.nameAndPassages', { name: item.createdBy.name, count: item.chunkCount })}
+                {t('knowledge.nameAndPassages', { name: item.createdBy.name ?? t('common.system'), count: item.chunkCount })}
               </Muted>
             </Pressable>
           )}

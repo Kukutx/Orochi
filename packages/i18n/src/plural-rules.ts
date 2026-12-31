@@ -4,7 +4,7 @@ const rules = cardinals as unknown as Record<string, ((n: number) => string) | u
 
 /** The plural form a language uses for a number, from the rules of CLDR: `one` for "1 file", `other` for "2 files". */
 export function pluralForm(locale: string, n: number) {
-  const [language, region] = locale.split('-');
+  const [language = '', region] = locale.split('-');
   return (rules[`${language}_${region}`] ?? rules[language])?.(n) ?? 'other';
 }
 

@@ -78,7 +78,7 @@ export default function LoginScreen() {
           </View>
           <Pressable onPress={() => setMode(mode === 'login' ? 'register' : 'login')} style={styles.switch}>
             <Muted>
-              {mode === 'login' ? t('auth.noAccount') : t('auth.haveAccount')}
+              {mode === 'login' ? t('auth.noAccount') : t('auth.haveAccount')}{' '}
               <Text style={{ color: p.text, textDecorationLine: 'underline' }}>{mode === 'login' ? t('auth.register') : t('auth.login')}</Text>
             </Muted>
           </Pressable>

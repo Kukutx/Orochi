@@ -25,7 +25,7 @@ export default function NewCrmRecordScreen() {
   const [email, setEmail] = useState('');
   const [amount, setAmount] = useState('');
   const [stageId, setStageId] = useState<string | undefined>();
-  const [company, setCompany] = useState(params.companyId ? { id: params.companyId, name: params.companyName || t('nouns.customers') } : null);
+  const [company, setCompany] = useState(params.companyId ? { id: params.companyId, name: params.companyName || t('nouns.customer') } : null);
   const session = useQuery({ queryKey: ['session'], queryFn: ({ signal }) => getApi().auth.session(signal), enabled: kind === 'deal' });
   const currency = session.data?.tenant.defaultCurrency;
   const stages = useQuery({ queryKey: ['crm', 'stages'], queryFn: ({ signal }) => getApi().crm.stages.list(signal), enabled: kind === 'deal' });
@@ -87,7 +87,7 @@ export default function NewCrmRecordScreen() {
       ) : null}
       {kind === 'deal' ? (
         <>
-          {params.contactId ? <Muted>{t('crm.contactLine', { name: params.contactName })}</Muted> : null}
+          {params.contactId ? <Muted>{t('crm.contactLine', { name: params.contactName ?? '' })}</Muted> : null}
           <CompanyPicker value={company} onChange={setCompany} />
           <Field label={currency ? t('crm.expectedAmountIn', { currency }) : t('crm.expectedAmount')} value={amount} onChangeText={setAmount} keyboardType='decimal-pad' />
           <Text style={[styles.label, { color: p.text }]}>{t('nouns.stage')}</Text>

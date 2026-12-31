@@ -1207,7 +1207,8 @@
     "serverAddress": "Indirizzo del server",
     "httpsOnly": "La versione Android definitiva consente solo connessioni HTTPS: un indirizzo che inizia con http:// non è raggiungibile. Usa un indirizzo https://.",
     "actionFailed": "Operazione non riuscita",
-    "statusIs": "Stato: {status}"
+    "statusIs": "Stato: {status}",
+    "approvalsTab": "Approva"
   },
   "nouns": {
     "members": "Membri",

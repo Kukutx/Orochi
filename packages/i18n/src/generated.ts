@@ -1196,6 +1196,7 @@ export interface MessageParams {
   'mobile.httpsOnly': undefined;
   'mobile.actionFailed': undefined;
   'mobile.statusIs': { status: string | number };
+  'mobile.approvalsTab': undefined;
   'nouns.members': undefined;
   'nouns.modules': undefined;
   'nouns.chat': undefined;

@@ -104,5 +104,6 @@ function hasRegion(tag: string) {
 }
 
 function sameLanguage(a: string, b: string) {
-  return a.split('-')[0].toLowerCase() === b.split('-')[0].toLowerCase();
+  const language = (tag: string) => tag.replace(/-.*/, '').toLowerCase();
+  return language(a) === language(b);
 }

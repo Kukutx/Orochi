@@ -142,7 +142,7 @@ function StepLines({ steps, depth }: { steps: WorkflowStep[]; depth: number }) {
         : null}
       {step.kind === 'for_each' ? (
         <View style={{ marginLeft: (depth + 1) * 14 }}>
-          <Muted>{t('workflows.loopOver', { items: step.items })}</Muted>
+          <Muted>{t('workflows.loopOver', { items: step.items ?? '' })}</Muted>
           <StepLines steps={step.steps ?? []} depth={1} />
         </View>
       ) : null}

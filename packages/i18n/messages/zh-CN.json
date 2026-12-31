@@ -1207,7 +1207,8 @@
     "serverAddress": "服务器地址",
     "httpsOnly": "安卓正式版默认只允许 HTTPS 连接，http:// 开头的地址会连不上，请改用 https:// 地址。",
     "actionFailed": "操作失败",
-    "statusIs": "状态：{status}"
+    "statusIs": "状态：{status}",
+    "approvalsTab": "审批"
   },
   "nouns": {
     "members": "成员",

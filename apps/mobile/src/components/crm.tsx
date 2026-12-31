@@ -126,7 +126,7 @@ export function CompanyPicker({ value, onChange }: { value: { id: string; name: 
 
   return (
     <View style={styles.section}>
-      <Field label={t('nouns.customers')} value={search} onChangeText={setSearch} placeholder={t('crm.searchOptional')} />
+      <Field label={t('nouns.customer')} value={search} onChangeText={setSearch} placeholder={t('crm.searchOptional')} />
       <View style={styles.chips}>
         {results.data?.items.map((c) => (
           <Chip key={c.id} label={c.name} onPress={() => onChange({ id: c.id, name: c.name })} />
