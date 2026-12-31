@@ -38,18 +38,18 @@ internal sealed class AuthOptionsValidator(IHostEnvironment environment) : IVali
         if (string.IsNullOrWhiteSpace(options.SigningKey))
         {
             return ValidateOptionsResult.Fail(
-                "缺少令牌签名密钥：请设置 Auth:SigningKey（环境变量 Auth__SigningKey），用至少 32 个字符的随机字符串，例如 openssl rand -base64 48 的输出。");
+                "The key that signs tokens is missing: set Auth:SigningKey (environment variable Auth__SigningKey) to at least 32 random characters, for example the output of openssl rand -base64 48.");
         }
 
         if (options.SigningKey.Length < MinimumKeyLength)
         {
-            return ValidateOptionsResult.Fail($"令牌签名密钥 Auth:SigningKey 太短：至少需要 {MinimumKeyLength} 个字符。");
+            return ValidateOptionsResult.Fail($"The key that signs tokens, Auth:SigningKey, is too short: it needs at least {MinimumKeyLength} characters.");
         }
 
         if (!environment.IsDevelopment() && options.SigningKey.StartsWith(DevelopmentKeyPrefix, StringComparison.Ordinal))
         {
             return ValidateOptionsResult.Fail(
-                "令牌签名密钥 Auth:SigningKey 仍是仓库里公开的开发密钥，任何人都能用它伪造登录令牌。开发环境以外请换成自己生成的随机密钥。");
+                "The key that signs tokens, Auth:SigningKey, is still the public development key of the repository: anybody could forge a sign-in with it. Outside development, set a random key of your own.");
         }
 
         return ValidateOptionsResult.Success;

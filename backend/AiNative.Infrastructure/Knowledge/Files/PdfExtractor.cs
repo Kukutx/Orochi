@@ -1,3 +1,4 @@
+// i18n-ignore-file: patterns that recognise page numbers, lists and sentences in documents
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -37,11 +38,11 @@ internal sealed partial class PdfExtractor : IKnowledgeFileExtractor
         }
         catch (PdfDocumentEncryptedException)
         {
-            throw new KnowledgeFileException("knowledge.file_encrypted", "这个 PDF 设置了打开密码，请先去掉密码再上传。");
+            throw new KnowledgeFileException("knowledge.file_encrypted", L("files.pdfPassword"));
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            throw new KnowledgeFileException("knowledge.file_unreadable", "无法打开这个 PDF 文件，可能已损坏，或者扩展名和实际格式不符。");
+            throw new KnowledgeFileException("knowledge.file_unreadable", L("files.cannotOpenPdf"));
         }
 
         using (document)
@@ -85,22 +86,22 @@ internal sealed partial class PdfExtractor : IKnowledgeFileExtractor
         if (blank.Count + broken.Count == read)
         {
             throw new KnowledgeFileException("knowledge.file_no_text",
-                "这个 PDF 里没有可提取的文字，可能是扫描件或图片。目前还不支持识别图片里的文字（OCR），请上传带文字层的 PDF，或者把内容复制成文本。");
+                L("files.pdfNoText"));
         }
 
         if (blank.Count > 0)
         {
-            warnings.Add($"{PageList(blank)}没有可提取的文字（可能是扫描图片），已跳过。");
+            warnings.Add(L("files.pagesNoText", ("pages", PageList(blank))));
         }
 
         if (broken.Count > 0)
         {
-            warnings.Add($"{PageList(broken)}无法解析，已跳过。");
+            warnings.Add(L("files.pagesBroken", ("pages", PageList(broken))));
         }
 
         if (total > read)
         {
-            warnings.Add($"PDF 共 {total} 页，只读取了前 {MaxPages} 页。");
+            warnings.Add(L("files.pdfPagesCut", ("total", total), ("read", MaxPages)));
         }
 
         var decorations = Decorations(pages);
@@ -129,7 +130,7 @@ internal sealed partial class PdfExtractor : IKnowledgeFileExtractor
         var output = builder.ToString();
         if (LooksGarbled(output))
         {
-            warnings.Add("部分文字使用的字体没有编码信息，提取出的内容里可能有乱码，请核对后再保存。");
+            warnings.Add(L("files.pdfFonts"));
         }
 
         return new ExtractedText(output, string.IsNullOrWhiteSpace(document.Information.Title) ? null : document.Information.Title, total, warnings);
@@ -307,8 +308,8 @@ internal sealed partial class PdfExtractor : IKnowledgeFileExtractor
 
     private static string PageList(List<int> pages)
     {
-        var shown = string.Join("、", pages.Take(10).Select(p => p.ToString(CultureInfo.InvariantCulture)));
-        return pages.Count > 10 ? $"第 {shown} 等 {pages.Count} 页" : $"第 {shown} 页";
+        var shown = Listed(pages.Take(10).Select(p => p.ToString(CultureInfo.InvariantCulture)));
+        return pages.Count > 10 ? L("files.pagesSome", ("pages", shown), ("count", pages.Count)) : L("files.pages", ("pages", shown));
     }
 
     [GeneratedRegex(@"^[\s\-–—]*(第\s*)?\d{1,4}\s*页?\s*([/／]\s*\d{1,4}\s*页?)?[\s\-–—]*$|^(page\s*)?\d{1,4}(\s*(of|/)\s*\d{1,4})?$", RegexOptions.IgnoreCase, 1000)]

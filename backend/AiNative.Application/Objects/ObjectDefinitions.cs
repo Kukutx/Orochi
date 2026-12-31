@@ -97,15 +97,15 @@ public sealed class SaveObjectDefinitionRequestValidator : AbstractValidator<Sav
 {
     public SaveObjectDefinitionRequestValidator()
     {
-        RuleFor(x => x.Key).Must(k => CustomFieldLimits.KeyPattern().IsMatch(k)).WithMessage("对象标识以小写字母开头，只能包含小写字母、数字和下划线，最多 40 个字符。")
+        RuleFor(x => x.Key).Must(k => CustomFieldLimits.KeyPattern().IsMatch(k)).WithMessage(_ => L("objects.key"))
             .OverridePropertyName("key");
-        RuleFor(x => x.Name).Must(n => !string.IsNullOrWhiteSpace(n)).WithMessage("请填写对象名称。").Text(50, "对象名称").OverridePropertyName("name");
-        RuleFor(x => x.Description).Text(1_000, "说明").OverridePropertyName("description");
-        RuleFor(x => x.Icon).Text(40, "图标名").OverridePropertyName("icon");
-        RuleFor(x => x.TitleLabel).Must(l => !string.IsNullOrWhiteSpace(l)).WithMessage("请填写标题字段的名称。").Text(50, "标题字段的名称").OverridePropertyName("titleLabel");
-        RuleFor(x => x.NumberPrefix).Must(p => p.Length == 0 || ObjectLimits.NumberPrefixPattern().IsMatch(p)).WithMessage("编号前缀以大写字母开头，只能包含大写字母和数字，最多 10 个字符。")
+        RuleFor(x => x.Name).Must(n => !string.IsNullOrWhiteSpace(n)).WithMessage(_ => L("objects.nameMissing")).Text(50, "fields.objectName").OverridePropertyName("name");
+        RuleFor(x => x.Description).Text(1_000, "fields.description").OverridePropertyName("description");
+        RuleFor(x => x.Icon).Text(40, "fields.iconName").OverridePropertyName("icon");
+        RuleFor(x => x.TitleLabel).Must(l => !string.IsNullOrWhiteSpace(l)).WithMessage(_ => L("objects.titleLabelMissing")).Text(50, "fields.titleLabel").OverridePropertyName("titleLabel");
+        RuleFor(x => x.NumberPrefix).Must(p => p.Length == 0 || ObjectLimits.NumberPrefixPattern().IsMatch(p)).WithMessage(_ => L("objects.numberPrefix"))
             .OverridePropertyName("numberPrefix");
-        RuleFor(x => x.Fields).Must(f => f.Count <= ObjectLimits.MaxFields).WithMessage($"字段最多 {ObjectLimits.MaxFields} 个。").OverridePropertyName("fields");
+        RuleFor(x => x.Fields).Must(f => f.Count <= ObjectLimits.MaxFields).WithMessage(_ => L("objects.fieldsMax", ("max", ObjectLimits.MaxFields))).OverridePropertyName("fields");
         RuleFor(x => x.Fields).Custom((fields, context) =>
         {
             for (var i = 0; i < fields.Count && i < ObjectLimits.MaxFields; i++)
@@ -123,49 +123,49 @@ public sealed class SaveObjectDefinitionRequestValidator : AbstractValidator<Sav
         var field = fields[index];
         if (!CustomFieldLimits.KeyPattern().IsMatch(field.Key))
         {
-            yield return ("key", "字段标识以小写字母开头，只能包含小写字母、数字和下划线，最多 40 个字符。");
+            yield return ("key", L("validation.fieldKey"));
         }
         else if (ObjectLimits.ReservedFieldKeys.Contains(field.Key))
         {
-            yield return ("key", $"「{field.Key}」是系统保留的标识，请换一个。");
+            yield return ("key", L("objects.keyReserved", ("key", field.Key)));
         }
         else if (fields.Take(index).Any(f => f.Key == field.Key))
         {
-            yield return ("key", $"字段标识「{field.Key}」重复了。");
+            yield return ("key", L("objects.fieldKeyTwice", ("key", field.Key)));
         }
 
         var label = field.Label.Trim();
         if (label.Length == 0)
         {
-            yield return ("label", "请填写字段名称。");
+            yield return ("label", L("validation.fieldNameMissing"));
         }
         else if (label.Length > 50)
         {
-            yield return ("label", "字段名称最多 50 个字。");
+            yield return ("label", L("validation.fieldNameTooLong"));
         }
         else if (fields.Take(index).Any(f => string.Equals(f.Label.Trim(), label, StringComparison.OrdinalIgnoreCase)))
         {
-            yield return ("label", $"已经有名为「{label}」的字段。");
+            yield return ("label", L("validation.fieldNameTaken", ("name", label)));
         }
 
         if (field.Description.Length > 500)
         {
-            yield return ("description", "说明最多 500 个字。");
+            yield return ("description", L("validation.descriptionTooLong"));
         }
 
         if (!Enum.IsDefined(field.Type))
         {
-            yield return ("type", "字段类型不正确。");
+            yield return ("type", L("crm.badFieldType"));
         }
 
         if (field.Type == CustomFieldType.Checkbox && field.Required)
         {
-            yield return ("required", "“是否”类字段不能设为必填。");
+            yield return ("required", L("crm.yesNoNotRequired"));
         }
 
         if (field.Type == CustomFieldType.Link && string.IsNullOrWhiteSpace(field.LinkTarget))
         {
-            yield return ("linkTarget", "请选择关联哪类记录。");
+            yield return ("linkTarget", L("objects.linkTargetMissing"));
         }
 
         if (!CustomFieldLimits.HasOptions(field.Type))
@@ -176,19 +176,19 @@ public sealed class SaveObjectDefinitionRequestValidator : AbstractValidator<Sav
         var options = field.Options.Select(o => o.Trim()).Where(o => o.Length > 0).ToList();
         if (options.Count == 0)
         {
-            yield return ("options", "请至少填写一个选项。");
+            yield return ("options", L("validation.optionMissing"));
         }
         else if (options.Count > CustomFieldLimits.MaxOptions)
         {
-            yield return ("options", $"选项最多 {CustomFieldLimits.MaxOptions} 个。");
+            yield return ("options", L("validation.optionsMax", ("max", CustomFieldLimits.MaxOptions)));
         }
         else if (options.Distinct(StringComparer.OrdinalIgnoreCase).Count() != options.Count)
         {
-            yield return ("options", "选项不能重复。");
+            yield return ("options", L("validation.optionTwice"));
         }
         else if (options.Any(o => o.Length > CustomFieldLimits.MaxOptionLength))
         {
-            yield return ("options", $"单个选项最多 {CustomFieldLimits.MaxOptionLength} 个字。");
+            yield return ("options", L("validation.optionTooLong", ("max", CustomFieldLimits.MaxOptionLength)));
         }
     }
 }
@@ -251,13 +251,13 @@ internal sealed class ObjectDefinitionHandlers(
         var existing = await db.ObjectDefinitions.AsNoTracking().Select(d => new { d.Key, d.Position }).ToListAsync(cancellationToken).ConfigureAwait(false);
         if (existing.Count >= ObjectLimits.MaxObjects)
         {
-            throw new ConflictException("object.limit_reached", $"每个空间最多 {ObjectLimits.MaxObjects} 个业务对象。");
+            throw new ConflictException("object.limit_reached", L("objects.max", ("max", ObjectLimits.MaxObjects)));
         }
 
         var taken = await TakenKeysAsync(cancellationToken).ConfigureAwait(false);
         if (taken.Contains(r.Key))
         {
-            throw new ConflictException("object.key_taken", $"标识「{r.Key}」已经用过了（删除过的也算），请换一个，例如 {ObjectLimits.FreeKey(r.Key, taken)}。");
+            throw new ConflictException("object.key_taken", L("objects.keyTaken", ("key", r.Key), ("example", ObjectLimits.FreeKey(r.Key, taken))));
         }
 
         var definition = new ObjectDefinition
@@ -282,7 +282,7 @@ internal sealed class ObjectDefinitionHandlers(
         var definition = await EditableAsync(request.Id, cancellationToken).ConfigureAwait(false);
         if (definition.Key != r.Key)
         {
-            throw Invalid("key", "对象标识创建后不能修改。");
+            throw Invalid("key", L("objects.keyFixed"));
         }
 
         await objects.LockForDefiningAsync(definition.Key, cancellationToken).ConfigureAwait(false);
@@ -290,7 +290,7 @@ internal sealed class ObjectDefinitionHandlers(
         if (r.ExpectedUpdatedAt is { } expected)
         {
             await OptimisticConcurrency.EnsureUnchangedAsync(
-                db.ObjectDefinitions, definition.Id, expected, now, "object.modified", "这个业务对象刚被其他人修改过，已刷新为最新内容，请确认后再保存。", cancellationToken)
+                db.ObjectDefinitions, definition.Id, expected, now, "object.modified", L("conflict.object"), cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -317,7 +317,7 @@ internal sealed class ObjectDefinitionHandlers(
         var definition = await EditableAsync(request.Id, cancellationToken).ConfigureAwait(false);
         if (!objects.CanManage(definition))
         {
-            throw new ForbiddenException($"没有删除「{definition.Name}」记录的权限，不能删除这个业务对象。");
+            throw new ForbiddenException(L("objects.deleteForbidden", ("name", definition.Name)));
         }
 
         var target = RecordLinks.TargetOf(definition.Key);
@@ -325,8 +325,8 @@ internal sealed class ObjectDefinitionHandlers(
         if (others.FirstOrDefault(d => d.Fields.Any(f => f.LinkTarget == target)) is { } dependent)
         {
             throw new ConflictException("object.linked", objects.CanView(dependent)
-                ? $"「{dependent.Name}」的「{dependent.Fields.First(f => f.LinkTarget == target).Label}」字段关联着它，请先删除那个字段。"
-                : "有你看不到的业务对象关联着它，请联系管理员处理。");
+                ? L("objects.linkedBy", ("name", dependent.Name), ("field", dependent.Fields.First(f => f.LinkTarget == target).Label))
+                : L("objects.linkedByHidden"));
         }
 
         await objects.LockForDefiningAsync(definition.Key, cancellationToken).ConfigureAwait(false);
@@ -349,7 +349,7 @@ internal sealed class ObjectDefinitionHandlers(
         var ids = request.Request.Ids;
         if (ids.Count != visible.Count || ids.Distinct().Count() != ids.Count || ids.Any(id => !visible.ContainsKey(id)))
         {
-            throw Invalid("ids", "业务对象已经变化，请刷新后再调整顺序。");
+            throw Invalid("ids", L("objects.listChanged"));
         }
 
         var ordered = new Queue<Guid>(ids);
@@ -398,13 +398,13 @@ internal sealed class ObjectDefinitionHandlers(
         var definition = await db.ObjectDefinitions.FirstOrDefaultAsync(d => d.Id == id, cancellationToken).ConfigureAwait(false);
         if (definition is null || !objects.CanView(definition))
         {
-            throw new NotFoundException("object", id, "这个业务对象不存在或已被删除。");
+            throw new NotFoundException("object", id, L("objects.gone"));
         }
 
         // 限制访问的对象，定义它的人也得有它自己的管理权限，否则关掉限制就绕过去了。
         return !definition.Restricted || objects.CanManage(definition)
             ? definition
-            : throw new ForbiddenException($"没有修改「{definition.Name}」的权限。");
+            : throw new ForbiddenException(L("objects.changeForbidden", ("name", definition.Name)));
     }
 
     private async Task ApplyAsync(ObjectDefinition definition, SaveObjectDefinitionRequest r, CancellationToken cancellationToken)
@@ -419,16 +419,16 @@ internal sealed class ObjectDefinitionHandlers(
             {
                 if (field.Type != item.Type)
                 {
-                    errors[$"fields[{i}].type"] = ["字段类型创建后不能修改，可以新建一个字段。"];
+                    errors[$"fields[{i}].type"] = [L("crm.fieldTypeFixed")];
                 }
                 else if (field.LinkTarget != target)
                 {
-                    errors[$"fields[{i}].linkTarget"] = ["关联哪类记录创建后不能修改，可以新建一个字段。"];
+                    errors[$"fields[{i}].linkTarget"] = [L("objects.linkTargetFixed")];
                 }
             }
             else if (target is not null && target != RecordLinks.TargetOf(definition.Key) && !await links.IsAvailableAsync(target, cancellationToken).ConfigureAwait(false))
             {
-                errors[$"fields[{i}].linkTarget"] = [$"没有「{target}」这类可以关联的记录，或者没有查看它的权限。"];
+                errors[$"fields[{i}].linkTarget"] = [L("objects.badLinkTarget", ("target", target))];
             }
         }
 
@@ -440,7 +440,7 @@ internal sealed class ObjectDefinitionHandlers(
         definition.Restricted = r.Restricted ?? definition.Restricted;
         if (definition.Restricted && !objects.CanManage(definition))
         {
-            errors["restricted"] = ["限制访问以后你自己也会打不开它，请让拥有全部业务对象权限的管理员来设置。"];
+            errors["restricted"] = [L("objects.wouldLockYouOut")];
         }
 
         if (errors.Count > 0)

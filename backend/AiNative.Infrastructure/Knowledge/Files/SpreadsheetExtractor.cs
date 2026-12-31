@@ -25,7 +25,7 @@ internal sealed class SpreadsheetExtractor : IKnowledgeFileExtractor
         var workbook = document.WorkbookPart;
         if (workbook?.Workbook?.Sheets?.Elements<Sheet>().Any() != true)
         {
-            throw new KnowledgeFileException("knowledge.file_unreadable", "这个 Excel 文件里没有工作表。");
+            throw new KnowledgeFileException("knowledge.file_unreadable", L("files.noSheet"));
         }
 
         var cells = new SpreadsheetCells(workbook);
@@ -60,12 +60,12 @@ internal sealed class SpreadsheetExtractor : IKnowledgeFileExtractor
             MarkdownTable.Append(builder, rows);
             if (truncatedRows)
             {
-                warnings.Add($"工作表「{name}」超过 {MaxRowsPerSheet} 行，只保留了前 {MaxRowsPerSheet} 行。");
+                warnings.Add(L("files.sheetRowsCut", ("sheet", name), ("max", MaxRowsPerSheet), ("kept", MaxRowsPerSheet)));
             }
 
             if (truncatedColumns)
             {
-                warnings.Add($"工作表「{name}」超过 {MaxColumns} 列，后面的列没有导入。");
+                warnings.Add(L("files.sheetColumnsCut", ("sheet", name), ("max", MaxColumns)));
             }
         }
 

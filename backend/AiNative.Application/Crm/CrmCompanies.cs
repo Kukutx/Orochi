@@ -31,12 +31,12 @@ public sealed class SaveCrmCompanyRequestValidator : AbstractValidator<SaveCrmCo
 {
     public SaveCrmCompanyRequestValidator()
     {
-        RuleFor(x => x.Name).NotEmpty().WithMessage("请填写客户名称。").Text(200, "客户名称").OverridePropertyName("name");
-        RuleFor(x => x.Industry).Text(100, "行业").OverridePropertyName("industry");
-        RuleFor(x => x.Website).Text(300, "网站").OverridePropertyName("website");
-        RuleFor(x => x.Phone).Text(50, "电话").OverridePropertyName("phone");
-        RuleFor(x => x.Address).Text(500, "地址").OverridePropertyName("address");
-        RuleFor(x => x.Description).Text(10_000, "简介").OverridePropertyName("description");
+        RuleFor(x => x.Name).NotEmpty().WithMessage(_ => L("crm.companyNameMissing")).Text(200, "fields.companyName").OverridePropertyName("name");
+        RuleFor(x => x.Industry).Text(100, "params.industry").OverridePropertyName("industry");
+        RuleFor(x => x.Website).Text(300, "fields.website").OverridePropertyName("website");
+        RuleFor(x => x.Phone).Text(50, "params.phone").OverridePropertyName("phone");
+        RuleFor(x => x.Address).Text(500, "params.address").OverridePropertyName("address");
+        RuleFor(x => x.Description).Text(10_000, "fields.about").OverridePropertyName("description");
         this.Tags(x => x.Tags);
     }
 }
@@ -147,7 +147,7 @@ internal sealed class CrmCompanyHandlers(
         if (r.ExpectedUpdatedAt is { } expected)
         {
             await OptimisticConcurrency.EnsureUnchangedAsync(
-                db.CrmCompanies, company.Id, expected, now, "crm_company.modified", "客户刚被其他人修改过，已刷新为最新内容，请确认后再保存。", cancellationToken)
+                db.CrmCompanies, company.Id, expected, now, "crm_company.modified", L("conflict.company"), cancellationToken)
                 .ConfigureAwait(false);
         }
 

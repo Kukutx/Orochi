@@ -43,17 +43,17 @@ internal sealed partial class DemoChatClient : IChatClient
 
         if (last.Role == ChatRole.Tool)
         {
-            reply = new ChatMessage(ChatRole.Assistant, "（演示模型）已在任务下留言说明情况。接入真实模型后，我会真正开始处理这项工作。");
+            reply = new ChatMessage(ChatRole.Assistant, L("demo.done"));
         }
         else if (toolNames.Contains("tasks_comment") && FindFocusTask(messages) is { } taskId)
         {
             reply = new ChatMessage(ChatRole.Assistant,
             [
-                new TextContent("（演示模型）收到任务，先在任务下留言。"),
+                new TextContent(L("demo.start")),
                 new FunctionCallContent($"demo-{Guid.NewGuid():N}", "tasks_comment", new Dictionary<string, object?>
                 {
                     ["taskId"] = taskId,
-                    ["body"] = "（演示模型）我已收到这个任务。当前空间还没有配置真实的模型提供方，所以暂时无法真正执行。管理员在 appsettings 的 Ai:Providers 中配置 Anthropic 或 OpenAI 兼容的 API Key 后，我就会按岗位职责开始工作。",
+                    ["body"] = L("demo.comment"),
                 }),
             ]);
         }
@@ -61,7 +61,7 @@ internal sealed partial class DemoChatClient : IChatClient
         {
             var question = messages.LastOrDefault(m => m.Role == ChatRole.User) is { } asked ? TimedMessage.TextOf(asked) : string.Empty;
             reply = new ChatMessage(ChatRole.Assistant,
-                $"这是演示模型的回复：当前还没有配置真实的模型提供方，在 appsettings 的 Ai:Providers 中填写 Anthropic 或 OpenAI 兼容的 API Key 即可获得真实回答。\n\n你刚才说的是：{question}");
+                L("demo.reply", ("question", question)));
         }
 
         return new ChatResponse(reply)

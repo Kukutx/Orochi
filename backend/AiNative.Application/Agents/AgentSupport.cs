@@ -59,7 +59,7 @@ internal static class AgentMapping
         wakeup.Id,
         wakeup.AgentId,
         wakeup.Status,
-        [.. wakeup.Items.Select(i => new WakeupItemDto(i.Source, restricted.Reveal(i.RestrictedTo) ? i.Reason : "涉及限制访问的内容。", i.WorkItemId, i.ApprovalId, i.RequestedAt))],
+        [.. wakeup.Items.Select(i => new WakeupItemDto(i.Source, restricted.Reveal(i.RestrictedTo) ? i.Reason : L("access.restrictedContent"), i.WorkItemId, i.ApprovalId, i.RequestedAt))],
         wakeup.CoalescedCount,
         wakeup.RunId,
         wakeup.CreatedAt);

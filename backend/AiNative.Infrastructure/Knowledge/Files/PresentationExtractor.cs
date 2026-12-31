@@ -25,7 +25,7 @@ internal sealed class PresentationExtractor : IKnowledgeFileExtractor
         var slideIds = presentation?.Presentation?.SlideIdList?.Elements<P.SlideId>().ToList();
         if (presentation is null || slideIds is null || slideIds.Count == 0)
         {
-            throw new KnowledgeFileException("knowledge.file_unreadable", "这个 PowerPoint 文件里没有幻灯片。");
+            throw new KnowledgeFileException("knowledge.file_unreadable", L("files.noSlide"));
         }
 
         var builder = new StringBuilder();
@@ -45,7 +45,7 @@ internal sealed class PresentationExtractor : IKnowledgeFileExtractor
             var shapes = slide.CommonSlideData?.ShapeTree?.Descendants<P.Shape>().ToList() ?? [];
             var titleShape = shapes.FirstOrDefault(IsTitle);
             var title = titleShape is null ? string.Empty : string.Join(" ", Paragraphs(titleShape.TextBody).Select(p => p.Text)).Trim();
-            builder.Append("## ").Append(title.Length > 0 ? title : $"第 {number} 页").Append("\n\n");
+            builder.Append("## ").Append(title.Length > 0 ? title : L("files.pages", ("pages", number))).Append("\n\n");
 
             foreach (var element in slide.CommonSlideData?.ShapeTree?.Descendants() ?? [])
             {
@@ -68,7 +68,7 @@ internal sealed class PresentationExtractor : IKnowledgeFileExtractor
                 .ToList();
             if (notes is { Count: > 0 })
             {
-                builder.Append("备注：").Append(string.Join("\n", notes)).Append("\n\n");
+                builder.Append(L("files.notes")).Append(string.Join("\n", notes)).Append("\n\n");
             }
         }
 

@@ -38,7 +38,7 @@ public sealed class ApiKey : TenantEntity
     {
         if (RevokedAt is not null)
         {
-            throw new DomainException("api_key.already_revoked", "该密钥已经吊销。");
+            throw new DomainException("api_key.already_revoked", L("apiKeys.revoked"));
         }
 
         RevokedAt = now;

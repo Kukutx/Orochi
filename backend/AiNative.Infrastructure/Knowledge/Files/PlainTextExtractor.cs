@@ -8,7 +8,7 @@ namespace AiNative.Infrastructure.Knowledge.Files;
 /// </summary>
 internal sealed class PlainTextExtractor : IKnowledgeFileExtractor
 {
-    public string Format => "文本";
+    public string Format => L("files.text");
 
     public IReadOnlyCollection<string> Extensions { get; } = [".md", ".markdown", ".txt", ".text", ".csv", ".tsv", ".json", ".log", ".xml", ".yaml", ".yml"];
 

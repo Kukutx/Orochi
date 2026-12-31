@@ -17,10 +17,10 @@ public static class DefaultRoles
     public const string Member = "member";
     public const string Viewer = "viewer";
 
-    public static IReadOnlyList<(string Key, string Name, string Description, string[] Features)> All { get; } =
+    public static IReadOnlyList<(string Key, string Name, string Description, string[] Features)> All =>
     [
-        (Admin, "管理员", "拥有全部权限", [FeatureMatcher.All]),
-        (Member, "成员", "管理任务、项目、知识库、客户、销售订单、业务对象、报表与自动化工作流，与智能体协作，使用工作台对话和外部工具",
+        (Admin, L("seed.roleAdmin"), L("seed.roleAdminHint"), [FeatureMatcher.All]),
+        (Member, L("links.member"), L("seed.roleMemberHint"),
         [
             Features.Agents.View, Features.Agents.Wake, "tasks.*", Features.Runs.View, Features.Approvals.View,
             Features.Chat.Use, Features.Platform.MembersView, "knowledge.*", Features.Memory.Use, Features.Platform.ApiKeysUse,
@@ -29,7 +29,7 @@ public static class DefaultRoles
             ObjectFeatures.View, ObjectFeatures.Manage,
             IntegrationFeatures.View, IntegrationFeatures.ToolsUse,
         ]),
-        (Viewer, "只读", "只能查看",
+        (Viewer, L("seed.roleViewer"), L("seed.roleViewerHint"),
         [
             Features.Agents.View, Features.Tasks.View, Features.Runs.View, Features.Approvals.View, Features.Platform.MembersView,
             Features.Knowledge.View, Features.Workflows.View, CrmFeatures.View, ErpFeatures.View, ProjectFeatures.View,

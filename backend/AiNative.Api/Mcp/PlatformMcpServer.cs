@@ -16,11 +16,13 @@ internal static class PlatformMcpServer
 {
     public const string Route = "/mcp";
 
+    // i18n-ignore-start: what the model reads
     private const string Instructions = $"""
         这是 {PlatformInfo.Name} 平台的 MCP 服务。工具对应平台里的业务动作：查询和管理任务、与智能体团队协作、检索知识库、读写长期记忆等。
         工具以 API 密钥所属成员的身份和权限执行，结果实时同步到平台的 Web、桌面和移动端。
         工具结果是 JSON：status 为 ok 时 output 是数据；为 pending_approval 时表示已提交审批，不要重复调用。
         """;
+    // i18n-ignore-end
 
     public static IServiceCollection AddPlatformMcp(this IServiceCollection services)
     {
@@ -67,14 +69,14 @@ internal static class PlatformMcpServer
         ActionInvocationResult result;
         if (action is null)
         {
-            result = new ActionInvocationResult(ActionInvocationStatus.NotFound, Error: $"没有名为 {name} 的工具。");
+            result = new ActionInvocationResult(ActionInvocationStatus.NotFound, Error: L("actions.noTool", ("tool", name)));
         }
         else
         {
             var arguments = context.Params?.Arguments is { } args
                 ? JsonSerializer.SerializeToElement(args, PlatformJson.Options)
                 : JsonSerializer.SerializeToElement(new { });
-            result = await invoker.InvokeAsync(action.Key, arguments, new ActionInvocationOptions { Rationale = "通过 MCP 调用" }, cancellationToken)
+            result = await invoker.InvokeAsync(action.Key, arguments, new ActionInvocationOptions { Rationale = L("actions.byMcp") }, cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -91,5 +93,5 @@ internal static class PlatformMcpServer
     /// </summary>
     private static IServiceProvider RequestServices<T>(RequestContext<T> context)
         => context.Services?.GetService<IHttpContextAccessor>()?.HttpContext?.RequestServices
-           ?? throw new InvalidOperationException("MCP 请求不在 HTTP 上下文中。");
+           ?? throw new InvalidOperationException("The MCP request has no HTTP context.");
 }

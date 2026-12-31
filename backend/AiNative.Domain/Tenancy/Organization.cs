@@ -27,7 +27,7 @@ public sealed class Organization : TenantEntity
 
         if (parent.Path.Contains($"/{Id}/", StringComparison.Ordinal))
         {
-            throw new DomainException("organization.cycle", "组织不能挂到自己的下级之下。");
+            throw new DomainException("organization.cycle", L("admin.unitLoop"));
         }
 
         ParentId = parent.Id;

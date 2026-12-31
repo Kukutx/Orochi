@@ -45,11 +45,11 @@ public sealed class SaveCrmDealRequestValidator : AbstractValidator<SaveCrmDealR
 {
     public SaveCrmDealRequestValidator()
     {
-        RuleFor(x => x.Title).NotEmpty().WithMessage("请填写商机名称。").Text(200, "商机名称").OverridePropertyName("title");
+        RuleFor(x => x.Title).NotEmpty().WithMessage(_ => L("crm.dealTitleMissing")).Text(200, "fields.dealTitle").OverridePropertyName("title");
         RuleFor(x => x.Currency).Currency().OverridePropertyName("currency");
         RuleFor(x => x.Amount).GreaterThanOrEqualTo(0).LessThan(10_000_000_000_000_000m).When(x => x.Amount.HasValue)
-            .WithMessage("金额必须是不小于 0 的数字。").OverridePropertyName("amount");
-        RuleFor(x => x.Description).Text(10_000, "描述").OverridePropertyName("description");
+            .WithMessage(_ => L("crm.amountNegative")).OverridePropertyName("amount");
+        RuleFor(x => x.Description).Text(10_000, "fields.longDescription").OverridePropertyName("description");
     }
 }
 
@@ -65,7 +65,7 @@ public sealed class UpdateCrmDealCommandValidator : AbstractValidator<UpdateCrmD
 
 public sealed class MoveCrmDealCommandValidator : AbstractValidator<MoveCrmDealCommand>
 {
-    public MoveCrmDealCommandValidator() => RuleFor(x => x.Note).MaximumLength(2_000).WithMessage("推进说明最多 2000 个字。").OverridePropertyName("note");
+    public MoveCrmDealCommandValidator() => RuleFor(x => x.Note).MaximumLength(2_000).WithMessage(_ => L("crm.moveNoteTooLong")).OverridePropertyName("note");
 }
 
 internal sealed class CrmDealHandlers(
@@ -199,7 +199,7 @@ internal sealed class CrmDealHandlers(
             ? await StageAsync(stageId, cancellationToken).ConfigureAwait(false)
             : await db.CrmStages.AsNoTracking().Where(s => s.Kind == CrmStageKind.Open).OrderBy(s => s.Position)
                   .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false)
-              ?? throw new ConflictException("crm.no_stage", "还没有配置进行中的销售阶段，请先在看板的阶段设置里添加。");
+              ?? throw new ConflictException("crm.no_stage", L("crm.noOpenStage"));
         var deal = new CrmDeal
         {
             Title = r.Title.Trim(),
@@ -226,7 +226,7 @@ internal sealed class CrmDealHandlers(
         if (r.ExpectedUpdatedAt is { } expected)
         {
             await OptimisticConcurrency.EnsureUnchangedAsync(
-                db.CrmDeals, deal.Id, expected, now, "crm_deal.modified", "商机刚被其他人修改过，已刷新为最新内容，请确认后再保存。", cancellationToken)
+                db.CrmDeals, deal.Id, expected, now, "crm_deal.modified", L("conflict.deal"), cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -286,7 +286,7 @@ internal sealed class CrmDealHandlers(
             .ExecuteUpdateAsync(s => s.SetProperty(d => d.UpdatedAt, now), cancellationToken).ConfigureAwait(false);
         if (locked == 0)
         {
-            throw new ConflictException("crm_deal.moved", "商机刚被其他人推进过，已刷新为最新状态，请确认后再操作。");
+            throw new ConflictException("crm_deal.moved", L("conflict.dealMoved"));
         }
 
         var from = await db.CrmStages.AsNoTracking().FirstAsync(s => s.Id == previousStageId, cancellationToken).ConfigureAwait(false);
@@ -297,7 +297,7 @@ internal sealed class CrmDealHandlers(
         var activity = new CrmActivity
         {
             Kind = CrmActivityKind.StageChange,
-            Content = trimmedNote is null ? $"「{from.Name}」→「{stage.Name}」" : $"「{from.Name}」→「{stage.Name}」：{trimmedNote}",
+            Content = trimmedNote is null ? $"{Quoted(from.Name)} → {Quoted(stage.Name)}" : $"{Quoted(from.Name)} → {Quoted(stage.Name)}: {trimmedNote}",
             OccurredAt = now,
             CompanyId = deal.CompanyId,
             ContactId = deal.ContactId,
@@ -334,7 +334,7 @@ internal sealed class CrmDealHandlers(
                                  ?? throw new NotFoundException("crm_contact", contactId);
             if (companyId is not null && contactCompany.CompanyId is not null && contactCompany.CompanyId != companyId)
             {
-                throw new ValidationFailedException(new Dictionary<string, string[]> { ["contactId"] = ["联系人不属于所选客户。"] });
+                throw new ValidationFailedException(new Dictionary<string, string[]> { ["contactId"] = [L("crm.contactOtherCompany")] });
             }
 
             companyId ??= contactCompany.CompanyId;

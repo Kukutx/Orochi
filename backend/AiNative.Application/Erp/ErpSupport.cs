@@ -494,7 +494,7 @@ internal sealed class ErpRecords(
 
         return await db.ErpWarehouses.AsNoTracking().OrderByDescending(w => w.IsDefault).ThenBy(w => w.CreatedAt)
                    .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false)
-               ?? throw new ConflictException("erp.no_warehouse", "还没有仓库，请先在库存页面添加仓库。");
+               ?? throw new ConflictException("erp.no_warehouse", L("erp.noWarehouseYet"));
     }
 
     public async Task<ErpSalesOrder> SalesOrderAsync(Guid id, CancellationToken cancellationToken)
@@ -542,7 +542,7 @@ internal sealed class ErpRecords(
 
             if (!product.IsActive)
             {
-                errors.Add($"产品「{product.Name}」已停用。");
+                errors.Add(L("erp.productInactive", ("product", product.Name)));
                 continue;
             }
 
@@ -554,8 +554,8 @@ internal sealed class ErpRecords(
                 if (price is null)
                 {
                     errors.Add(product.Currency == currency
-                        ? $"产品「{product.Name}」没有设置价格，请填写单价。"
-                        : $"产品「{product.Name}」的价格是 {product.Currency}，订单是 {currency}，请填写单价。");
+                        ? L("erp.noPrice", ("product", product.Name))
+                        : L("erp.priceOtherCurrency", ("product", product.Name), ("productCurrency", product.Currency), ("orderCurrency", currency)));
                     continue;
                 }
             }
@@ -563,14 +563,14 @@ internal sealed class ErpRecords(
             // 同一产品的多行合并后数量也不能超过上限；金额按单价算出后同样要放得进数据库。
             if (quantity >= ErpValidation.MaxQuantity)
             {
-                errors.Add($"产品「{product.Name}」的数量太大。");
+                errors.Add(L("erp.lineQuantityTooLarge", ("product", product.Name)));
                 continue;
             }
 
             var line = ErpOrderLine.Create(product.Id, quantity, price.Value);
             if (line.Amount >= ErpValidation.MaxAmount)
             {
-                errors.Add($"产品「{product.Name}」的金额太大。");
+                errors.Add(L("erp.lineAmountTooLarge", ("product", product.Name)));
                 continue;
             }
 
@@ -579,7 +579,7 @@ internal sealed class ErpRecords(
 
         if (errors.Count == 0 && lines.Sum(l => l.Amount) >= ErpValidation.MaxAmount)
         {
-            errors.Add("订单合计金额太大，请拆成多张订单。");
+            errors.Add(L("erp.totalTooLarge"));
         }
 
         if (errors.Count > 0)
@@ -691,7 +691,7 @@ internal sealed class ErpRecords(
     /// 库存不足时的说明，例如「A100 螺丝 缺 3 件（可用 2）」。
     /// </summary>
     public static string Shortage(ErpProduct product, decimal needed, decimal available)
-        => $"{product.Sku} {product.Name} 缺 {Quantity(needed - Math.Max(available, 0))} {product.Unit}（可用 {Quantity(available)}）";
+        => L("erp.shortage", ("sku", product.Sku), ("product", product.Name), ("missing", Quantity(needed - Math.Max(available, 0))), ("unit", product.Unit), ("available", Quantity(available)));
 
     public static string Quantity(decimal value) => value.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture);
 }
@@ -720,15 +720,15 @@ internal static partial class ErpValidation
 
     public static void Lines<T>(this AbstractValidator<T> validator, System.Linq.Expressions.Expression<Func<T, IEnumerable<ErpOrderLineRequest>>> lines)
     {
-        validator.RuleFor(lines).NotEmpty().WithMessage("订单至少需要一行产品。")
-            .Must(l => l.Count() <= MaxLines).WithMessage($"订单最多 {MaxLines} 行。").OverridePropertyName("lines");
+        validator.RuleFor(lines).NotEmpty().WithMessage(_ => L("erp.orderEmpty"))
+            .Must(l => l.Count() <= MaxLines).WithMessage(_ => L("erp.linesMax", ("max", MaxLines))).OverridePropertyName("lines");
         validator.RuleForEach(lines).ChildRules(line =>
         {
-            line.RuleFor(l => l.Quantity).GreaterThan(0).WithMessage("数量必须大于 0。")
-                .LessThan(MaxQuantity).WithMessage("数量太大。")
-                .Must(HasQuantityScale).WithMessage("数量最多 4 位小数。");
-            line.RuleFor(l => l.UnitPrice).GreaterThanOrEqualTo(0).LessThan(MaxPrice).When(l => l.UnitPrice.HasValue).WithMessage("单价必须是不小于 0 的数字。")
-                .Must(p => HasPriceScale(p!.Value)).When(l => l.UnitPrice.HasValue).WithMessage("单价最多 4 位小数。");
+            line.RuleFor(l => l.Quantity).GreaterThan(0).WithMessage(_ => L("erp.quantityPositive"))
+                .LessThan(MaxQuantity).WithMessage(_ => L("erp.quantityTooLarge"))
+                .Must(HasQuantityScale).WithMessage(_ => L("erp.quantityDecimals"));
+            line.RuleFor(l => l.UnitPrice).GreaterThanOrEqualTo(0).LessThan(MaxPrice).When(l => l.UnitPrice.HasValue).WithMessage(_ => L("erp.unitPriceNegative"))
+                .Must(p => HasPriceScale(p!.Value)).When(l => l.UnitPrice.HasValue).WithMessage(_ => L("erp.unitPriceDecimals"));
         }).OverridePropertyName("lines");
     }
 }

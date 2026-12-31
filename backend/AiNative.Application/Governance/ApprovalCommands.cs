@@ -107,7 +107,7 @@ public static class ApprovalEvents
                 new WakeupItem
                 {
                     Source = WakeupSource.Approval,
-                    Reason = $"你申请的 {approval.ActionKey} {outcome}",
+                    Reason = L("approvals.wakeReason", ("action", approval.ActionKey), ("outcome", outcome)),
                     ApprovalId = approval.Id,
                     WorkItemId = approval.WorkItemId,
                     RequestedAt = services.GetRequiredService<TimeProvider>().GetUtcNow(),
@@ -151,16 +151,16 @@ internal sealed class ApprovalHandlers(
     {
         var approval = await db.Approvals.AsNoTracking().FirstOrDefaultAsync(a => a.Id == request.Id, cancellationToken).ConfigureAwait(false)
                        ?? throw new NotFoundException("approval", request.Id);
-        var userId = tenant.Actor.IsUser ? tenant.Actor.Id!.Value : throw new ForbiddenException("只有成员可以处理审批。");
+        var userId = tenant.Actor.IsUser ? tenant.Actor.Id!.Value : throw new ForbiddenException(L("approvals.membersOnly"));
         if (approval.Status != ApprovalStatus.Pending)
         {
-            throw new ConflictException("approval.already_decided", "该审批已经处理过。");
+            throw new ConflictException("approval.already_decided", L("approvals.alreadyDecided"));
         }
 
         // 看不到内容就没法判断该不该批。
         if (!restricted.Reveal(approval.RestrictedTo))
         {
-            throw new ForbiddenException("这张审批单涉及限制访问的内容，需要由能查看它的人处理。");
+            throw new ForbiddenException(L("approvals.restricted"));
         }
 
         approval.Decide(request.Request.Approve, userId, request.Request.Note?.Trim(), clock.GetUtcNow());
@@ -179,7 +179,7 @@ internal sealed class ApprovalHandlers(
             .ConfigureAwait(false);
         if (affected == 0)
         {
-            throw new ConflictException("approval.already_decided", "该审批已经处理过。");
+            throw new ConflictException("approval.already_decided", L("approvals.alreadyDecided"));
         }
 
         // 结论已经落定，之后不再响应请求取消：客户端断开也要把动作执行完并写回结果。
@@ -204,9 +204,9 @@ internal sealed class ApprovalHandlers(
         }
 
         var verdict = approval.Status == ApprovalStatus.Approved
-            ? (approval.ExecutionError is null ? "已批准并执行成功" : $"已批准但执行失败：{approval.ExecutionError}")
-            : "被拒绝";
-        var note = string.IsNullOrWhiteSpace(approval.DecisionNote) ? string.Empty : $"（审批意见：{approval.DecisionNote}）";
+            ? (approval.ExecutionError is null ? L("approvals.approvedDone") : L("approvals.approvedFailed", ("error", approval.ExecutionError)))
+            : L("approvals.rejected");
+        var note = string.IsNullOrWhiteSpace(approval.DecisionNote) ? string.Empty : L("approvals.noteTail", ("note", approval.DecisionNote));
         await ApprovalEvents.AnnounceAsync(services, approval, verdict + note, $"approval:{approval.Id}", cancellationToken).ConfigureAwait(false);
         var dtos = await ApprovalMapping.ToDtosAsync(db, actions, [approval], a => restricted.Reveal(a.RestrictedTo), cancellationToken).ConfigureAwait(false);
         return dtos[0];
@@ -218,7 +218,7 @@ internal sealed class ApprovalHandlers(
         // 申请的智能体已不存在时不能退回到审批人的权限去执行。
         if (approval.RequestedBy.IsAgent && agent is null)
         {
-            approval.ExecutionError = "发起申请的智能体已不存在，未执行。";
+            approval.ExecutionError = L("approvals.agentGone");
             return;
         }
 
@@ -255,7 +255,7 @@ internal sealed class ApprovalHandlers(
         }
         catch (Exception ex)
         {
-            approval.ExecutionError = $"执行出错：{ex.Message}";
+            approval.ExecutionError = L("approvals.failed", ("error", ex.Message));
         }
     }
 }

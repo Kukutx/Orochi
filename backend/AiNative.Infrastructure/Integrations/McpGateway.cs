@@ -181,13 +181,13 @@ internal sealed class McpGateway : IMcpGateway, IAsyncDisposable
                 }
                 catch (OperationCanceledException) when (call.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
                 {
-                    throw new McpGatewayException($"外部服务超过 {_options.McpCallTimeout.TotalSeconds:0} 秒没有响应。");
+                    throw new McpGatewayException(L("mcp.callTimeout", ("seconds", $"{_options.McpCallTimeout.TotalSeconds:0}")));
                 }
             }
             catch (McpProtocolException ex)
             {
                 // 服务按协议返回的错误（工具不存在、参数不对等）：会话本身没问题。
-                throw new McpGatewayException($"外部服务返回错误：{ex.Message}");
+                throw new McpGatewayException(L("mcp.serviceError", ("error", ex.Message)));
             }
             catch (McpGatewayException)
             {
@@ -197,7 +197,7 @@ internal sealed class McpGateway : IMcpGateway, IAsyncDisposable
             catch (OperationCanceledException) when (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
             {
                 await DiscardAsync(key, session).ConfigureAwait(false);
-                throw new McpGatewayException($"连接外部服务超过 {_options.McpConnectTimeout.TotalSeconds:0} 秒没有完成。");
+                throw new McpGatewayException(L("mcp.connectTimeout", ("seconds", $"{_options.McpConnectTimeout.TotalSeconds:0}")));
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -274,11 +274,11 @@ internal sealed class McpGateway : IMcpGateway, IAsyncDisposable
             .Select(c => c switch
             {
                 TextContentBlock text => text.Text,
-                ImageContentBlock image => $"[图片 {image.MimeType}]",
-                AudioContentBlock audio => $"[音频 {audio.MimeType}]",
+                ImageContentBlock image => L("mcp.image", ("type", image.MimeType)),
+                AudioContentBlock audio => L("mcp.audio", ("type", audio.MimeType)),
                 EmbeddedResourceBlock { Resource: TextResourceContents resource } => resource.Text,
-                EmbeddedResourceBlock embedded => $"[资源 {embedded.Resource.Uri}]",
-                ResourceLinkBlock link => $"[资源链接 {link.Name}：{link.Uri}]",
+                EmbeddedResourceBlock embedded => L("mcp.resource", ("uri", embedded.Resource.Uri)),
+                ResourceLinkBlock link => L("mcp.resourceLink", ("name", link.Name), ("uri", link.Uri)),
                 _ => null,
             })
             .Where(p => !string.IsNullOrEmpty(p));
@@ -286,7 +286,7 @@ internal sealed class McpGateway : IMcpGateway, IAsyncDisposable
         var max = _options.MaxToolResultChars;
         if (text.Length > max)
         {
-            text = text[..max] + "\n…（内容过长，后面的部分已截断）";
+            text = text[..max] + L("mcp.cut");
         }
 
         JsonElement? structured = result.StructuredContent is { } value && value.GetRawText().Length <= max ? value.Clone() : null;
@@ -329,9 +329,9 @@ internal sealed class McpGateway : IMcpGateway, IAsyncDisposable
 
         return StatusOf(exception) switch
         {
-            HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden => $"外部服务拒绝访问（HTTP {(int)StatusOf(exception)!}），请检查请求头里的令牌。",
-            { } status => $"外部服务返回 HTTP {(int)status}。",
-            null => exception is McpException ? $"外部服务出错：{exception.Message}" : $"连接外部服务失败：{exception.Message}",
+            HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden => L("mcp.denied", ("status", (int)StatusOf(exception)!)),
+            { } status => L("mcp.httpStatus", ("status", (int)status)),
+            null => exception is McpException ? L("mcp.failed", ("error", exception.Message)) : L("mcp.connectFailed", ("error", exception.Message)),
         };
     }
 

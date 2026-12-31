@@ -47,7 +47,7 @@ public sealed class KnowledgeController : ApiControllerBase
     {
         if (file is null)
         {
-            throw new KnowledgeFileException("knowledge.file_missing", "请选择要上传的文件。");
+            throw new KnowledgeFileException("knowledge.file_missing", L("files.chooseUpload"));
         }
 
         await using var content = file.OpenReadStream();

@@ -32,7 +32,7 @@ public static class ActorNames
         {
             ActorKind.User when actor.Id is { } id => new ActorDto(actor.Kind, id, users.GetValueOrDefault(id)),
             ActorKind.Agent when actor.Id is { } id => new ActorDto(actor.Kind, id, agents.GetValueOrDefault(id)),
-            _ => new ActorDto(ActorKind.System, null, "系统"),
+            _ => new ActorDto(ActorKind.System, null, L("common.system")),
         };
     }
 }

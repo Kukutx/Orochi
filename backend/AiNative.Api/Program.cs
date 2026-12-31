@@ -34,6 +34,6 @@ try
 catch (OptionsValidationException ex)
 {
     // 配置错误（例如缺少签名密钥）直接说明原因并以非零码退出，不再抛出未处理异常刷一屏堆栈。
-    await Console.Error.WriteLineAsync($"配置有误，无法启动：{string.Join("；", ex.Failures)}").ConfigureAwait(false);
+    await Console.Error.WriteLineAsync($"The configuration is not valid, cannot start: {string.Join("; ", ex.Failures)}").ConfigureAwait(false);
     return 1;
 }

@@ -42,6 +42,7 @@ internal sealed class ObjectValueStore(AppDbContext db, ITenantContext tenant) :
         IReadOnlyCollection<string> unsearchable,
         CancellationToken cancellationToken)
         => db.Database.ExecuteSqlRawAsync(
+            // i18n-ignore-start: the separator in the search text
             $$"""
             WITH changed AS (
                 SELECT r.id, {{changed}} AS field_values
@@ -57,6 +58,7 @@ internal sealed class ObjectValueStore(AppDbContext db, ITenantContext tenant) :
             FROM changed c
             WHERE t.id = c.id
             """,
+            // i18n-ignore-end
             [key, options.ToArray(), tenant.TenantId, objectId, unsearchable.ToArray(), replacements.ToArray()],
             cancellationToken);
 }

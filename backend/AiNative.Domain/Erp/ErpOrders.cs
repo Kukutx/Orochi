@@ -45,12 +45,12 @@ public sealed class ErpOrderLine
     {
         if (quantity <= 0)
         {
-            throw new DomainException("erp_order.invalid_quantity", "数量必须大于 0。");
+            throw new DomainException("erp_order.invalid_quantity", L("erp.quantityPositive"));
         }
 
         if (unitPrice < 0)
         {
-            throw new DomainException("erp_order.invalid_price", "单价不能为负数。");
+            throw new DomainException("erp_order.invalid_price", L("erp.linePriceNegative"));
         }
 
         return new ErpOrderLine
@@ -80,7 +80,7 @@ internal static class ErpOrderLines
             var line = Find(lines, productId);
             if (quantity <= 0 || quantity > line.Remaining)
             {
-                throw new DomainException("erp_order.invalid_quantity", $"本次{verb}数量必须大于 0，且不超过未{verb}的数量。");
+                throw new DomainException("erp_order.invalid_quantity", L("erp.stepQuantity", ("step", verb), ("step2", verb)));
             }
         }
 
@@ -99,7 +99,7 @@ internal static class ErpOrderLines
             var line = Find(lines, productId);
             if (quantity <= 0 || quantity > line.Returnable)
             {
-                throw new DomainException("erp_order.invalid_quantity", $"退货数量必须大于 0，且不超过已{verb}未退的数量。");
+                throw new DomainException("erp_order.invalid_quantity", L("erp.returnQuantity", ("step", verb)));
             }
         }
 
@@ -110,7 +110,7 @@ internal static class ErpOrderLines
     }
 
     private static ErpOrderLine Find(List<ErpOrderLine> lines, Guid productId)
-        => lines.Find(l => l.ProductId == productId) ?? throw new DomainException("erp_order.unknown_product", "订单里没有这个产品。");
+        => lines.Find(l => l.ProductId == productId) ?? throw new DomainException("erp_order.unknown_product", L("erp.productNotInOrder"));
 }
 
 public enum ErpSalesOrderStatus
@@ -193,11 +193,11 @@ public sealed class ErpSalesOrder : TenantEntity
 
     public void SetLines(IEnumerable<ErpOrderLine> lines)
     {
-        EnsureStatus(ErpSalesOrderStatus.Draft, "只有草稿订单可以修改。");
+        EnsureStatus(ErpSalesOrderStatus.Draft, L("erp.onlyDraftEdit"));
         Lines = [.. lines];
         if (Lines.Count == 0)
         {
-            throw new DomainException("erp_order.no_lines", "订单至少需要一行产品。");
+            throw new DomainException("erp_order.no_lines", L("erp.orderEmpty"));
         }
 
         Total = Lines.Sum(l => l.Amount);
@@ -205,7 +205,7 @@ public sealed class ErpSalesOrder : TenantEntity
 
     public void Confirm(DateTimeOffset now)
     {
-        EnsureStatus(ErpSalesOrderStatus.Draft, "只有草稿订单可以确认。");
+        EnsureStatus(ErpSalesOrderStatus.Draft, L("erp.onlyDraftConfirm"));
         Status = ErpSalesOrderStatus.Confirmed;
         ConfirmedAt = now;
     }
@@ -217,10 +217,10 @@ public sealed class ErpSalesOrder : TenantEntity
     {
         if (Status is not (ErpSalesOrderStatus.Confirmed or ErpSalesOrderStatus.PartiallyShipped))
         {
-            throw new DomainException("erp_sales_order.invalid_status", "只有已确认或部分发货的订单可以发货。");
+            throw new DomainException("erp_sales_order.invalid_status", L("erp.onlyConfirmedShip"));
         }
 
-        if (ErpOrderLines.Deliver(Lines, quantities, "发货"))
+        if (ErpOrderLines.Deliver(Lines, quantities, L("orderSteps.ship")))
         {
             Status = ErpSalesOrderStatus.Shipped;
             ShippedAt = now;
@@ -236,7 +236,7 @@ public sealed class ErpSalesOrder : TenantEntity
     /// </summary>
     public void CloseShipping(DateTimeOffset now)
     {
-        EnsureStatus(ErpSalesOrderStatus.PartiallyShipped, "只有部分发货的订单可以结束发货。");
+        EnsureStatus(ErpSalesOrderStatus.PartiallyShipped, L("erp.onlyPartlyShippedFinish"));
         Status = ErpSalesOrderStatus.Shipped;
         ShippedAt = now;
     }
@@ -248,17 +248,17 @@ public sealed class ErpSalesOrder : TenantEntity
     {
         if (Status is not (ErpSalesOrderStatus.PartiallyShipped or ErpSalesOrderStatus.Shipped))
         {
-            throw new DomainException("erp_sales_order.invalid_status", "订单还没有发货，不能退货。");
+            throw new DomainException("erp_sales_order.invalid_status", L("erp.returnBeforeShip"));
         }
 
-        ErpOrderLines.Return(Lines, quantities, "发货");
+        ErpOrderLines.Return(Lines, quantities, L("orderSteps.ship"));
     }
 
     public void Cancel(DateTimeOffset now)
     {
         if (Status is not (ErpSalesOrderStatus.Draft or ErpSalesOrderStatus.Confirmed))
         {
-            throw new DomainException("erp_sales_order.invalid_status", "已经发货或已取消的订单不能取消。");
+            throw new DomainException("erp_sales_order.invalid_status", L("erp.saleNotCancellable"));
         }
 
         Status = ErpSalesOrderStatus.Cancelled;
@@ -349,11 +349,11 @@ public sealed class ErpPurchaseOrder : TenantEntity
 
     public void SetLines(IEnumerable<ErpOrderLine> lines)
     {
-        EnsureStatus(ErpPurchaseOrderStatus.Draft, "只有草稿订单可以修改。");
+        EnsureStatus(ErpPurchaseOrderStatus.Draft, L("erp.onlyDraftEdit"));
         Lines = [.. lines];
         if (Lines.Count == 0)
         {
-            throw new DomainException("erp_order.no_lines", "订单至少需要一行产品。");
+            throw new DomainException("erp_order.no_lines", L("erp.orderEmpty"));
         }
 
         Total = Lines.Sum(l => l.Amount);
@@ -361,7 +361,7 @@ public sealed class ErpPurchaseOrder : TenantEntity
 
     public void Place(DateTimeOffset now)
     {
-        EnsureStatus(ErpPurchaseOrderStatus.Draft, "只有草稿订单可以下单。");
+        EnsureStatus(ErpPurchaseOrderStatus.Draft, L("erp.onlyDraftPlace"));
         Status = ErpPurchaseOrderStatus.Ordered;
         OrderedAt = now;
     }
@@ -373,10 +373,10 @@ public sealed class ErpPurchaseOrder : TenantEntity
     {
         if (Status is not (ErpPurchaseOrderStatus.Ordered or ErpPurchaseOrderStatus.PartiallyReceived))
         {
-            throw new DomainException("erp_purchase_order.invalid_status", "只有已下单或部分到货的订单可以收货。");
+            throw new DomainException("erp_purchase_order.invalid_status", L("erp.onlyOrderedReceive"));
         }
 
-        if (ErpOrderLines.Deliver(Lines, quantities, "收货"))
+        if (ErpOrderLines.Deliver(Lines, quantities, L("orderSteps.receive")))
         {
             Status = ErpPurchaseOrderStatus.Received;
             ReceivedAt = now;
@@ -392,7 +392,7 @@ public sealed class ErpPurchaseOrder : TenantEntity
     /// </summary>
     public void CloseReceiving(DateTimeOffset now)
     {
-        EnsureStatus(ErpPurchaseOrderStatus.PartiallyReceived, "只有部分到货的订单可以结束收货。");
+        EnsureStatus(ErpPurchaseOrderStatus.PartiallyReceived, L("erp.onlyPartlyReceivedFinish"));
         Status = ErpPurchaseOrderStatus.Received;
         ReceivedAt = now;
     }
@@ -404,17 +404,17 @@ public sealed class ErpPurchaseOrder : TenantEntity
     {
         if (Status is not (ErpPurchaseOrderStatus.PartiallyReceived or ErpPurchaseOrderStatus.Received))
         {
-            throw new DomainException("erp_purchase_order.invalid_status", "订单还没有到货，不能退货。");
+            throw new DomainException("erp_purchase_order.invalid_status", L("erp.returnBeforeReceive"));
         }
 
-        ErpOrderLines.Return(Lines, quantities, "收货");
+        ErpOrderLines.Return(Lines, quantities, L("orderSteps.receive"));
     }
 
     public void Cancel(DateTimeOffset now)
     {
         if (Status is not (ErpPurchaseOrderStatus.Draft or ErpPurchaseOrderStatus.Ordered))
         {
-            throw new DomainException("erp_purchase_order.invalid_status", "已经到货或已取消的订单不能取消。");
+            throw new DomainException("erp_purchase_order.invalid_status", L("erp.purchaseNotCancellable"));
         }
 
         Status = ErpPurchaseOrderStatus.Cancelled;

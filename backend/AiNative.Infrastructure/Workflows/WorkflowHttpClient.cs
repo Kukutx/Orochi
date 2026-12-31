@@ -46,12 +46,12 @@ internal sealed class WorkflowHttpClient : IWorkflowHttpClient, IDisposable
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            throw new WorkflowHttpException($"请求超过 {request.Timeout.TotalSeconds:0} 秒没有完成。");
+            throw new WorkflowHttpException(L("workflows.requestTimeout", ("seconds", $"{request.Timeout.TotalSeconds:0}")));
         }
         catch (HttpRequestException ex)
         {
             // 连接回调里拒绝的地址会被包一层。
-            throw new WorkflowHttpException(OutboundHttp.FindBlocked(ex)?.Message ?? $"请求失败：{ex.Message}");
+            throw new WorkflowHttpException(OutboundHttp.FindBlocked(ex)?.Message ?? L("workflows.requestFailed", ("error", ex.Message)));
         }
     }
 
@@ -120,5 +120,5 @@ internal sealed class WorkflowHttpClient : IWorkflowHttpClient, IDisposable
         return encoding.GetString(bytes);
     }
 
-    private static WorkflowHttpException TooLarge() => new($"响应超过 {MaxResponseBytes / 1024 / 1024} MB，已放弃。");
+    private static WorkflowHttpException TooLarge() => new(L("workflows.responseTooLarge", ("size", MaxResponseBytes / 1024 / 1024)));
 }

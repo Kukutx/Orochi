@@ -42,6 +42,31 @@ public static class Texts
     }
 
     /// <summary>
+    /// Several names or values in one sentence: “A, B, C”.
+    /// </summary>
+    public static string Listed(IEnumerable<string> items) => string.Join(L("common.listSeparator"), items);
+
+    /// <summary>
+    /// Several messages one after another.
+    /// </summary>
+    public static string Messages(IEnumerable<string> messages) => string.Join(L("common.messageSeparator"), messages);
+
+    /// <summary>
+    /// A name in the quotation marks of the language.
+    /// </summary>
+    public static string Quoted(string name) => L("common.quoted", ("name", name));
+
+    /// <summary>
+    /// The text of a key in every language, for what people type or what was stored earlier in another one.
+    /// </summary>
+    public static IEnumerable<string> InEveryLanguage(string key) => Languages.Supported.Select(language => Files[language][key]);
+
+    /// <summary>
+    /// The texts of a key as JSON (language → text), for a statement that writes to several workspaces at once.
+    /// </summary>
+    public static string JsonByLanguage(string key) => JsonSerializer.Serialize(Languages.Supported.ToDictionary(language => language, language => Files[language][key]));
+
+    /// <summary>
     /// Makes everything that follows in this flow (calls, tasks started from it) speak the language.
     /// Inside an async method the change ends with that method, so call it where the work itself is started.
     /// </summary>

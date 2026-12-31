@@ -10,16 +10,16 @@ namespace AiNative.Application.Erp.Actions;
 
 public sealed class SearchErpProductsInput
 {
-    [Description("关键字：产品名称或编码（SKU）的一部分；留空列出全部")]
+    [Explained("params.productSearch")]
     public string? Query { get; init; }
 
-    [Description("按分类过滤")]
+    [Explained("params.productCategory")]
     public string? Category { get; init; }
 
-    [Description("只看低库存（可用数量不高于补货提醒线）的产品")]
+    [Explained("params.lowStockOnly")]
     public bool LowStockOnly { get; init; }
 
-    [Description("最多返回条数，默认 20")]
+    [Explained("params.limit20")]
     public int Limit { get; init; } = 20;
 }
 
@@ -29,9 +29,9 @@ internal sealed class SearchErpProductsAction(IRequestDispatcher dispatcher) : P
 
     public override string ModuleKey => ErpModule.ModuleKey;
 
-    public override string Title => "搜索产品";
+    public override string Title => L("titles.erpSearchProducts");
 
-    public override string Description => "按名称、编码或分类搜索在售产品，返回售价、采购价和全部仓库合计的在库、预留、可用数量。下单前先用它找到产品编码；回答「还有多少货」「哪些要补货」时使用（lowStockOnly）。";
+    public override string Description => L("hints.erpSearchProducts");
 
     public override string RequiredFeature => ErpFeatures.View;
 
@@ -45,10 +45,10 @@ internal sealed class SearchErpProductsAction(IRequestDispatcher dispatcher) : P
 
 public sealed class GetErpProductStockInput
 {
-    [Description("产品编码（SKU），与 productId 二选一")]
+    [Explained("params.sku")]
     public string? Sku { get; init; }
 
-    [Description("产品 ID")]
+    [Explained("params.productId")]
     public Guid? ProductId { get; init; }
 }
 
@@ -58,9 +58,9 @@ internal sealed class GetErpProductStockAction(IRequestDispatcher dispatcher, Er
 
     public override string ModuleKey => ErpModule.ModuleKey;
 
-    public override string Title => "查看产品库存";
+    public override string Title => L("titles.erpGetProduct");
 
-    public override string Description => "查看一个产品在各仓库的在库、预留、可用数量，以及最近 50 条出入库流水（采购到货、销售发货、调整、调拨）。";
+    public override string Description => L("hints.erpGetProduct");
 
     public override string RequiredFeature => ErpFeatures.View;
 
@@ -80,9 +80,9 @@ internal sealed class GetErpSummaryAction(IRequestDispatcher dispatcher) : Platf
 
     public override string ModuleKey => ErpModule.ModuleKey;
 
-    public override string Title => "进销存概况";
+    public override string Title => L("titles.erpOverview");
 
-    public override string Description => "进销存概况：本月发货金额与到货金额、草稿和待发货的销售订单数、待发货金额、未完成的采购订单数、在售产品数和低库存产品数。回答「这个月卖了多少」「有多少单要发」这类问题时使用。不同货币分别合计，不做换算。";
+    public override string Description => L("hints.erpOverview");
 
     public override string RequiredFeature => ErpFeatures.View;
 
@@ -94,37 +94,37 @@ internal sealed class GetErpSummaryAction(IRequestDispatcher dispatcher) : Platf
 
 public sealed class ErpOrderLineInput
 {
-    [Description("产品编码（SKU），与 productId 二选一")]
+    [Explained("params.sku")]
     public string? Sku { get; init; }
 
-    [Description("产品 ID")]
+    [Explained("params.productId")]
     public Guid? ProductId { get; init; }
 
-    [Description("数量（按产品的计量单位），大于 0")]
+    [Explained("params.lineQuantity")]
     public required decimal Quantity { get; init; }
 
-    [Description("单价；省略时销售订单用产品售价、采购订单用参考采购价")]
+    [Explained("params.unitPrice")]
     public decimal? UnitPrice { get; init; }
 }
 
 public sealed class ListErpSalesOrdersInput
 {
-    [Description("按状态过滤：draft 草稿、confirmed 已确认待发货、partially_shipped 部分发货、shipped 已发货、cancelled 已取消")]
+    [Explained("params.saleStatus")]
     public ErpSalesOrderStatus? Status { get; init; }
 
-    [Description("true 时只看还没发完的订单（confirmed 和 partially_shipped），找待发货的订单时用")]
+    [Explained("params.openSales")]
     public bool Pending { get; init; }
 
-    [Description("只看某个客户的订单（客户 ID）")]
+    [Explained("params.salesOfCompany")]
     public Guid? CompanyId { get; init; }
 
-    [Description("只看某个商机生成的订单（商机 ID）")]
+    [Explained("params.salesOfDeal")]
     public Guid? DealId { get; init; }
 
-    [Description("订单号或客户名称关键字")]
+    [Explained("params.saleSearch")]
     public string? Search { get; init; }
 
-    [Description("最多返回条数，默认 20")]
+    [Explained("params.limit20")]
     public int Limit { get; init; } = 20;
 }
 
@@ -134,9 +134,9 @@ internal sealed class ListErpSalesOrdersAction(IRequestDispatcher dispatcher) : 
 
     public override string ModuleKey => ErpModule.ModuleKey;
 
-    public override string Title => "查询销售订单";
+    public override string Title => L("titles.erpListSales");
 
-    public override string Description => "按状态、客户、商机或订单号查询销售订单，最新的在前，包含订单行。";
+    public override string Description => L("hints.erpListSales");
 
     public override string RequiredFeature => ErpFeatures.View;
 
@@ -150,7 +150,7 @@ internal sealed class ListErpSalesOrdersAction(IRequestDispatcher dispatcher) : 
 
 public sealed class ErpOrderRefInput
 {
-    [Description("订单号（例如 SO-0001、PO-0001）或订单 ID")]
+    [Explained("params.orderNumber")]
     public required string Order { get; init; }
 }
 
@@ -160,9 +160,9 @@ internal sealed class GetErpSalesOrderAction(IRequestDispatcher dispatcher, ErpR
 
     public override string ModuleKey => ErpModule.ModuleKey;
 
-    public override string Title => "查看销售订单";
+    public override string Title => L("titles.erpGetSale");
 
-    public override string Description => "按订单号查看销售订单：客户、来源商机、发货仓库、订单行（含已发、已退数量）、金额、已发货金额、销售成本、毛利和状态。";
+    public override string Description => L("hints.erpGetSale");
 
     public override string RequiredFeature => ErpFeatures.View;
 
@@ -175,28 +175,28 @@ internal sealed class GetErpSalesOrderAction(IRequestDispatcher dispatcher, ErpR
 
 public sealed class CreateErpSalesOrderInput
 {
-    [Description("来源商机 ID；填了它可以省略客户、联系人和货币，自动从商机带出")]
+    [Explained("params.saleDeal")]
     public Guid? DealId { get; init; }
 
-    [Description("客户 ID（客户管理里的客户）")]
+    [Explained("params.saleCompany")]
     public Guid? CompanyId { get; init; }
 
-    [Description("联系人 ID")]
+    [Explained("params.contactId")]
     public Guid? ContactId { get; init; }
 
-    [Description("发货仓库名称；省略为默认仓库")]
+    [Explained("params.shipWarehouse")]
     public string? Warehouse { get; init; }
 
-    [Description("货币代码，例如 CNY；省略时跟随商机，没有商机为空间的默认货币，单价是别的货币时必须填")]
+    [Explained("params.saleCurrency")]
     public string? Currency { get; init; }
 
-    [Description("备注：交货要求、付款条件等")]
+    [Explained("params.saleNote")]
     public string Note { get; init; } = string.Empty;
 
-    [Description("订单行，至少一行")]
+    [Explained("params.lines")]
     public required List<ErpOrderLineInput> Lines { get; init; }
 
-    [Description("建好后立即确认并预留库存；库存不够时整单不建并返回缺货明细。默认只建草稿")]
+    [Explained("params.confirmNow")]
     public bool Confirm { get; init; }
 }
 
@@ -206,9 +206,9 @@ internal sealed class CreateErpSalesOrderAction(IRequestDispatcher dispatcher, E
 
     public override string ModuleKey => ErpModule.ModuleKey;
 
-    public override string Title => "新建销售订单";
+    public override string Title => L("titles.erpCreateSale");
 
-    public override string Description => "新建销售订单（默认是草稿，不占库存）。商机赢单后用 dealId 直接下单；产品用编码指定，先用 erp.search_products 查编码和可用数量。确认后才预留库存，发货用 erp.ship_sales_order。";
+    public override string Description => L("hints.erpCreateSale");
 
     public override string RequiredFeature => ErpFeatures.Sales;
 
@@ -231,9 +231,9 @@ internal sealed class ConfirmErpSalesOrderAction(IRequestDispatcher dispatcher, 
 
     public override string ModuleKey => ErpModule.ModuleKey;
 
-    public override string Title => "确认销售订单";
+    public override string Title => L("titles.erpConfirmSale");
 
-    public override string Description => "确认草稿销售订单并预留库存。任何一行可用数量不够都会整单失败，错误信息列出所有缺货的产品，可以据此起草采购单。";
+    public override string Description => L("hints.erpConfirmSale");
 
     public override string RequiredFeature => ErpFeatures.Sales;
 
@@ -246,40 +246,40 @@ internal sealed class ConfirmErpSalesOrderAction(IRequestDispatcher dispatcher, 
 
 public sealed class ErpQuantityLineInput
 {
-    [Description("产品编码（SKU），与 productId 二选一")]
+    [Explained("params.sku")]
     public string? Sku { get; init; }
 
-    [Description("产品 ID")]
+    [Explained("params.productId")]
     public Guid? ProductId { get; init; }
 
-    [Description("数量（按产品的计量单位），大于 0")]
+    [Explained("params.lineQuantity")]
     public required decimal Quantity { get; init; }
 }
 
 public sealed class ErpDeliveryInput
 {
-    [Description("订单号（例如 SO-0001、PO-0001）或订单 ID")]
+    [Explained("params.orderNumber")]
     public required string Order { get; init; }
 
-    [Description("本次的产品和数量，只发（收）一部分时填写；省略为全部还没发（收）的数量")]
+    [Explained("params.partLines")]
     public IReadOnlyList<ErpQuantityLineInput>? Lines { get; init; }
 
-    [Description("备注，例如快递单号")]
+    [Explained("params.shipNote")]
     public string? Note { get; init; }
 }
 
 public sealed class ErpReturnInput
 {
-    [Description("订单号（例如 SO-0001、PO-0001）或订单 ID")]
+    [Explained("params.orderNumber")]
     public required string Order { get; init; }
 
-    [Description("退货的产品和数量，不超过已发（已收）未退的数量")]
+    [Explained("params.returnLines")]
     public required IReadOnlyList<ErpQuantityLineInput> Lines { get; init; }
 
-    [Description("仓库名称；省略为订单的仓库")]
+    [Explained("params.orderWarehouse")]
     public string? Warehouse { get; init; }
 
-    [Description("退货原因")]
+    [Explained("params.returnReason")]
     public required string Note { get; init; }
 }
 
@@ -289,9 +289,9 @@ internal sealed class ShipErpSalesOrderAction(IRequestDispatcher dispatcher, Erp
 
     public override string ModuleKey => ErpModule.ModuleKey;
 
-    public override string Title => "销售订单发货";
+    public override string Title => L("titles.erpShipSale");
 
-    public override string Description => "登记已确认（或部分发货）的销售订单已经发货：扣减库存、按平均成本记出库流水并生成发货单。可以只发一部分（lines 写本次的产品和数量），省略 lines 为全部未发的数量。只在货确实发出后使用。";
+    public override string Description => L("hints.erpShipSale");
 
     public override string RequiredFeature => ErpFeatures.Sales;
 
@@ -309,9 +309,9 @@ internal sealed class CloseErpSalesOrderAction(IRequestDispatcher dispatcher, Er
 
     public override string ModuleKey => ErpModule.ModuleKey;
 
-    public override string Title => "结束发货";
+    public override string Title => L("titles.erpFinishShipping");
 
-    public override string Description => "部分发货的销售订单不再发剩下的数量（例如客户不要了）：释放剩下的预留库存，订单变为已发货。智能体发起时需要人工审批。";
+    public override string Description => L("hints.erpFinishShipping");
 
     public override string RequiredFeature => ErpFeatures.Sales;
 
@@ -330,9 +330,9 @@ internal sealed class ReturnErpSalesOrderAction(IRequestDispatcher dispatcher, E
 
     public override string ModuleKey => ErpModule.ModuleKey;
 
-    public override string Title => "客户退货";
+    public override string Title => L("titles.erpCustomerReturn");
 
-    public override string Description => "登记客户退回了销售订单里已发出的货：退回的货入库（默认订单的仓库），按发货时的成本冲回，生成退货单，订单的毛利随之减少。只在货确实退回后使用。智能体发起时需要人工审批。";
+    public override string Description => L("hints.erpCustomerReturn");
 
     public override string RequiredFeature => ErpFeatures.Sales;
 
@@ -352,9 +352,9 @@ internal sealed class CancelErpSalesOrderAction(IRequestDispatcher dispatcher, E
 
     public override string ModuleKey => ErpModule.ModuleKey;
 
-    public override string Title => "取消销售订单";
+    public override string Title => L("titles.erpCancelSale");
 
-    public override string Description => "取消草稿或已确认的销售订单，已确认的会释放预留的库存。已发货的订单不能取消。智能体发起时需要人工审批。";
+    public override string Description => L("hints.erpCancelSale");
 
     public override string RequiredFeature => ErpFeatures.Sales;
 
@@ -369,19 +369,19 @@ internal sealed class CancelErpSalesOrderAction(IRequestDispatcher dispatcher, E
 
 public sealed class ListErpPurchaseOrdersInput
 {
-    [Description("按状态过滤：draft 草稿、ordered 已下单待到货、partially_received 部分到货、received 已到货、cancelled 已取消")]
+    [Explained("params.purchaseStatus")]
     public ErpPurchaseOrderStatus? Status { get; init; }
 
-    [Description("true 时只看还没收完的订单（ordered 和 partially_received），找在途的采购单时用")]
+    [Explained("params.openPurchases")]
     public bool Pending { get; init; }
 
-    [Description("只看某个供应商的订单（客户管理里的客户 ID）")]
+    [Explained("params.purchasesOfSupplier")]
     public Guid? SupplierId { get; init; }
 
-    [Description("订单号或供应商名称关键字")]
+    [Explained("params.purchaseSearch")]
     public string? Search { get; init; }
 
-    [Description("最多返回条数，默认 20")]
+    [Explained("params.limit20")]
     public int Limit { get; init; } = 20;
 }
 
@@ -391,9 +391,9 @@ internal sealed class ListErpPurchaseOrdersAction(IRequestDispatcher dispatcher)
 
     public override string ModuleKey => ErpModule.ModuleKey;
 
-    public override string Title => "查询采购订单";
+    public override string Title => L("titles.erpListPurchases");
 
-    public override string Description => "按状态、供应商或订单号查询采购订单，最新的在前，包含订单行。起草补货采购单前先看看是否已经有在途的订单。";
+    public override string Description => L("hints.erpListPurchases");
 
     public override string RequiredFeature => ErpFeatures.View;
 
@@ -407,22 +407,22 @@ internal sealed class ListErpPurchaseOrdersAction(IRequestDispatcher dispatcher)
 
 public sealed class CreateErpPurchaseOrderInput
 {
-    [Description("供应商 ID（客户管理里的客户；没有时先用 crm.create_company 建）")]
+    [Explained("params.supplierId")]
     public required Guid SupplierId { get; init; }
 
-    [Description("收货仓库名称；省略为默认仓库")]
+    [Explained("params.receiveWarehouse")]
     public string? Warehouse { get; init; }
 
-    [Description("货币代码，例如 CNY；只有就是空间的默认货币时才省略")]
+    [Explained("params.dealCurrency")]
     public string? Currency { get; init; }
 
-    [Description("预计到货日期，例如 2026-11-01")]
+    [Explained("params.expectedDate")]
     public DateOnly? ExpectedDate { get; init; }
 
-    [Description("备注")]
+    [Explained("fields.note")]
     public string Note { get; init; } = string.Empty;
 
-    [Description("订单行，至少一行")]
+    [Explained("params.lines")]
     public required List<ErpOrderLineInput> Lines { get; init; }
 }
 
@@ -432,9 +432,9 @@ internal sealed class CreateErpPurchaseOrderAction(IRequestDispatcher dispatcher
 
     public override string ModuleKey => ErpModule.ModuleKey;
 
-    public override string Title => "起草采购订单";
+    public override string Title => L("titles.erpDraftPurchase");
 
-    public override string Description => "起草采购订单（草稿，不会发给供应商）。补货时数量可以参考补货提醒线与当前可用数量的差额；单价省略时用产品的参考采购价。正式下单用 erp.place_purchase_order。";
+    public override string Description => L("hints.erpDraftPurchase");
 
     public override string RequiredFeature => ErpFeatures.Purchase;
 
@@ -456,9 +456,9 @@ internal sealed class PlaceErpPurchaseOrderAction(IRequestDispatcher dispatcher,
 
     public override string ModuleKey => ErpModule.ModuleKey;
 
-    public override string Title => "采购下单";
+    public override string Title => L("titles.erpPlacePurchase");
 
-    public override string Description => "把草稿采购订单正式下单（表示已发给供应商，之后不能修改）。涉及付款，智能体发起时需要人工审批。";
+    public override string Description => L("hints.erpPlacePurchase");
 
     public override string RequiredFeature => ErpFeatures.Purchase;
 
@@ -477,9 +477,9 @@ internal sealed class ReceiveErpPurchaseOrderAction(IRequestDispatcher dispatche
 
     public override string ModuleKey => ErpModule.ModuleKey;
 
-    public override string Title => "采购到货";
+    public override string Title => L("titles.erpReceivePurchase");
 
-    public override string Description => "登记已下单（或部分到货）的采购订单到货：入库、按采购单价重算移动加权平均成本并生成收货单。可以只收一部分（lines 写本次的产品和数量），省略 lines 为全部未到的数量。只在货确实到了以后使用。";
+    public override string Description => L("hints.erpReceivePurchase");
 
     public override string RequiredFeature => ErpFeatures.Purchase;
 
@@ -497,9 +497,9 @@ internal sealed class CloseErpPurchaseOrderAction(IRequestDispatcher dispatcher,
 
     public override string ModuleKey => ErpModule.ModuleKey;
 
-    public override string Title => "结束收货";
+    public override string Title => L("titles.erpFinishReceiving");
 
-    public override string Description => "部分到货的采购订单剩下的不再等（例如供应商缺货）：订单变为已到货。智能体发起时需要人工审批。";
+    public override string Description => L("hints.erpFinishReceiving");
 
     public override string RequiredFeature => ErpFeatures.Purchase;
 
@@ -518,9 +518,9 @@ internal sealed class ReturnErpPurchaseOrderAction(IRequestDispatcher dispatcher
 
     public override string ModuleKey => ErpModule.ModuleKey;
 
-    public override string Title => "退货给供应商";
+    public override string Title => L("titles.erpSupplierReturn");
 
-    public override string Description => "登记把采购订单里已收到的货退给供应商：从仓库出库（只能动用可用数量，已预留给销售订单的不能退），按平均成本记出库，生成退货单。只在货确实退出后使用。智能体发起时需要人工审批。";
+    public override string Description => L("hints.erpSupplierReturn");
 
     public override string RequiredFeature => ErpFeatures.Purchase;
 
@@ -536,25 +536,25 @@ internal sealed class ReturnErpPurchaseOrderAction(IRequestDispatcher dispatcher
 
 public sealed class AdjustErpStockInput
 {
-    [Description("产品编码（SKU），与 productId 二选一")]
+    [Explained("params.sku")]
     public string? Sku { get; init; }
 
-    [Description("产品 ID")]
+    [Explained("params.productId")]
     public Guid? ProductId { get; init; }
 
-    [Description("仓库名称；省略为默认仓库")]
+    [Explained("params.warehouse")]
     public string? Warehouse { get; init; }
 
-    [Description("变化数量：入库为正、出库为负，与 countedQuantity 二选一")]
+    [Explained("params.stockChange")]
     public decimal? Quantity { get; init; }
 
-    [Description("盘点后的实际数量，与 quantity 二选一")]
+    [Explained("params.stockCounted")]
     public decimal? CountedQuantity { get; init; }
 
-    [Description("增加库存时的单位成本（产品货币），例如期初录入的进价；省略按当前平均成本")]
+    [Explained("params.stockUnitCost")]
     public decimal? UnitCost { get; init; }
 
-    [Description("原因，例如期初录入、盘点、报损")]
+    [Explained("params.adjustReason")]
     public required string Note { get; init; }
 }
 
@@ -564,9 +564,9 @@ internal sealed class AdjustErpStockAction(IRequestDispatcher dispatcher, ErpRef
 
     public override string ModuleKey => ErpModule.ModuleKey;
 
-    public override string Title => "调整库存";
+    public override string Title => L("titles.erpAdjustStock");
 
-    public override string Description => "手工调整库存（期初录入、盘点、报损），会记一条调整流水；期初录入时可以带上 unitCost（进价）作为库存成本。采购到货、销售发货和退货不要用它，分别用 erp.receive_purchase_order、erp.ship_sales_order、erp.return_sales_order、erp.return_purchase_order。智能体发起时需要人工审批。";
+    public override string Description => L("hints.erpAdjustStock");
 
     public override string RequiredFeature => ErpFeatures.Inventory;
 
@@ -586,34 +586,34 @@ internal sealed class AdjustErpStockAction(IRequestDispatcher dispatcher, ErpRef
 
 public sealed class CreateErpProductInput
 {
-    [Description("产品编码（SKU），空间内唯一，不能含空格；保存时转为大写")]
+    [Explained("params.newSku")]
     public required string Sku { get; init; }
 
-    [Description("产品名称")]
+    [Explained("params.productName")]
     public required string Name { get; init; }
 
-    [Description("计量单位，例如件、箱、千克、小时，默认件")]
-    public string Unit { get; init; } = "件";
+    [Explained("params.productUnit")]
+    public string Unit { get; init; } = L("erp.piece");
 
-    [Description("分类")]
+    [Explained("params.category")]
     public string Category { get; init; } = string.Empty;
 
-    [Description("描述：规格、型号等")]
+    [Explained("params.productDescription")]
     public string Description { get; init; } = string.Empty;
 
-    [Description("标准售价")]
+    [Explained("params.salesPrice")]
     public decimal? Price { get; init; }
 
-    [Description("参考采购价")]
+    [Explained("params.purchasePrice")]
     public decimal? Cost { get; init; }
 
-    [Description("价格的货币代码，例如 CNY；只有就是空间的默认货币时才省略")]
+    [Explained("params.priceCurrency")]
     public string? Currency { get; init; }
 
-    [Description("是否管理库存；服务类产品设为 false，下单不占库存。默认 true")]
+    [Explained("params.tracked")]
     public bool TrackInventory { get; init; } = true;
 
-    [Description("补货提醒线：可用数量降到它或以下时触发低库存事件")]
+    [Explained("params.reorderPoint")]
     public decimal? ReorderPoint { get; init; }
 }
 
@@ -623,9 +623,9 @@ internal sealed class CreateErpProductAction(IRequestDispatcher dispatcher) : Pl
 
     public override string ModuleKey => ErpModule.ModuleKey;
 
-    public override string Title => "新建产品";
+    public override string Title => L("titles.erpCreateProduct");
 
-    public override string Description => "新建产品。新建前先用 erp.search_products 确认还没有这个产品；新产品库存为 0，期初数量用 erp.adjust_stock 录入。";
+    public override string Description => L("hints.erpCreateProduct");
 
     public override string RequiredFeature => ErpFeatures.Inventory;
 
@@ -661,13 +661,13 @@ internal sealed class ErpRefs(IAppDbContext db)
 
         if (string.IsNullOrWhiteSpace(sku))
         {
-            throw Invalid(field, "请提供产品编码（sku）或产品 ID。");
+            throw Invalid(field, L("erp.productMissing"));
         }
 
         var normalized = ErpProductHandlers.NormalizeSku(sku);
         return await db.ErpProducts.AsNoTracking().Where(p => p.Sku == normalized).Select(p => (Guid?)p.Id)
                    .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false)
-               ?? throw Invalid(field, $"找不到编码为「{sku.Trim()}」的产品，可以先用 erp.search_products 按名称搜索。");
+               ?? throw Invalid(field, L("erp.skuNotFound", ("sku", sku.Trim())));
     }
 
     public async Task<IReadOnlyList<ErpOrderLineRequest>> LinesAsync(IReadOnlyList<ErpOrderLineInput> lines, CancellationToken cancellationToken)
@@ -727,7 +727,7 @@ internal sealed class ErpRefs(IAppDbContext db)
             .Select(w => new { w.Id, w.Name }).ToListAsync(cancellationToken).ConfigureAwait(false);
         var wanted = name.Trim();
         return warehouses.FirstOrDefault(w => string.Equals(w.Name, wanted, StringComparison.OrdinalIgnoreCase))?.Id
-               ?? throw Invalid("warehouse", $"没有名为「{wanted}」的仓库，可选：{string.Join("、", warehouses.Select(w => w.Name))}。");
+               ?? throw Invalid("warehouse", L("erp.noWarehouse", ("name", wanted), ("warehouses", Listed(warehouses.Select(w => w.Name)))));
     }
 
     /// <summary>

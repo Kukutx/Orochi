@@ -25,17 +25,17 @@ internal sealed class TabularFileReader : ITabularFileReader
 
         if (rows.Count == 0)
         {
-            throw new TabularFileException("file.empty", "文件里没有内容。");
+            throw new TabularFileException("file.empty", L("files.nothingInside"));
         }
 
         var header = rows[0];
         var width = rows.Max(r => r.Cells.Count);
         var headers = Enumerable.Range(0, width)
-            .Select(i => header.Cell(i).Trim() is { Length: > 0 } text ? text : $"第 {i + 1} 列")
+            .Select(i => header.Cell(i).Trim() is { Length: > 0 } text ? text : L("files.column", ("number", i + 1)))
             .ToList();
         if (rows.Count == 1)
         {
-            throw new TabularFileException("file.empty", "文件里只有表头，没有数据行。");
+            throw new TabularFileException("file.empty", L("files.onlyHeader"));
         }
 
         return new TabularData(format, headers, rows.Skip(1).ToList());
@@ -43,17 +43,17 @@ internal sealed class TabularFileReader : ITabularFileReader
 
     private static string Unsupported(string extension) => extension switch
     {
-        ".xls" or ".et" => $"暂不支持旧版 {extension} 文件，请用 Excel 或 WPS 另存为 .xlsx 或 .csv 后再上传。",
-        "" => "请上传 .csv 或 .xlsx 文件。",
-        _ => $"暂不支持 {extension} 文件，请上传 .csv 或 .xlsx 文件。",
+        ".xls" or ".et" => L("files.oldSpreadsheet", ("extension", extension)),
+        "" => L("files.needSpreadsheet"),
+        _ => L("files.notSpreadsheet", ("extension", extension)),
     };
 
     private static List<TabularRow> ReadSpreadsheet(Stream content, TabularLimits limits, CancellationToken cancellationToken)
     {
         using var document = OpenXmlFiles.Open(
             () => SpreadsheetDocument.Open(content, false, OpenXmlFiles.Settings),
-            () => new TabularFileException("file.unreadable", "无法打开这个 Excel 文件，可能已损坏、加了密码，或者扩展名和实际格式不符。"));
-        var workbook = document.WorkbookPart ?? throw new TabularFileException("file.unreadable", "这个 Excel 文件里没有工作表。");
+            () => new TabularFileException("file.unreadable", L("files.cannotOpenExcel")));
+        var workbook = document.WorkbookPart ?? throw new TabularFileException("file.unreadable", L("files.noSheet"));
         var cells = new SpreadsheetCells(workbook);
         foreach (var (_, part) in SpreadsheetCells.VisibleSheets(workbook))
         {
@@ -192,7 +192,7 @@ internal sealed class TabularFileReader : ITabularFileReader
         // 第一行是表头，不计入数据行数。
         if (rows.Count > limits.MaxRows)
         {
-            throw new TabularFileException("file.too_many_rows", $"表格超过 {limits.MaxRows} 行，请拆分成多个文件导入。");
+            throw new TabularFileException("file.too_many_rows", L("files.rowsMax", ("max", limits.MaxRows)));
         }
 
         rows.Add(row);
@@ -237,5 +237,5 @@ internal sealed class TabularFileReader : ITabularFileReader
     }
 
     private static TabularFileException TooManyColumns(TabularLimits limits)
-        => new("file.too_many_columns", $"表格超过 {limits.MaxColumns} 列，请删掉不需要的列后再上传。");
+        => new("file.too_many_columns", L("files.columnsMax", ("max", limits.MaxColumns)));
 }

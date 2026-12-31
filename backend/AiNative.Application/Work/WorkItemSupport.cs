@@ -111,7 +111,7 @@ internal sealed class WorkItemWorkflow(
         await WakeAsync(
             agentId,
             actor.IsAgent ? WakeupSource.Delegation : WakeupSource.Assignment,
-            $"任务 {WorkItemMapping.KeyOf(item.Number)}《{item.Title}》被指派给你",
+            L("tasks.wakeAssigned", ("task", WorkItemMapping.KeyOf(item.Number)), ("title", item.Title)),
             item.Id,
             actor,
             cancellationToken).ConfigureAwait(false);
@@ -126,7 +126,7 @@ internal sealed class WorkItemWorkflow(
         }
 
         var preview = body.Length > 120 ? body[..120] + "…" : body;
-        await WakeAsync(agentId, WakeupSource.Comment, $"任务 {WorkItemMapping.KeyOf(item.Number)} 有新评论：{preview}", item.Id, actor, cancellationToken)
+        await WakeAsync(agentId, WakeupSource.Comment, L("tasks.wakeComment", ("task", WorkItemMapping.KeyOf(item.Number)), ("comment", preview)), item.Id, actor, cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -167,11 +167,11 @@ internal sealed class WorkItemWorkflow(
             return;
         }
 
-        var verb = item.Status == WorkItemStatus.Done ? "已完成" : "已取消";
+        var verb = item.Status == WorkItemStatus.Done ? L("tasks.doneWord") : L("runs.cancelled");
         await WakeAsync(
             parentAgentId,
             WakeupSource.Delegation,
-            $"子任务 {WorkItemMapping.KeyOf(item.Number)}《{item.Title}》{verb}",
+            L("tasks.wakeSubtask", ("task", WorkItemMapping.KeyOf(item.Number)), ("title", item.Title), ("outcome", verb)),
             parent.Id,
             actor,
             cancellationToken).ConfigureAwait(false);
@@ -192,7 +192,7 @@ internal sealed class WorkItemWorkflow(
         await WakeAsync(
             agentId,
             WakeupSource.Dependency,
-            $"任务 {WorkItemMapping.KeyOf(successor.Number)}《{successor.Title}》不再等待前置任务 {WorkItemMapping.KeyOf(predecessor.Number)}，可以开始了",
+            L("tasks.wakeNoLongerWaits", ("task", WorkItemMapping.KeyOf(successor.Number)), ("title", successor.Title), ("predecessor", WorkItemMapping.KeyOf(predecessor.Number))),
             successor.Id,
             actor,
             cancellationToken).ConfigureAwait(false);
@@ -229,13 +229,13 @@ internal sealed class WorkItemWorkflow(
             .OrderBy(w => w.Number)
             .Select(w => new { w.Id, w.Number, w.Title, AgentId = w.AssigneeAgentId!.Value })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
-        var verb = item.Status == WorkItemStatus.Done ? "已完成" : "已取消";
+        var verb = item.Status == WorkItemStatus.Done ? L("tasks.doneWord") : L("runs.cancelled");
         foreach (var task in ready)
         {
             await WakeAsync(
                 task.AgentId,
                 WakeupSource.Dependency,
-                $"前置任务 {WorkItemMapping.KeyOf(item.Number)}《{item.Title}》{verb}，任务 {WorkItemMapping.KeyOf(task.Number)}《{task.Title}》可以开始了",
+                L("tasks.wakePredecessor", ("predecessor", WorkItemMapping.KeyOf(item.Number)), ("predecessorTitle", item.Title), ("outcome", verb), ("task", WorkItemMapping.KeyOf(task.Number)), ("title", task.Title)),
                 task.Id,
                 actor,
                 cancellationToken).ConfigureAwait(false);
@@ -253,7 +253,7 @@ internal sealed class WorkItemWorkflow(
 
         if (status == AgentStatus.Terminated)
         {
-            throw new ConflictException("agent.terminated", "不能把任务指派给已终止的智能体。");
+            throw new ConflictException("agent.terminated", L("tasks.terminatedAgent"));
         }
     }
 

@@ -94,7 +94,7 @@ internal sealed class WorkflowCommandHandlers(
         if (request.Request.ExpectedUpdatedAt is { } expected)
         {
             await OptimisticConcurrency.EnsureUnchangedAsync(
-                db.Workflows, workflow.Id, expected, now, "workflow.modified", "工作流刚被其他人修改过，已刷新为最新内容，请确认后再保存。", cancellationToken)
+                db.Workflows, workflow.Id, expected, now, "workflow.modified", L("conflict.workflow"), cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -130,7 +130,7 @@ internal sealed class WorkflowCommandHandlers(
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         foreach (var runId in active)
         {
-            await CancelAsync(runId, "所属工作流已删除", cancellationToken).ConfigureAwait(false);
+            await CancelAsync(runId, L("workflows.deletedCancel"), cancellationToken).ConfigureAwait(false);
         }
 
         // 运行记录随工作流级联删除。
@@ -144,7 +144,7 @@ internal sealed class WorkflowCommandHandlers(
         var workflow = await FindAsync(request.Id, cancellationToken).ConfigureAwait(false);
         if (workflow.TriggerKind != WorkflowTriggerKind.Webhook)
         {
-            throw new ConflictException("workflow.not_webhook", "这个工作流不是 Webhook 触发，没有 Webhook 地址。");
+            throw new ConflictException("workflow.not_webhook", L("workflows.noWebhook"));
         }
 
         // 不改 UpdatedAt：它是编辑定义时的并发版本，换地址不影响正在编辑的人保存。
@@ -159,18 +159,18 @@ internal sealed class WorkflowCommandHandlers(
                        ?? throw new NotFoundException("workflow", request.WorkflowId);
         if (scope.WorkflowId == workflow.Id)
         {
-            throw new ConflictException("workflow.recursive", "工作流不能在自己的步骤里运行自己。");
+            throw new ConflictException("workflow.recursive", L("workflows.runsItself"));
         }
 
         if (scope.ChildDepth > options.Value.MaxTriggerDepth)
         {
-            throw new ConflictException("workflow.too_deep", $"工作流嵌套运行超过 {options.Value.MaxTriggerDepth} 层，已停止。");
+            throw new ConflictException("workflow.too_deep", L("workflows.nesting", ("max", options.Value.MaxTriggerDepth)));
         }
 
         var input = request.Input is { ValueKind: not (JsonValueKind.Null or JsonValueKind.Undefined) } value ? value : PlatformJson.ToElement(new { });
         if (input.ValueKind != JsonValueKind.Object)
         {
-            throw new ValidationFailedException(new Dictionary<string, string[]> { ["input"] = ["运行参数必须是 JSON 对象。"] });
+            throw new ValidationFailedException(new Dictionary<string, string[]> { ["input"] = [L("workflows.inputObject")] });
         }
 
         var actors = await ActorNames.ResolveAsync(db, [tenant.Actor], cancellationToken).ConfigureAwait(false);
@@ -189,9 +189,9 @@ internal sealed class WorkflowCommandHandlers(
     public async Task<WorkflowRunSummaryDto> HandleAsync(CancelWorkflowRunCommand request, CancellationToken cancellationToken)
     {
         var actors = await ActorNames.ResolveAsync(db, [tenant.Actor], cancellationToken).ConfigureAwait(false);
-        if (!await CancelAsync(request.RunId, $"已被{actors(tenant.Actor).Name ?? "系统"}取消", cancellationToken).ConfigureAwait(false))
+        if (!await CancelAsync(request.RunId, L("workflows.cancelledBy", ("name", actors(tenant.Actor).Name ?? L("common.system"))), cancellationToken).ConfigureAwait(false))
         {
-            throw new ConflictException("workflow_run.finished", "这次运行已经结束。");
+            throw new ConflictException("workflow_run.finished", L("workflows.runEnded"));
         }
 
         var run = await db.WorkflowRuns.AsNoTracking().FirstAsync(r => r.Id == request.RunId, cancellationToken).ConfigureAwait(false);
@@ -236,7 +236,7 @@ internal sealed class WorkflowCommandHandlers(
                     .SetProperty(a => a.Status, ApprovalStatus.Rejected)
                     .SetProperty(a => a.DecidedByUserId, tenant.Actor.IsUser ? tenant.Actor.Id : null)
                     .SetProperty(a => a.DecidedAt, now)
-                    .SetProperty(a => a.DecisionNote, $"工作流运行{reason}")
+                    .SetProperty(a => a.DecisionNote, L("workflows.runCancelled", ("reason", reason)))
                     .SetProperty(a => a.UpdatedAt, now), cancellationToken)
                 .ConfigureAwait(false);
             if (rejected > 0)
@@ -249,7 +249,7 @@ internal sealed class WorkflowCommandHandlers(
                          cancellationToken).ConfigureAwait(false))
             {
                 // 抛出后整个事务回滚，运行保持原状，动作完成后会照常恢复它。
-                throw new ConflictException("workflow_run.approval_executing", "审批已通过，动作正在执行，请等动作完成后再操作。");
+                throw new ConflictException("workflow_run.approval_executing", L("workflows.actionRunning"));
             }
         }
 
@@ -285,7 +285,7 @@ internal sealed class WorkflowCommandHandlers(
     private Actor RequireOwner()
         => tenant.Actor.Kind is ActorKind.User or ActorKind.Agent
             ? tenant.Actor
-            : throw new ForbiddenException("工作流必须由成员或智能体保存，运行时以保存者的身份和权限执行。");
+            : throw new ForbiddenException(L("workflows.ownerNeeded"));
 
     private async Task<Workflow> FindAsync(Guid id, CancellationToken cancellationToken)
         => await db.Workflows.FirstOrDefaultAsync(w => w.Id == id, cancellationToken).ConfigureAwait(false)

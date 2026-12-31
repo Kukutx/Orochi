@@ -28,53 +28,53 @@ internal sealed class CrmModule : IPlatformModule
 
     public string Key => ModuleKey;
 
-    public string Name => "客户管理";
+    public string Name => L("modules.crm");
 
-    public string Description => "客户、联系人、商机与跟进记录：销售阶段看板与成交预测；智能体可以查询和录入客户信息，商机推进、赢单可以触发自动化工作流。";
+    public string Description => L("hints.moduleCrm");
 
     public bool IsCore => false;
 
     public bool EnabledByDefault => true;
 
-    public IReadOnlyList<FeatureDefinition> Features { get; } =
+    public IReadOnlyList<FeatureDefinition> Features =>
     [
-        new(CrmFeatures.View, "查看客户、联系人、商机与跟进记录", ModuleKey),
-        new(CrmFeatures.Manage, "新建、编辑、删除客户、联系人与商机，记录跟进", ModuleKey),
-        new(CrmFeatures.Configure, "配置销售阶段和自定义字段", ModuleKey),
+        new(CrmFeatures.View, L("permissions.crmView"), ModuleKey),
+        new(CrmFeatures.Manage, L("permissions.crmManage"), ModuleKey),
+        new(CrmFeatures.Configure, L("permissions.crmConfigure"), ModuleKey),
     ];
 
-    public IReadOnlyList<PlatformEventDefinition> Events { get; } =
+    public IReadOnlyList<PlatformEventDefinition> Events =>
     [
         new(
             CrmEventKeys.CompanyCreated,
-            "新客户",
+            L("events.companyCreated"),
             ModuleKey,
             CrmFeatures.View,
-            "新建客户时触发（表格导入的不触发）。载荷：trigger.company 为客户（id、name、industry、website、phone、address、description、tags、owner、customFields 等，customFields 的键为自定义字段标识），trigger.actor 为创建者（kind、id、name）。"),
+            L("events.companyCreatedHint")),
         new(
             CrmEventKeys.ContactCreated,
-            "新联系人",
+            L("events.contactCreated"),
             ModuleKey,
             CrmFeatures.View,
-            "新建联系人时触发（表格导入的不触发）。载荷：trigger.contact 为联系人（id、name、companyId、companyName、title、email、phone、tags、owner、customFields 等），trigger.actor 为创建者。"),
+            L("events.contactCreatedHint")),
         new(
             CrmEventKeys.DealCreated,
-            "新商机",
+            L("events.dealCreated"),
             ModuleKey,
             CrmFeatures.View,
-            "新建商机时触发。载荷：trigger.deal 为商机（id、title、companyId、companyName、contactName、stageName、status、amount、currency、expectedCloseDate、owner、customFields 等），trigger.actor 为创建者。"),
+            L("events.dealCreatedHint")),
         new(
             CrmEventKeys.DealStageChanged,
-            "商机阶段变化",
+            L("events.dealMoved"),
             ModuleKey,
             CrmFeatures.View,
-            "商机移到另一个销售阶段时触发（包括赢单、输单）。载荷：trigger.deal 为变化后的商机，trigger.from / trigger.to 为变化前后的阶段（id、name、probability、kind：open 进行中 / won 赢单 / lost 输单），trigger.note 为推进说明（可能为空），trigger.actor 为操作者。只关心赢单可以用过滤条件 trigger.to.kind == 'won'。"),
+            L("events.dealMovedHint")),
         new(
             CrmEventKeys.ActivityLogged,
-            "新跟进记录",
+            L("events.activityLogged"),
             ModuleKey,
             CrmFeatures.View,
-            "记录电话、会议、邮件或备注时触发（阶段变化的自动记录不触发）。载荷：trigger.activity 为跟进记录（kind：note / call / meeting / email，content、occurredAt、companyId、companyName、contactId、contactName、dealId、dealTitle），trigger.actor 为记录者。"),
+            L("events.activityLoggedHint")),
     ];
 }
 

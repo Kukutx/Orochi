@@ -126,7 +126,7 @@ internal sealed class ActionInvoker(
     RestrictedAccess restricted,
     ILogger<ActionInvoker> logger) : IActionInvoker
 {
-    private static readonly ConcurrentDictionary<Type, JsonElement> SchemaCache = new();
+    private static readonly ConcurrentDictionary<(Type Input, string Language), JsonElement> SchemaCache = new();
 
     private readonly IReadOnlyList<IPlatformAction> _actions = [.. actions.OrderBy(a => a.Key, StringComparer.Ordinal)];
 
@@ -177,7 +177,7 @@ internal sealed class ActionInvoker(
     public JsonElement GetInputSchema(IPlatformAction action)
         => action is IDynamicPlatformAction dynamic
             ? dynamic.InputSchema
-            : SchemaCache.GetOrAdd(action.InputType, static type => AIJsonUtilities.CreateJsonSchema(type, serializerOptions: PlatformJson.Options));
+            : SchemaCache.GetOrAdd((action.InputType, Texts.Language), static key => AIJsonUtilities.CreateJsonSchema(key.Input, serializerOptions: PlatformJson.Options));
 
     public async Task<IReadOnlyCollection<string>> GetInputRestrictionsAsync(string key, JsonElement input, CancellationToken cancellationToken = default)
     {
@@ -198,7 +198,7 @@ internal sealed class ActionInvoker(
         var action = await FindAsync(key, cancellationToken).ConfigureAwait(false);
         if (action is null || !await modules.IsEnabledAsync(action.ModuleKey, cancellationToken).ConfigureAwait(false))
         {
-            return new ActionInvocationResult(ActionInvocationStatus.NotFound, Error: $"动作 {key} 不存在或所属模块未启用。");
+            return new ActionInvocationResult(ActionInvocationStatus.NotFound, Error: L("actions.unavailable", ("action", key)));
         }
 
         using var span = Telemetry.StartAction(action.Key);
@@ -225,7 +225,7 @@ internal sealed class ActionInvoker(
     {
         if (!tenant.Can(action.RequiredFeature))
         {
-            return new ActionInvocationResult(ActionInvocationStatus.Forbidden, Error: $"缺少权限 {action.RequiredFeature}。");
+            return new ActionInvocationResult(ActionInvocationStatus.Forbidden, Error: L("access.missing", ("permission", action.RequiredFeature)));
         }
 
         object? typedInput;
@@ -237,12 +237,12 @@ internal sealed class ActionInvoker(
         }
         catch (JsonException ex)
         {
-            return new ActionInvocationResult(ActionInvocationStatus.InvalidInput, Error: $"输入不合法：{ex.Message}");
+            return new ActionInvocationResult(ActionInvocationStatus.InvalidInput, Error: L("actions.invalidInput", ("reason", ex.Message)));
         }
 
         if (typedInput is null)
         {
-            return new ActionInvocationResult(ActionInvocationStatus.InvalidInput, Error: "输入不能为空。");
+            return new ActionInvocationResult(ActionInvocationStatus.InvalidInput, Error: L("actions.emptyInput"));
         }
 
         var validationError = await ValidateAsync(action.InputType, typedInput, cancellationToken).ConfigureAwait(false);
@@ -339,9 +339,9 @@ internal sealed class ActionInvoker(
 
         var context = new ValidationContext<object>(input);
         var result = await validator.ValidateAsync(context, cancellationToken).ConfigureAwait(false);
-        return result.IsValid ? null : string.Join("；", result.Errors.Select(e => $"{e.PropertyName}: {e.ErrorMessage}"));
+        return result.IsValid ? null : Messages(result.Errors.Select(e => $"{e.PropertyName}: {e.ErrorMessage}"));
     }
 
     private static string FormatErrors(IReadOnlyDictionary<string, string[]> errors)
-        => string.Join("；", errors.Select(kv => $"{kv.Key}: {string.Join("，", kv.Value)}"));
+        => Messages(errors.Select(kv => $"{kv.Key}: {Listed(kv.Value)}"));
 }

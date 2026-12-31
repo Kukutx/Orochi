@@ -44,7 +44,7 @@ internal sealed class WorkflowScheduleTrigger(
             return false;
         }
 
-        var trigger = PlatformJson.ToElement(new { scheduledAt = dueAt, actor = new { kind = ActorKind.System, name = "定时触发" } });
+        var trigger = PlatformJson.ToElement(new { scheduledAt = dueAt, actor = new { kind = ActorKind.System, name = L("workflows.scheduled") } });
         var run = WorkflowRuns.Create(workflow, WorkflowTriggerKind.Schedule, null, Actor.System, trigger, default, scope);
         db.WorkflowRuns.Add(run);
         changes.Publish(RealtimeEntities.WorkflowRun, run.Id, RealtimeChangeKind.Created);

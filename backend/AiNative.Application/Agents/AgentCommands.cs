@@ -44,7 +44,7 @@ public sealed class SaveAgentRequestValidator : AbstractValidator<SaveAgentReque
         RuleFor(x => x.Instructions).MaximumLength(20_000);
         RuleFor(x => x.HeartbeatIntervalSeconds)
             .Must(v => v == 0 || v is >= 60 and <= 86_400)
-            .WithMessage("心跳间隔为 0（不定时）或 60 到 86400 秒之间。");
+            .WithMessage(_ => L("agents.heartbeatRange"));
         RuleFor(x => x.MonthlyBudgetUsd).GreaterThanOrEqualTo(0);
         RuleForEach(x => x.Permissions).NotEmpty().MaximumLength(100);
         RuleForEach(x => x.ApprovalRequiredActions).NotEmpty().MaximumLength(100);
@@ -114,7 +114,7 @@ internal sealed class AgentCommandHandlers(
         var agent = await FindAsync(request.Id, cancellationToken).ConfigureAwait(false);
         if (request.Paused)
         {
-            agent.Pause("手动暂停");
+            agent.Pause(L("agents.pausedByHand"));
         }
         else
         {
@@ -129,7 +129,7 @@ internal sealed class AgentCommandHandlers(
     {
         var agent = await FindAsync(request.Id, cancellationToken).ConfigureAwait(false);
         agent.Status = AgentStatus.Terminated;
-        agent.PauseReason = "已终止";
+        agent.PauseReason = L("agents.terminated");
         var now = clock.GetUtcNow();
         await db.WakeupRequests
             .Where(w => w.AgentId == agent.Id && w.Status == WakeupStatus.Queued)
@@ -152,7 +152,7 @@ internal sealed class AgentCommandHandlers(
         var agent = await FindAsync(request.AgentId, cancellationToken).ConfigureAwait(false);
         if (agent.Status == AgentStatus.Terminated)
         {
-            throw new ConflictException("agent.terminated", "已终止的智能体不能唤醒。");
+            throw new ConflictException("agent.terminated", L("agents.cannotWakeTerminated"));
         }
 
         if (request.Request.WorkItemId is { } workItemId
@@ -164,7 +164,7 @@ internal sealed class AgentCommandHandlers(
         var item = new WakeupItem
         {
             Source = tenant.Actor.IsAgent ? WakeupSource.Delegation : WakeupSource.OnDemand,
-            Reason = string.IsNullOrWhiteSpace(request.Request.Reason) ? "手动唤醒" : request.Request.Reason.Trim(),
+            Reason = string.IsNullOrWhiteSpace(request.Request.Reason) ? L("agents.wokenByHand") : request.Request.Reason.Trim(),
             WorkItemId = request.Request.WorkItemId,
             RequestedAt = clock.GetUtcNow(),
             RestrictedTo = restricted.Carried,
@@ -181,7 +181,7 @@ internal sealed class AgentCommandHandlers(
         {
             throw new ValidationFailedException(new Dictionary<string, string[]>
             {
-                [nameof(SaveAgentRequest.ModelProvider)] = [$"未配置模型提供方 {provider}。"],
+                [nameof(SaveAgentRequest.ModelProvider)] = [L("agents.providerNotSet", ("provider", provider))],
             });
         }
 

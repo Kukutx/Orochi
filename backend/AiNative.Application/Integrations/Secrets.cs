@@ -92,7 +92,7 @@ public static partial class SecretTemplate
             }
 
             var name = match.Groups[1].Value;
-            builder.Append(values.TryGetValue(name, out var value) ? value : throw new SecretUnavailableException($"密钥「{name}」不存在。"));
+            builder.Append(values.TryGetValue(name, out var value) ? value : throw new SecretUnavailableException(L("secrets.notFoundNamed", ("name", name))));
             position = match.Index + match.Length;
         }
 
@@ -307,13 +307,13 @@ public sealed class CreateTenantSecretCommandValidator : AbstractValidator<Creat
 
     public CreateTenantSecretCommandValidator()
     {
-        RuleFor(x => x.Request.Name).NotEmpty().WithMessage("请填写名称。")
-            .Matches(SecretTemplate.NamePattern()).WithMessage("名称以大写字母开头，只能包含大写字母、数字和下划线，最长 64 个字符，例如 GITHUB_TOKEN。")
+        RuleFor(x => x.Request.Name).NotEmpty().WithMessage(_ => L("validation.nameMissing"))
+            .Matches(SecretTemplate.NamePattern()).WithMessage(_ => L("secrets.name"))
             .OverridePropertyName("name");
-        RuleFor(x => x.Request.Value).NotEmpty().WithMessage("请填写密钥的值。")
-            .MaximumLength(MaxValueLength).WithMessage($"值不能超过 {MaxValueLength} 个字符。")
+        RuleFor(x => x.Request.Value).NotEmpty().WithMessage(_ => L("secrets.valueMissing"))
+            .MaximumLength(MaxValueLength).WithMessage(_ => L("secrets.valueTooLong", ("max", MaxValueLength)))
             .OverridePropertyName("value");
-        RuleFor(x => x.Request.Description).Text(500, "说明").OverridePropertyName("description");
+        RuleFor(x => x.Request.Description).Text(500, "fields.description").OverridePropertyName("description");
     }
 }
 
@@ -321,11 +321,11 @@ public sealed class UpdateTenantSecretCommandValidator : AbstractValidator<Updat
 {
     public UpdateTenantSecretCommandValidator()
     {
-        RuleFor(x => x.Request.Value!).NotEmpty().WithMessage("密钥的值不能为空；只改说明时不要传值。")
-            .MaximumLength(CreateTenantSecretCommandValidator.MaxValueLength).WithMessage($"值不能超过 {CreateTenantSecretCommandValidator.MaxValueLength} 个字符。")
+        RuleFor(x => x.Request.Value!).NotEmpty().WithMessage(_ => L("secrets.valueEmpty"))
+            .MaximumLength(CreateTenantSecretCommandValidator.MaxValueLength).WithMessage(_ => L("secrets.valueTooLong", ("max", CreateTenantSecretCommandValidator.MaxValueLength)))
             .When(x => x.Request.Value is not null)
             .OverridePropertyName("value");
-        RuleFor(x => x.Request.Description).Text(500, "说明").OverridePropertyName("description");
+        RuleFor(x => x.Request.Description).Text(500, "fields.description").OverridePropertyName("description");
     }
 }
 
@@ -352,7 +352,7 @@ internal sealed class TenantSecretHandlers(
         var name = request.Request.Name.Trim();
         if (await db.TenantSecrets.AnyAsync(s => s.Name == name, cancellationToken).ConfigureAwait(false))
         {
-            throw new ConflictException("tenant_secret.duplicate_name", $"已经有名为 {name} 的密钥了，要换值请编辑它。");
+            throw new ConflictException("tenant_secret.duplicate_name", L("secrets.nameTaken", ("name", name)));
         }
 
         var secret = new TenantSecret
@@ -371,7 +371,7 @@ internal sealed class TenantSecretHandlers(
     public async Task<TenantSecretDto> HandleAsync(UpdateTenantSecretCommand request, CancellationToken cancellationToken)
     {
         var secret = await db.TenantSecrets.FirstOrDefaultAsync(s => s.Id == request.Id, cancellationToken).ConfigureAwait(false)
-                     ?? throw new NotFoundException("tenant_secret", request.Id, "密钥不存在。");
+                     ?? throw new NotFoundException("tenant_secret", request.Id, L("secrets.notFound"));
         if (request.Request.Value is { } value)
         {
             secret.CipherText = protector.Protect(tenant.TenantId, secret.Name, value);
@@ -391,13 +391,13 @@ internal sealed class TenantSecretHandlers(
     {
         await references.LockAsync(cancellationToken).ConfigureAwait(false);
         var secret = await db.TenantSecrets.FirstOrDefaultAsync(s => s.Id == request.Id, cancellationToken).ConfigureAwait(false)
-                     ?? throw new NotFoundException("tenant_secret", request.Id, "密钥不存在。");
+                     ?? throw new NotFoundException("tenant_secret", request.Id, L("secrets.notFound"));
         var users = await FindUsersAsync(secret.Name, cancellationToken).ConfigureAwait(false);
         if (users.Count > 0)
         {
             throw new ConflictException(
                 "tenant_secret.in_use",
-                $"密钥 {secret.Name} 正被{string.Join("、", users.Take(5))}{(users.Count > 5 ? $" 等 {users.Count} 处" : string.Empty)}使用，先改掉这些引用再删除。");
+                L("secrets.inUse", ("name", secret.Name), ("users", Listed(users.Take(5))), ("more", users.Count > 5 ? L("common.andOthers", ("count", users.Count - 5)) : string.Empty)));
         }
 
         db.TenantSecrets.Remove(secret);
@@ -409,13 +409,13 @@ internal sealed class TenantSecretHandlers(
     {
         var users = new List<string>();
         var servers = await db.McpServers.AsNoTracking().Select(s => new { s.Name, s.Headers }).ToListAsync(cancellationToken).ConfigureAwait(false);
-        users.AddRange(servers.Where(s => s.Headers.Any(h => SecretTemplate.References(h.Value).Contains(name))).Select(s => $"外部服务「{s.Name}」"));
+        users.AddRange(servers.Where(s => s.Headers.Any(h => SecretTemplate.References(h.Value).Contains(name))).Select(s => L("secrets.usedByService", ("name", s.Name))));
 
         var workflows = await db.Workflows.AsNoTracking().Select(w => new { w.Name, w.Steps }).ToListAsync(cancellationToken).ConfigureAwait(false);
         users.AddRange(workflows
             .Where(w => w.Steps.SelectMany(s => s.SelfAndDescendants())
                 .Any(s => s.Kind == WorkflowStepKind.Http && (s.Headers ?? []).Values.Any(v => SecretTemplate.References(v).Contains(name))))
-            .Select(w => $"工作流「{w.Name}」"));
+            .Select(w => L("secrets.usedByWorkflow", ("name", w.Name))));
         return users;
     }
 

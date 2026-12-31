@@ -1,3 +1,4 @@
+// i18n-ignore-file: the messages in tool results are read by models
 using System.Text.Json;
 using AiNative.Application.Common;
 using AiNative.Application.Tenancy;

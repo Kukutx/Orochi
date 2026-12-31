@@ -88,14 +88,14 @@ internal sealed class GatewayChatClient(IReadOnlyList<ModelCandidate> candidates
                         {
                             // 有的服务在流里报错，或干脆不按流式回答：连接正常结束，却没有完整的回复。
                             cancellationToken.ThrowIfCancellationRequested();
-                            throw new IOException($"模型 {candidate.Target.Provider}/{candidate.Target.Model} 的回复不完整。");
+                            throw new IOException(L("ai.incomplete", ("provider", candidate.Target.Provider), ("model", candidate.Target.Model)));
                         }
                     }
                     catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
                     {
                         // 调用方没有取消，那就是等不到回应。
                         var error = ex is OperationCanceledException
-                            ? new TimeoutException($"模型 {candidate.Target.Provider}/{candidate.Target.Model} 没有及时回应。", ex)
+                            ? new TimeoutException(L("ai.timeout", ("provider", candidate.Target.Provider), ("model", candidate.Target.Model)), ex)
                             : ex;
                         Failed(candidate, error);
                         if (started)

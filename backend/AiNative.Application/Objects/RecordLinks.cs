@@ -92,7 +92,7 @@ internal sealed class RecordLinks(
         }
 
         var source = (await AvailableSourcesAsync(cancellationToken).ConfigureAwait(false)).FirstOrDefault(s => s.Key == target)
-                     ?? throw new NotFoundException("link_target", target, $"没有「{target}」这类可以关联的记录，或者没有查看它的权限。");
+                     ?? throw new NotFoundException("link_target", target, L("objects.badLinkTarget", ("target", target)));
         return await source.SearchAsync(search, limit, cancellationToken).ConfigureAwait(false);
     }
 
@@ -199,7 +199,7 @@ internal sealed class CrmCompanyLinkSource(IAppDbContext db, ITextMatcher text) 
 {
     public override string Key => "crm_company";
 
-    public override string Name => "客户";
+    public override string Name => L("fields.company");
 
     public override string ModuleKey => CrmModule.ModuleKey;
 
@@ -214,7 +214,7 @@ internal sealed class CrmContactLinkSource(IAppDbContext db, ITextMatcher text) 
 {
     public override string Key => "crm_contact";
 
-    public override string Name => "联系人";
+    public override string Name => L("links.contact");
 
     public override string ModuleKey => CrmModule.ModuleKey;
 
@@ -231,7 +231,7 @@ internal sealed class CrmDealLinkSource(IAppDbContext db, ITextMatcher text) : T
 {
     public override string Key => "crm_deal";
 
-    public override string Name => "商机";
+    public override string Name => L("links.deal");
 
     public override string ModuleKey => CrmModule.ModuleKey;
 
@@ -246,7 +246,7 @@ internal sealed class ErpProductLinkSource(IAppDbContext db, ITextMatcher text) 
 {
     public override string Key => "erp_product";
 
-    public override string Name => "产品";
+    public override string Name => L("metrics.product");
 
     public override string ModuleKey => ErpModule.ModuleKey;
 
@@ -263,7 +263,7 @@ internal sealed class ProjectLinkSource(IAppDbContext db, ITextMatcher text) : T
 {
     public override string Key => "project";
 
-    public override string Name => "项目";
+    public override string Name => L("links.project");
 
     public override string ModuleKey => ProjectsModule.ModuleKey;
 
@@ -281,7 +281,7 @@ internal sealed class MemberLinkSource(IAppDbContext db, ITextMatcher text) : Ta
 {
     public override string Key => "member";
 
-    public override string Name => "成员";
+    public override string Name => L("links.member");
 
     public override string ModuleKey => PlatformCoreModule.ModuleKey;
 

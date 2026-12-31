@@ -6,13 +6,13 @@ namespace AiNative.Infrastructure.Common;
 /// 响应超过大小上限。HttpClient 和调用方的读取代码会把它包在别的异常里抛出。
 /// </summary>
 public sealed class ResponseTooLargeException(long maxBytes)
-    : IOException($"外部服务的响应超过 {Size(maxBytes)}，已停止读取。")
+    : IOException(L("http.responseTooLarge", ("size", Size(maxBytes))))
 {
     private static string Size(long bytes) => bytes switch
     {
         >= 1024 * 1024 => $"{bytes / 1024 / 1024} MB",
         >= 1024 => $"{bytes / 1024} KB",
-        _ => $"{bytes} 字节",
+        _ => L("http.bytes", ("count", bytes)),
     };
 }
 

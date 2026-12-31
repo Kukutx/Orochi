@@ -38,16 +38,16 @@ public static class CrmImportLimits
 
 public sealed class PreviewCrmImportQueryValidator : AbstractValidator<PreviewCrmImportQuery>
 {
-    public PreviewCrmImportQueryValidator() => RuleFor(x => x.RecordType).Must(CrmImportTargets.Supports).WithMessage("目前只能导入客户和联系人。").OverridePropertyName("recordType");
+    public PreviewCrmImportQueryValidator() => RuleFor(x => x.RecordType).Must(CrmImportTargets.Supports).WithMessage(_ => L("crmImport.onlyCompaniesContacts")).OverridePropertyName("recordType");
 }
 
 public sealed class ImportCrmRecordsCommandValidator : AbstractValidator<ImportCrmRecordsCommand>
 {
     public ImportCrmRecordsCommandValidator()
     {
-        RuleFor(x => x.Options.RecordType).Must(CrmImportTargets.Supports).WithMessage("目前只能导入客户和联系人。").OverridePropertyName("recordType");
-        RuleFor(x => x.Options.Duplicates).IsInEnum().WithMessage("重复记录的处理方式不正确。").OverridePropertyName("duplicates");
-        RuleFor(x => x.Options.Mapping).Must(m => m.Count <= CrmImportLimits.MaxColumns).WithMessage($"最多 {CrmImportLimits.MaxColumns} 列。").OverridePropertyName("mapping");
+        RuleFor(x => x.Options.RecordType).Must(CrmImportTargets.Supports).WithMessage(_ => L("crmImport.onlyCompaniesContacts")).OverridePropertyName("recordType");
+        RuleFor(x => x.Options.Duplicates).IsInEnum().WithMessage(_ => L("crmImport.badDuplicateMode")).OverridePropertyName("duplicates");
+        RuleFor(x => x.Options.Mapping).Must(m => m.Count <= CrmImportLimits.MaxColumns).WithMessage(_ => L("crmImport.columnsMax", ("max", CrmImportLimits.MaxColumns))).OverridePropertyName("mapping");
     }
 }
 
@@ -58,38 +58,40 @@ public static class CrmImportTargets
 {
     public const string CustomPrefix = "custom.";
 
-    private static readonly string[] PhoneAliases = ["联系电话", "电话号码", "手机", "手机号", "手机号码", "座机", "phone", "tel", "telephone", "mobile"];
-    private static readonly string[] TagAliases = ["tags", "tag", "分类"];
-    private static readonly string[] OwnerAliases = ["所有者", "跟进人", "销售", "客户经理", "owner", "assignedto"];
-    private const string OwnerHint = "填成员的邮箱或姓名，不填时由导入的人负责";
-    private const string TagHint = "多个标签用逗号、顿号或分号分隔";
+    // i18n-ignore-start: headers people have in their files, in any language
+    private static readonly string[] PhoneAliases = ["联系电话", "电话号码", "手机", "手机号", "手机号码", "座机", "phone", "tel", "telephone", "mobile", "telefono", "cellulare"];
+    private static readonly string[] TagAliases = ["tags", "tag", "分类", "etichette"];
+    private static readonly string[] OwnerAliases = ["所有者", "跟进人", "销售", "客户经理", "owner", "assignedto", "responsabile", "assegnatoa"];
+    private static string OwnerHint => L("crmImport.ownerHint");
+    private static string TagHint => L("crmImport.tagHint");
 
-    private static readonly Target[] CompanyTargets =
+    private static Target[] CompanyTargets =>
     [
-        new("name", "客户名称", true, "按名称判断客户是否已存在",
-            ["客户", "客户名", "公司", "公司名", "公司名称", "企业", "企业名称", "单位", "单位名称", "名称", "company", "companyname", "account", "accountname", "organization", "name"]),
-        new("industry", "行业", false, null, ["所属行业", "industry"]),
-        new("website", "网站", false, null, ["网址", "官网", "主页", "website", "url", "web", "site"]),
-        new("phone", "电话", false, null, PhoneAliases),
-        new("address", "地址", false, null, ["公司地址", "详细地址", "address"]),
-        new("description", "简介", false, null, ["备注", "描述", "说明", "介绍", "description", "notes", "note", "remark", "remarks"]),
-        new("tags", "标签", false, TagHint, TagAliases),
-        new("owner", "负责人", false, OwnerHint, OwnerAliases),
+        new("name", L("fields.companyName"), true, L("crmImport.companyHint"),
+            ["客户", "客户名", "公司", "公司名", "公司名称", "企业", "企业名称", "单位", "单位名称", "名称", "company", "companyname", "customer", "account", "accountname", "organization", "name", "azienda", "cliente", "ragionesociale", "nome"]),
+        new("industry", L("params.industry"), false, null, ["所属行业", "industry", "settore"]),
+        new("website", L("fields.website"), false, null, ["网址", "官网", "主页", "website", "url", "web", "site", "sito", "sitoweb"]),
+        new("phone", L("params.phone"), false, null, PhoneAliases),
+        new("address", L("params.address"), false, null, ["公司地址", "详细地址", "address", "indirizzo"]),
+        new("description", L("fields.about"), false, null, ["备注", "描述", "说明", "介绍", "description", "about", "notes", "note", "remark", "remarks", "descrizione"]),
+        new("tags", L("params.tags"), false, TagHint, TagAliases),
+        new("owner", L("fields.owner"), false, OwnerHint, OwnerAliases),
     ];
 
-    private static readonly Target[] ContactTargets =
+    private static Target[] ContactTargets =>
     [
-        new("name", "姓名", true, null, ["名字", "联系人", "联系人姓名", "name", "fullname", "contact", "contactname"]),
-        new("company", "所属客户", false, "按客户名称匹配已有客户",
-            ["客户", "客户名称", "公司", "公司名", "公司名称", "单位", "单位名称", "企业", "企业名称", "company", "companyname", "account", "organization"]),
-        new("title", "职位", false, null, ["职务", "头衔", "岗位", "title", "jobtitle", "position"]),
-        new("email", "邮箱", false, "按邮箱判断联系人是否已存在", ["邮件", "电子邮件", "电子邮箱", "邮箱地址", "email", "mail", "emailaddress"]),
-        new("phone", "电话", false, null, PhoneAliases),
-        new("description", "备注", false, null, ["描述", "说明", "description", "notes", "note", "remark", "remarks"]),
-        new("tags", "标签", false, TagHint, TagAliases),
-        new("owner", "负责人", false, OwnerHint, OwnerAliases),
+        new("name", L("params.contactName"), true, null, ["名字", "联系人", "联系人姓名", "name", "fullname", "contact", "contactname", "nome", "nomecompleto", "contatto"]),
+        new("company", L("fields.companyOfContact"), false, L("crmImport.companyOfContactHint"),
+            ["客户", "客户名称", "公司", "公司名", "公司名称", "单位", "单位名称", "企业", "企业名称", "company", "companyname", "customer", "account", "organization", "azienda", "cliente"]),
+        new("title", L("params.jobTitle"), false, null, ["职务", "头衔", "岗位", "title", "jobtitle", "position", "ruolo", "qualifica"]),
+        new("email", L("params.email"), false, L("crmImport.emailHint"), ["邮件", "电子邮件", "电子邮箱", "邮箱地址", "email", "mail", "emailaddress", "postaelettronica"]),
+        new("phone", L("params.phone"), false, null, PhoneAliases),
+        new("description", L("fields.note"), false, null, ["描述", "说明", "description", "notes", "note", "remark", "remarks", "descrizione"]),
+        new("tags", L("params.tags"), false, TagHint, TagAliases),
+        new("owner", L("fields.owner"), false, OwnerHint, OwnerAliases),
     ];
 
+    // i18n-ignore-end
     public static bool Supports(CrmRecordType recordType) => recordType is CrmRecordType.Company or CrmRecordType.Contact;
 
     public static IReadOnlyList<CrmImportTargetDto> For(CrmRecordType recordType, IReadOnlyList<CrmFieldDefinition> fields)
@@ -145,19 +147,19 @@ public static class CrmImportTargets
 
     private static string? Hint(CrmFieldDefinition field) => field.Type switch
     {
-        CustomFieldType.Number => "数字",
-        CustomFieldType.Date => "日期，例如 2026-10-12",
-        CustomFieldType.Select => "可选：" + Options(field),
-        CustomFieldType.MultiSelect => "可多选，用逗号分隔：" + Options(field),
-        CustomFieldType.Checkbox => "填“是”或“否”",
+        CustomFieldType.Number => L("crmImport.number"),
+        CustomFieldType.Date => L("crmImport.date"),
+        CustomFieldType.Select => L("crmImport.oneOf") + Options(field),
+        CustomFieldType.MultiSelect => L("crmImport.anyOf") + Options(field),
+        CustomFieldType.Checkbox => L("crmImport.yesNo"),
         _ => null,
     };
 
     private static string Options(CrmFieldDefinition field)
-        => string.Join("、", field.Options.Take(10)) + (field.Options.Count > 10 ? " 等" : string.Empty);
+        => Listed(field.Options.Take(10)) + (field.Options.Count > 10 ? L("crmImport.andMore") : string.Empty);
 
     private static string Normalize(string text)
-        => string.Concat(text.Where(c => !char.IsWhiteSpace(c) && c is not ('_' or '-' or '*' or ':' or '：' or '.' or '(' or ')' or '（' or '）'))).ToLowerInvariant();
+        => string.Concat(text.Where(c => !char.IsWhiteSpace(c) && c is not ('_' or '-' or '*' or ':' or '：' or '.' or '(' or ')' or '（' or '）'))).ToLowerInvariant(); // i18n-ignore: punctuation in headers
 
     private sealed record Target(string Key, string Label, bool Required, string? Hint, string[] Aliases);
 }
@@ -244,14 +246,14 @@ internal sealed class CrmImportHandlers(
 
             if (row.Get("name") is not { } name)
             {
-                outcome.Fail(row, ["没有填写客户名称。"]);
+                outcome.Fail(row, [L("crmImport.companyNameEmpty")]);
                 continue;
             }
 
             var key = Key(name);
             if (options.Duplicates != CrmImportDuplicateMode.Create && !seen.TryAdd(key, row.Number))
             {
-                outcome.Fail(row, [$"和第 {seen[key]} 行是同一个客户。"]);
+                outcome.Fail(row, [L("crmImport.sameCompany", ("row", seen[key]))]);
                 continue;
             }
 
@@ -378,7 +380,7 @@ internal sealed class CrmImportHandlers(
 
             if (row.Get("name") is not { } name)
             {
-                outcome.Fail(row, ["没有填写姓名。"]);
+                outcome.Fail(row, [L("crmImport.nameEmpty")]);
                 continue;
             }
 
@@ -386,7 +388,7 @@ internal sealed class CrmImportHandlers(
             var emailKey = email is null ? null : Key(email);
             if (emailKey is not null && options.Duplicates != CrmImportDuplicateMode.Create && !seen.TryAdd(emailKey, row.Number))
             {
-                outcome.Fail(row, [$"和第 {seen[emailKey]} 行的邮箱相同。"]);
+                outcome.Fail(row, [L("crmImport.sameEmail", ("row", seen[emailKey]))]);
                 continue;
             }
 
@@ -409,15 +411,15 @@ internal sealed class CrmImportHandlers(
                 }
                 else if (!options.CreateMissingCompanies)
                 {
-                    errors.Add($"找不到客户「{companyName}」，可以选择自动新建不存在的客户。");
+                    errors.Add(L("crmImport.companyNotFound", ("name", companyName)));
                 }
                 else if (requiredCompanyFields.Count > 0)
                 {
-                    errors.Add($"找不到客户「{companyName}」；客户有必填字段（{string.Join("、", requiredCompanyFields)}），不能自动新建，请先导入客户。");
+                    errors.Add(L("crmImport.companyNeedsFields", ("name", companyName), ("fields", Listed(requiredCompanyFields))));
                 }
                 else if (companyName.Length > 200)
                 {
-                    errors.Add("客户名称最多 200 个字。");
+                    errors.Add(L("crmImport.companyNameTooLong"));
                 }
                 else
                 {
@@ -520,14 +522,14 @@ internal sealed class CrmImportHandlers(
         var name = UploadedFiles.SafeName(fileName);
         if (length == 0)
         {
-            throw new TabularFileException("file.empty", "文件是空的。");
+            throw new TabularFileException("file.empty", L("files.empty"));
         }
 
         await using var buffer = await UploadedFiles.ReadAsync(
             content,
             length,
             CrmImportLimits.MaxFileBytes,
-            () => new TabularFileException("file.too_large", $"文件超过 {CrmImportLimits.MaxFileBytes / 1024 / 1024} MB，请拆分后再导入。"),
+            () => new TabularFileException("file.too_large", L("crmImport.fileTooLarge", ("size", CrmImportLimits.MaxFileBytes / 1024 / 1024))),
             cancellationToken).ConfigureAwait(false);
         try
         {
@@ -537,7 +539,7 @@ internal sealed class CrmImportHandlers(
         {
             // 解析库对畸形文件抛出的异常五花八门，统一告诉用户文件读不了，细节留在日志里。
             logger.LogWarning(ex, "Failed to read import file {FileName}", name);
-            throw new TabularFileException("file.unreadable", "无法读取这个文件，可能已损坏或格式不正确。");
+            throw new TabularFileException("file.unreadable", L("files.unreadable"));
         }
     }
 
@@ -548,7 +550,7 @@ internal sealed class CrmImportHandlers(
     {
         if (options.Mapping.Count > columns)
         {
-            throw Invalid("列的对应关系和文件不一致，请重新选择文件。");
+            throw Invalid(L("crmImport.mappingMismatch"));
         }
 
         var labels = targets.ToDictionary(t => t.Key, t => t.Label, StringComparer.Ordinal);
@@ -563,18 +565,18 @@ internal sealed class CrmImportHandlers(
 
             if (!labels.TryGetValue(target, out var label))
             {
-                throw Invalid($"没有「{target}」这个字段，字段可能刚被删除，请重新选择。");
+                throw Invalid(L("crmImport.noField", ("field", target)));
             }
 
             if (!result.TryAdd(target, i))
             {
-                throw Invalid($"「{label}」对应了多列，每个字段只能对应一列。");
+                throw Invalid(L("crmImport.fieldTwice", ("field", label)));
             }
         }
 
         if (!result.ContainsKey("name"))
         {
-            throw Invalid($"请指定哪一列是{labels["name"]}。");
+            throw Invalid(L("crmImport.nameColumn", ("field", labels["name"])));
         }
 
         return result;
@@ -691,8 +693,8 @@ internal sealed class CrmImportHandlers(
             return byName.Count switch
             {
                 1 => (byName[0].Id, null),
-                0 => (null, $"找不到成员「{text}」。"),
-                _ => (null, $"有多个成员叫「{text}」，请改填邮箱。"),
+                0 => (null, L("crmImport.memberNotFound", ("name", text))),
+                _ => (null, L("crmImport.memberAmbiguous", ("name", text))),
             };
         }
 

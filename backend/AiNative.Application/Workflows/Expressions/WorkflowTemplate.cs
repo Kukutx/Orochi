@@ -157,7 +157,7 @@ public static class WorkflowTemplate
             var end = text.IndexOf(Close, start + Open.Length, StringComparison.Ordinal);
             if (end < 0)
             {
-                throw new WorkflowExpressionException($"模板中第 {start + 1} 个字符开始的 {{{{ 没有对应的 }}}}。");
+                throw new WorkflowExpressionException(L("expression.templateOpen", ("position", start + 1)));
             }
 
             if (start > position)
@@ -168,7 +168,7 @@ public static class WorkflowTemplate
             var expression = text[(start + Open.Length)..end].Trim();
             if (expression.Length == 0)
             {
-                throw new WorkflowExpressionException($"模板中第 {start + 1} 个字符处的 {{{{ }}}} 是空的。");
+                throw new WorkflowExpressionException(L("expression.templateEmpty", ("position", start + 1)));
             }
 
             segments.Add(new Segment(expression, true));

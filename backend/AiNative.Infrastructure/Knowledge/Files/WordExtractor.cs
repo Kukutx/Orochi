@@ -26,7 +26,7 @@ internal sealed class WordExtractor : IKnowledgeFileExtractor
         var body = main?.Document?.Body;
         if (main is null || body is null)
         {
-            throw new KnowledgeFileException("knowledge.file_unreadable", "这个 Word 文件里没有正文。");
+            throw new KnowledgeFileException("knowledge.file_unreadable", L("files.noBody"));
         }
 
         var styles = StyleInfo.Load(main);
@@ -175,7 +175,7 @@ internal sealed class WordExtractor : IKnowledgeFileExtractor
             for (var depth = 0; depth < 10 && current is not null && _styles.TryGetValue(current, out var style); depth++)
             {
                 var name = style.StyleName?.Val?.Value?.Trim().ToLowerInvariant() ?? string.Empty;
-                if (name is "title" or "标题")
+                if (name is "title" or "标题") // i18n-ignore: the name of a style in Word
                 {
                     level = 1;
                     break;

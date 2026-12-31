@@ -68,8 +68,8 @@ public static class OutboundHttp
         if (allowed.Length == 0)
         {
             throw new PrivateNetworkBlockedException(addresses.Length == 0
-                ? $"无法解析域名 {endpoint.Host}。"
-                : $"不允许访问内网或本机地址（{endpoint.Host}）。需要时由管理员设置 OutboundNetwork__AllowPrivateNetworkRequests=true。");
+                ? L("http.unknownHost", ("host", endpoint.Host))
+                : L("http.privateNetwork", ("host", endpoint.Host)));
         }
 
         var socket = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };

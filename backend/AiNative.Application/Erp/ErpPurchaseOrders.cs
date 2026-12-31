@@ -55,7 +55,7 @@ public sealed class SaveErpPurchaseOrderRequestValidator : AbstractValidator<Sav
     public SaveErpPurchaseOrderRequestValidator()
     {
         RuleFor(x => x.Currency).Currency().OverridePropertyName("currency");
-        RuleFor(x => x.Note).Text(2_000, "备注").OverridePropertyName("note");
+        RuleFor(x => x.Note).Text(2_000, "fields.note").OverridePropertyName("note");
         this.Lines(x => x.Lines);
     }
 }
@@ -169,8 +169,8 @@ internal sealed class ErpPurchaseOrderHandlers(
         {
             var current = await records.PurchaseOrderAsync(request.Id, cancellationToken).ConfigureAwait(false);
             throw current.Status != ErpPurchaseOrderStatus.Draft
-                ? StatusChanged(current.Status, "修改")
-                : new ConflictException("erp_purchase_order.modified", "订单刚被其他人修改过，已刷新为最新内容，请确认后再保存。");
+                ? StatusChanged(current.Status, L("orderSteps.edit"))
+                : new ConflictException("erp_purchase_order.modified", L("conflict.order"));
         }
 
         var order = await records.PurchaseOrderAsync(request.Id, cancellationToken).ConfigureAwait(false);
@@ -186,7 +186,7 @@ internal sealed class ErpPurchaseOrderHandlers(
     public async Task<ErpPurchaseOrderDto> HandleAsync(PlaceErpPurchaseOrderCommand request, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
-        var order = await LockAsync(request.Id, [ErpPurchaseOrderStatus.Draft], "下单", cancellationToken).ConfigureAwait(false);
+        var order = await LockAsync(request.Id, [ErpPurchaseOrderStatus.Draft], L("orderSteps.place"), cancellationToken).ConfigureAwait(false);
         order.Place(now);
         order.UpdatedAt = now;
         changes.Publish(ErpRealtime.PurchaseOrder, order.Id, RealtimeChangeKind.Updated);
@@ -200,9 +200,9 @@ internal sealed class ErpPurchaseOrderHandlers(
     public async Task<ErpPurchaseOrderDto> HandleAsync(ReceiveErpPurchaseOrderCommand request, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
-        var order = await LockAsync(request.Id, [ErpPurchaseOrderStatus.Ordered, ErpPurchaseOrderStatus.PartiallyReceived], "收货", cancellationToken).ConfigureAwait(false);
+        var order = await LockAsync(request.Id, [ErpPurchaseOrderStatus.Ordered, ErpPurchaseOrderStatus.PartiallyReceived], L("orderSteps.receive"), cancellationToken).ConfigureAwait(false);
         var products = await records.LockedProductsAsync(order.Lines.Select(l => l.ProductId), cancellationToken).ConfigureAwait(false);
-        var quantities = ErpDocuments.Quantities(order.Lines, request.Request?.Lines, l => l.Remaining, products, "收货");
+        var quantities = ErpDocuments.Quantities(order.Lines, request.Request?.Lines, l => l.Remaining, products, L("orderSteps.receive"));
         var document = await documents.CreateAsync(
             ErpStockDocumentKind.Receipt, null, order, order.WarehouseId, request.Request?.Note ?? string.Empty, request.RunId, cancellationToken).ConfigureAwait(false);
         foreach (var (line, quantity) in ErpDocuments.Ordered(order.Lines, quantities))
@@ -212,10 +212,10 @@ internal sealed class ErpPurchaseOrderHandlers(
             if (product.TrackInventory)
             {
                 var moved = await records.MoveStockAsync(
-                        line.ProductId, order.WarehouseId, ErpStockMovementKind.Purchase, quantity, 0, false, $"采购订单 {order.Number} 到货（{document.Number}）",
+                        line.ProductId, order.WarehouseId, ErpStockMovementKind.Purchase, quantity, 0, false, L("erp.purchaseReceivedNote", ("order", order.Number), ("document", document.Number)),
                         null, order.Id, request.RunId, cancellationToken, unitCost, document.Id)
                     .ConfigureAwait(false)
-                    ?? throw new InvalidOperationException($"采购订单 {order.Number} 入库失败。");
+                    ?? throw new InvalidOperationException(L("erp.receiveFailed", ("order", order.Number)));
                 unitCost = moved.UnitCost;
             }
 
@@ -233,7 +233,7 @@ internal sealed class ErpPurchaseOrderHandlers(
     public async Task<ErpPurchaseOrderDto> HandleAsync(CloseErpPurchaseOrderCommand request, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
-        var order = await LockAsync(request.Id, [ErpPurchaseOrderStatus.PartiallyReceived], "结束收货", cancellationToken).ConfigureAwait(false);
+        var order = await LockAsync(request.Id, [ErpPurchaseOrderStatus.PartiallyReceived], L("titles.erpFinishReceiving"), cancellationToken).ConfigureAwait(false);
         order.CloseReceiving(now);
         order.UpdatedAt = now;
         changes.Publish(ErpRealtime.PurchaseOrder, order.Id, RealtimeChangeKind.Updated);
@@ -247,10 +247,10 @@ internal sealed class ErpPurchaseOrderHandlers(
     public async Task<ErpPurchaseOrderDto> HandleAsync(ReturnErpPurchaseOrderCommand request, CancellationToken cancellationToken)
     {
         var r = request.Request;
-        var order = await LockAsync(request.Id, [ErpPurchaseOrderStatus.PartiallyReceived, ErpPurchaseOrderStatus.Received], "退货", cancellationToken).ConfigureAwait(false);
+        var order = await LockAsync(request.Id, [ErpPurchaseOrderStatus.PartiallyReceived, ErpPurchaseOrderStatus.Received], L("orderSteps.return"), cancellationToken).ConfigureAwait(false);
         var warehouse = await records.WarehouseAsync(r.WarehouseId ?? order.WarehouseId, cancellationToken).ConfigureAwait(false);
         var products = await records.LockedProductsAsync(order.Lines.Select(l => l.ProductId), cancellationToken).ConfigureAwait(false);
-        var quantities = ErpDocuments.Quantities(order.Lines, r.Lines, l => l.Returnable, products, "退");
+        var quantities = ErpDocuments.Quantities(order.Lines, r.Lines, l => l.Returnable, products, L("orderSteps.returning"));
         var document = await documents.CreateAsync(ErpStockDocumentKind.PurchaseReturn, null, order, warehouse.Id, r.Note, request.RunId, cancellationToken).ConfigureAwait(false);
         var shortages = new List<string>();
         var decreases = new Dictionary<Guid, decimal>();
@@ -261,7 +261,7 @@ internal sealed class ErpPurchaseOrderHandlers(
             if (product.TrackInventory)
             {
                 var moved = await records.MoveStockAsync(
-                        line.ProductId, warehouse.Id, ErpStockMovementKind.PurchaseReturn, -quantity, 0, true, $"采购订单 {order.Number} 退货（{document.Number}）",
+                        line.ProductId, warehouse.Id, ErpStockMovementKind.PurchaseReturn, -quantity, 0, true, L("erp.purchaseReturnedNote", ("order", order.Number), ("document", document.Number)),
                         null, order.Id, request.RunId, cancellationToken, documentId: document.Id)
                     .ConfigureAwait(false);
                 if (moved is null)
@@ -280,7 +280,7 @@ internal sealed class ErpPurchaseOrderHandlers(
 
         if (shortages.Count > 0)
         {
-            throw new ConflictException("erp.insufficient_stock", $"「{warehouse.Name}」可用库存不足，无法退货（已预留给销售订单的不能退）：{string.Join("；", shortages)}。");
+            throw new ConflictException("erp.insufficient_stock", L("erp.returnShortage", ("warehouse", warehouse.Name), ("products", Messages(shortages))));
         }
 
         order.Return(quantities);
@@ -311,7 +311,7 @@ internal sealed class ErpPurchaseOrderHandlers(
     public async Task<ErpPurchaseOrderDto> HandleAsync(CancelErpPurchaseOrderCommand request, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
-        var order = await LockAsync(request.Id, [ErpPurchaseOrderStatus.Draft, ErpPurchaseOrderStatus.Ordered], "取消", cancellationToken).ConfigureAwait(false);
+        var order = await LockAsync(request.Id, [ErpPurchaseOrderStatus.Draft, ErpPurchaseOrderStatus.Ordered], L("orderSteps.cancel"), cancellationToken).ConfigureAwait(false);
         order.Cancel(now);
         order.UpdatedAt = now;
         changes.Publish(ErpRealtime.PurchaseOrder, order.Id, RealtimeChangeKind.Updated);
@@ -320,7 +320,7 @@ internal sealed class ErpPurchaseOrderHandlers(
 
     public async Task<Unit> HandleAsync(DeleteErpPurchaseOrderCommand request, CancellationToken cancellationToken)
     {
-        var order = await LockAsync(request.Id, [ErpPurchaseOrderStatus.Draft, ErpPurchaseOrderStatus.Cancelled], "删除", cancellationToken).ConfigureAwait(false);
+        var order = await LockAsync(request.Id, [ErpPurchaseOrderStatus.Draft, ErpPurchaseOrderStatus.Cancelled], L("orderSteps.delete"), cancellationToken).ConfigureAwait(false);
         db.ErpPurchaseOrders.Remove(order);
         changes.Publish(ErpRealtime.PurchaseOrder, order.Id, RealtimeChangeKind.Deleted);
         return Unit.Value;
@@ -338,7 +338,7 @@ internal sealed class ErpPurchaseOrderHandlers(
     }
 
     private static ConflictException StatusChanged(ErpPurchaseOrderStatus status, string action)
-        => new("erp_purchase_order.status_changed", $"采购订单当前是「{ErpLabels.Of(status)}」，不能{action}。已刷新为最新状态。");
+        => new("erp_purchase_order.status_changed", L("erp.purchaseStatusChanged", ("status", ErpLabels.Of(status)), ("step", action)));
 
     private async Task ApplyAsync(ErpPurchaseOrder order, SaveErpPurchaseOrderRequest r, CancellationToken cancellationToken)
     {
@@ -346,7 +346,7 @@ internal sealed class ErpPurchaseOrderHandlers(
         var orderDate = r.OrderDate ?? await calendar.TodayAsync(cancellationToken).ConfigureAwait(false);
         if (r.ExpectedDate < orderDate)
         {
-            throw new ValidationFailedException(new Dictionary<string, string[]> { ["expectedDate"] = ["预计到货日期不能早于下单日期。"] });
+            throw new ValidationFailedException(new Dictionary<string, string[]> { ["expectedDate"] = [L("erp.expectedBeforeOrder")] });
         }
 
         if (!await db.CrmCompanies.AnyAsync(c => c.Id == r.SupplierId, cancellationToken).ConfigureAwait(false))

@@ -66,6 +66,7 @@ internal sealed class WorkflowWebhookHandler(
         }
 
         tenant.Enter(target.TenantId, Actor.System, []);
+        Use(await db.LanguageOfAsync(target.TenantId, cancellationToken).ConfigureAwait(false));
         if (!await modules.IsEnabledAsync(WorkflowsModule.ModuleKey, cancellationToken).ConfigureAwait(false))
         {
             throw NotFound();
@@ -97,7 +98,7 @@ internal sealed class WorkflowWebhookHandler(
             .ConfigureAwait(false);
         if (recent >= options.Value.MaxEventRunsPerMinute)
         {
-            throw new RateLimitedException("workflow.rate_limited", $"这个工作流每分钟最多由 Webhook 触发 {options.Value.MaxEventRunsPerMinute} 次，请稍后再试。");
+            throw new RateLimitedException("workflow.rate_limited", L("hooks.tooMany", ("max", options.Value.MaxEventRunsPerMinute)));
         }
 
         var run = WorkflowRuns.Create(workflow, WorkflowTriggerKind.Webhook, null, Actor.System, data, default, scope);
@@ -129,5 +130,5 @@ internal sealed class WorkflowWebhookHandler(
         }
     }
 
-    private static NotFoundException NotFound() => new("workflow_webhook", string.Empty, "Webhook 地址无效，或对应的工作流已停用。");
+    private static NotFoundException NotFound() => new("workflow_webhook", string.Empty, L("hooks.notFound"));
 }

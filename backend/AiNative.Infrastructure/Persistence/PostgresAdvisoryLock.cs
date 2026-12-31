@@ -51,7 +51,7 @@ internal sealed class PostgresTransactionLock(AppDbContext db) : ITransactionLoc
     {
         if (db.Database.CurrentTransaction is null)
         {
-            throw new InvalidOperationException("事务级锁只能在事务中使用。");
+            throw new InvalidOperationException("A transaction lock can only be taken inside a transaction.");
         }
 
         await db.Database.ExecuteSqlAsync(sql, cancellationToken).ConfigureAwait(false);
@@ -68,7 +68,7 @@ internal static class AdvisoryLocks
     {
         if (db.Database.CurrentTransaction is null)
         {
-            throw new InvalidOperationException("事务级锁只能在事务中使用。");
+            throw new InvalidOperationException("A transaction lock can only be taken inside a transaction.");
         }
 
         return await db.Database.SqlQuery<bool>($"SELECT pg_try_advisory_xact_lock(hashtextextended({key}, 0)) AS \"Value\"")

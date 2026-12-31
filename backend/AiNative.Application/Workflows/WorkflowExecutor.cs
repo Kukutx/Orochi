@@ -65,13 +65,14 @@ internal sealed class WorkflowExecutor(
 {
     private const int DefaultHttpTimeoutSeconds = 30;
 
-    private const string LlmSystemPrompt = "你是自动化工作流中的一个处理步骤。直接输出结果本身，不要寒暄，不要解释过程。要求输出 JSON 时只输出合法的 JSON。";
+    private const string LlmSystemPrompt = "你是自动化工作流中的一个处理步骤。直接输出结果本身，不要寒暄，不要解释过程。要求输出 JSON 时只输出合法的 JSON。"; // i18n-ignore: what the model reads
 
     private readonly WorkflowOptions _options = options.Value;
 
     public async Task ExecuteAsync(Guid tenantId, Guid runId, CancellationToken cancellationToken)
     {
         tenant.Enter(tenantId, Actor.System, []);
+        Use(await db.LanguageOfAsync(tenantId, cancellationToken).ConfigureAwait(false));
         var run = await db.WorkflowRuns.AsNoTracking().FirstOrDefaultAsync(r => r.Id == runId, cancellationToken).ConfigureAwait(false);
         if (run is not { Status: WorkflowRunStatus.Running })
         {
@@ -114,7 +115,7 @@ internal sealed class WorkflowExecutor(
         {
             span.Fail(ex.GetType().Name);
             logger.LogError(ex, "Workflow run {RunId} crashed", run.Id);
-            await FailRunAsync(run, $"执行出错：{ex.Message}").ConfigureAwait(false);
+            await FailRunAsync(run, L("approvals.failed", ("error", ex.Message))).ConfigureAwait(false);
         }
     }
 
@@ -205,12 +206,12 @@ internal sealed class WorkflowExecutor(
                     return await StartForEachAsync(state, step, position, context, cancellationToken).ConfigureAwait(false);
 
                 default:
-                    return await FailStepAsync(run, step, position, null, $"不支持的步骤类型 {step.Kind}。", cancellationToken).ConfigureAwait(false);
+                    return await FailStepAsync(run, step, position, null, L("workflows.badStep", ("kind", step.Kind)), cancellationToken).ConfigureAwait(false);
             }
         }
         catch (WorkflowExpressionException ex)
         {
-            return await FailStepAsync(run, step, position, null, $"表达式错误：{ex.Message}", cancellationToken).ConfigureAwait(false);
+            return await FailStepAsync(run, step, position, null, L("workflows.expressionError", ("error", ex.Message)), cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -293,13 +294,13 @@ internal sealed class WorkflowExecutor(
                 items = array.Clone();
                 break;
             default:
-                return await FailStepAsync(state.Run, step, position, null, $"「{step.Items}」的值不是列表，无法遍历。", cancellationToken).ConfigureAwait(false);
+                return await FailStepAsync(state.Run, step, position, null, L("workflows.notAList", ("expression", step.Items)), cancellationToken).ConfigureAwait(false);
         }
 
         var count = items.GetArrayLength();
         if (count > _options.MaxLoopItems)
         {
-            return await FailStepAsync(state.Run, step, position, PlatformJson.ToElement(new { count }), $"列表有 {count} 项，超过单次遍历上限 {_options.MaxLoopItems} 项。", cancellationToken)
+            return await FailStepAsync(state.Run, step, position, PlatformJson.ToElement(new { count }), L("workflows.listTooLong", ("count", count), ("max", _options.MaxLoopItems)), cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -392,14 +393,14 @@ internal sealed class WorkflowExecutor(
 
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
         {
-            return await FailStepAsync(run, step, position, recorded, $"「{url}」不是有效的 http(s) 地址。", cancellationToken).ConfigureAwait(false);
+            return await FailStepAsync(run, step, position, recorded, L("workflows.badUrl", ("url", url)), cancellationToken).ConfigureAwait(false);
         }
 
         // 带密钥的请求只发往保存时写明的主机（保存时已校验，这里防住旧数据和渲染后的意外改写）。
         if (HttpStepSecurity.HasSecretHeaders(step)
             && (HttpStepSecurity.LiteralOrigin(step.Url) is not { } origin || !HttpStepSecurity.SameOrigin(uri, origin)))
         {
-            return await FailStepAsync(run, step, position, recorded, "地址的协议或主机与工作流里写明的不一致，已拒绝发送带密钥的请求。", cancellationToken).ConfigureAwait(false);
+            return await FailStepAsync(run, step, position, recorded, L("workflows.hostChanged"), cancellationToken).ConfigureAwait(false);
         }
 
         if (!await MarkRunningAsync(run, step, position, recorded, cancellationToken).ConfigureAwait(false))
@@ -427,7 +428,7 @@ internal sealed class WorkflowExecutor(
         };
         var output = PlatformJson.ToElement(new { status = response.Status, ok = response.IsSuccess, contentType = response.ContentType, body = responseBody });
         var status = response.IsSuccess ? WorkflowStepStatus.Succeeded : WorkflowStepStatus.Failed;
-        var error = response.IsSuccess ? null : $"服务器返回 HTTP {response.Status}。";
+        var error = response.IsSuccess ? null : L("workflows.httpStatus", ("status", response.Status));
         return await InUnitAsync(() => CompleteInAsync(db, changes, run, step, position, status, null, output, error, cancellationToken), cancellationToken)
             .ConfigureAwait(false);
     }
@@ -498,7 +499,7 @@ internal sealed class WorkflowExecutor(
                         new ActionInvocationOptions
                         {
                             WorkflowRunId = run.Id,
-                            Rationale = $"工作流《{run.WorkflowName}》的步骤「{step.Name}」",
+                            Rationale = L("workflows.approvalReason", ("workflow", run.WorkflowName), ("step", step.Name)),
                             ExtraApprovalRequired = principal.ExtraApprovalRequired,
                             RestrictedTo = run.RestrictedTo,
                         },
@@ -539,7 +540,7 @@ internal sealed class WorkflowExecutor(
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             logger.LogWarning(ex, "Workflow run {RunId} action step {Step} crashed", run.Id, step.Key);
-            error = $"执行出错：{ex.Message}";
+            error = L("approvals.failed", ("error", ex.Message));
         }
 
         // 错误说明里也可能有限制访问的内容；失败时步骤的事务已经回滚，单独标记。
@@ -563,8 +564,8 @@ internal sealed class WorkflowExecutor(
         }
 
         var footer = step.WaitForCompletion
-            ? $"（由工作流《{run.WorkflowName}》自动创建。完成后请把结论写在任务评论里，再把任务标记为完成，工作流会把结论交给后续步骤。）"
-            : $"（由工作流《{run.WorkflowName}》自动创建。）";
+            ? L("workflows.taskNoteResult", ("workflow", run.WorkflowName))
+            : L("workflows.taskNote", ("workflow", run.WorkflowName));
         var description = string.IsNullOrWhiteSpace(instructions) ? footer : $"{instructions}\n\n{footer}";
         string error;
         try
@@ -601,7 +602,7 @@ internal sealed class WorkflowExecutor(
         }
         catch (ValidationFailedException ex)
         {
-            error = string.Join("；", ex.Errors.SelectMany(e => e.Value));
+            error = Messages(ex.Errors.SelectMany(e => e.Value));
         }
         catch (Exception ex) when (ex is AppException or DomainException)
         {
@@ -623,7 +624,7 @@ internal sealed class WorkflowExecutor(
         if (principal.Agent is { MonthlyBudgetUsd: > 0 } budgeted
             && await AgentSpend.ForAgentAsync(db, budgeted.Id, clock.GetUtcNow(), cancellationToken).ConfigureAwait(false) >= budgeted.MonthlyBudgetUsd)
         {
-            return await FailStepAsync(run, step, position, null, "所属智能体本月预算已用完。", cancellationToken).ConfigureAwait(false);
+            return await FailStepAsync(run, step, position, null, L("workflows.budgetSpent"), cancellationToken).ConfigureAwait(false);
         }
 
         ChatResponse response;
@@ -639,12 +640,12 @@ internal sealed class WorkflowExecutor(
             }
             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
             {
-                return await FailStepAsync(run, step, position, null, $"模型调用超过 {_options.LlmTimeout.TotalSeconds:0} 秒未返回。", cancellationToken).ConfigureAwait(false);
+                return await FailStepAsync(run, step, position, null, L("workflows.modelTimeout", ("seconds", $"{_options.LlmTimeout.TotalSeconds:0}")), cancellationToken).ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 logger.LogWarning(ex, "Workflow run {RunId} model step {Step} failed", run.Id, step.Key);
-                return await FailStepAsync(run, step, position, null, $"模型调用失败：{ex.Message}", cancellationToken).ConfigureAwait(false);
+                return await FailStepAsync(run, step, position, null, L("workflows.modelFailed", ("error", ex.Message)), cancellationToken).ConfigureAwait(false);
             }
         }
 
@@ -664,7 +665,7 @@ internal sealed class WorkflowExecutor(
                 OccurredAt = clock.GetUtcNow(),
             });
             return refused
-                ? CompleteInAsync(db, changes, run, step, position, WorkflowStepStatus.Failed, null, null, "模型的安全规则拒绝了这次请求。", cancellationToken)
+                ? CompleteInAsync(db, changes, run, step, position, WorkflowStepStatus.Failed, null, null, L("workflows.modelRefused"), cancellationToken)
                 : CompleteInAsync(db, changes, run, step, position, WorkflowStepStatus.Succeeded, null, LlmOutput(text), null, cancellationToken);
         }, cancellationToken).ConfigureAwait(false);
     }
@@ -693,7 +694,7 @@ internal sealed class WorkflowExecutor(
                     : new Resolution(WorkflowStepStatus.Succeeded, PlatformJson.ToElement(new { waitedSeconds = step.DelaySeconds }), null));
                 break;
             default:
-                return await FailStepAsync(run, step, position, null, "等待的对象已不存在。", cancellationToken).ConfigureAwait(false);
+                return await FailStepAsync(run, step, position, null, L("workflows.waitGone"), cancellationToken).ConfigureAwait(false);
         }
 
         var outcome = await InUnitAsync(async () =>
@@ -737,12 +738,12 @@ internal sealed class WorkflowExecutor(
         var approval = await db.Approvals.AsNoTracking().FirstOrDefaultAsync(a => a.Id == approvalId, cancellationToken).ConfigureAwait(false);
         return approval switch
         {
-            null => new Resolution(WorkflowStepStatus.Failed, null, "审批单已不存在。"),
+            null => new Resolution(WorkflowStepStatus.Failed, null, L("workflows.approvalGone")),
             { Status: ApprovalStatus.Pending } => null,
             { Status: ApprovalStatus.Rejected } => new Resolution(
                 WorkflowStepStatus.Failed,
                 null,
-                string.IsNullOrWhiteSpace(approval.DecisionNote) ? "审批被拒绝。" : $"审批被拒绝：{approval.DecisionNote}"),
+                string.IsNullOrWhiteSpace(approval.DecisionNote) ? L("workflows.approvalRejected") : L("workflows.approvalRejectedNote", ("note", approval.DecisionNote))),
             { ResultJson: { } json } => new Resolution(WorkflowStepStatus.Succeeded, PlatformJson.Parse(json), null) { RestrictedTo = approval.RestrictedTo },
             { ExecutionError: { } error } => new Resolution(WorkflowStepStatus.Failed, null, error) { RestrictedTo = approval.RestrictedTo },
 
@@ -756,12 +757,12 @@ internal sealed class WorkflowExecutor(
         var item = await db.WorkItems.AsNoTracking().FirstOrDefaultAsync(w => w.Id == workItemId, cancellationToken).ConfigureAwait(false);
         if (item is null)
         {
-            return new Resolution(WorkflowStepStatus.Failed, null, "等待的任务已被删除。");
+            return new Resolution(WorkflowStepStatus.Failed, null, L("workflows.taskGone"));
         }
 
         if (item.Status == WorkItemStatus.Cancelled)
         {
-            return new Resolution(WorkflowStepStatus.Failed, null, $"任务 {WorkItemMapping.KeyOf(item.Number)} 被取消。");
+            return new Resolution(WorkflowStepStatus.Failed, null, L("workflows.taskCancelled", ("task", WorkItemMapping.KeyOf(item.Number))));
         }
 
         if (item.Status == WorkItemStatus.Done)
@@ -778,7 +779,7 @@ internal sealed class WorkflowExecutor(
 
         if (run.ResumeAt is { } deadline && deadline <= clock.GetUtcNow())
         {
-            return new Resolution(WorkflowStepStatus.Failed, null, $"任务 {WorkItemMapping.KeyOf(item.Number)} 在 {step.TimeoutMinutes} 分钟内没有完成，等待超时。");
+            return new Resolution(WorkflowStepStatus.Failed, null, L("workflows.taskTimeout", ("task", WorkItemMapping.KeyOf(item.Number)), ("minutes", step.TimeoutMinutes)));
         }
 
         return null;
@@ -804,19 +805,19 @@ internal sealed class WorkflowExecutor(
         {
             if (!await sp.GetRequiredService<IModuleAccess>().IsEnabledAsync(IntegrationsModule.ModuleKey, cancellationToken).ConfigureAwait(false))
             {
-                return (none, "「集成」模块未启用，不能使用密钥。");
+                return (none, L("workflows.integrationsOff"));
             }
 
             if (!sp.GetRequiredService<ITenantContext>().Can(IntegrationFeatures.SecretsUse))
             {
-                return (none, $"工作流所有者缺少权限 {IntegrationFeatures.SecretsUse}，不能在请求头里使用密钥。");
+                return (none, L("workflows.ownerSecretPermission", ("permission", IntegrationFeatures.SecretsUse)));
             }
 
             try
             {
                 var values = await sp.GetRequiredService<ITenantSecrets>().GetAsync(names, cancellationToken).ConfigureAwait(false);
                 var missing = names.Where(n => !values.ContainsKey(n)).ToList();
-                return (values, missing.Count == 0 ? null : $"密钥 {string.Join("、", missing)} 不存在。");
+                return (values, missing.Count == 0 ? null : L("secrets.missingNames", ("names", Listed(missing))));
             }
             catch (SecretUnavailableException ex)
             {
@@ -890,7 +891,7 @@ internal sealed class WorkflowExecutor(
         var moved = stopsRun
             ? await TransitionAsync(stepDb, run, top, s => s
                 .SetProperty(r => r.Status, WorkflowRunStatus.Failed)
-                .SetProperty(r => r.Error, $"步骤「{step.Name}」失败：{error}")
+                .SetProperty(r => r.Error, L("workflows.stepFailed", ("step", step.Name), ("error", error)))
                 .SetProperty(r => r.ResumeAt, (DateTimeOffset?)null)
                 .SetProperty(r => r.FinishedAt, now), cancellationToken).ConfigureAwait(false)
             : await TransitionAsync(stepDb, run, top, s => s
@@ -911,7 +912,7 @@ internal sealed class WorkflowExecutor(
                 .Where(s => s.RunId == run.Id && s.Index == top && s.Status == WorkflowStepStatus.Running && s.Path != path)
                 .ExecuteUpdateAsync(s => s
                     .SetProperty(x => x.Status, WorkflowStepStatus.Failed)
-                    .SetProperty(x => x.Error, $"子步骤「{step.Name}」失败。")
+                    .SetProperty(x => x.Error, L("workflows.subStepFailed", ("step", step.Name)))
                     .SetProperty(x => x.FinishedAt, now)
                     .SetProperty(x => x.UpdatedAt, now), cancellationToken)
                 .ConfigureAwait(false);

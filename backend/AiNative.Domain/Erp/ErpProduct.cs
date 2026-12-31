@@ -14,7 +14,7 @@ public sealed class ErpProduct : TenantEntity
     /// <summary>
     /// 计量单位，例如件、箱、千克、小时。
     /// </summary>
-    public string Unit { get; set; } = "件";
+    public string Unit { get; set; } = L("erp.piece");
 
     public string Category { get; set; } = string.Empty;
 

@@ -1,3 +1,4 @@
+// i18n-ignore-file: what the platform writes in front of a message for the model; stored messages carry it
 using Microsoft.Extensions.AI;
 
 namespace AiNative.Application.Chat;

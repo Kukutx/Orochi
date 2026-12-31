@@ -16,6 +16,7 @@
   </PropertyGroup>
   <!-- L("area.key") gives the text for people in their language, see AiNative.Domain/Localization. -->
   <ItemGroup Condition="'$(MSBuildProjectName)' != 'AiNative.Contracts'">
+    <Using Include="AiNative.Domain.Localization" />
     <Using Include="AiNative.Domain.Localization.Texts" Static="true" />
   </ItemGroup>
 </Project>

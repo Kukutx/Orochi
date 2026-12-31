@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using AiNative.Application.Abstractions;
 using AiNative.Application.Actions;
 using AiNative.Application.Common;
@@ -10,16 +9,16 @@ namespace AiNative.Application.Projects.Actions;
 
 public sealed class ListProjectsInput
 {
-    [Description("项目名称或说明里的关键字；留空列出全部")]
+    [Explained("params.projectSearch")]
     public string? Search { get; init; }
 
-    [Description("按状态过滤：planned 计划中、active 进行中、on_hold 暂停、completed 已完成、cancelled 已取消")]
+    [Explained("params.projectStatus")]
     public ProjectStatus? Status { get; init; }
 
-    [Description("为 true 时也列出已完成和已取消的项目，默认只看未结束的")]
+    [Explained("params.projectsEnded")]
     public bool IncludeClosed { get; init; }
 
-    [Description("最多返回条数，默认 20")]
+    [Explained("params.limit20")]
     public int Limit { get; init; } = 20;
 }
 
@@ -29,9 +28,9 @@ internal sealed class ListProjectsAction(IRequestDispatcher dispatcher) : Platfo
 
     public override string ModuleKey => ProjectsModule.ModuleKey;
 
-    public override string Title => "查询项目";
+    public override string Title => L("titles.projectsList");
 
-    public override string Description => "查询项目列表，返回负责人、起止日期、是否逾期，以及任务进度（总数、已完成、进行中、阻塞、逾期、完成百分比）。回答「项目进展如何」「哪些项目延期了」时使用。";
+    public override string Description => L("hints.projectsList");
 
     public override string RequiredFeature => ProjectFeatures.View;
 
@@ -45,7 +44,7 @@ internal sealed class ListProjectsAction(IRequestDispatcher dispatcher) : Platfo
 
 public sealed class GetProjectInput
 {
-    [Description("项目名称（完整名称，不区分大小写）或项目 ID")]
+    [Explained("params.projectRef")]
     public required string Project { get; init; }
 }
 
@@ -55,9 +54,9 @@ internal sealed class GetProjectAction(IRequestDispatcher dispatcher, ProjectRef
 
     public override string ModuleKey => ProjectsModule.ModuleKey;
 
-    public override string Title => "查看项目详情";
+    public override string Title => L("titles.projectsGet");
 
-    public override string Description => "查看一个项目的详情：进度、各里程碑的截止日期与进度、成员及其职责和未关闭任务数。项目里的具体任务用 tasks.list 加 projectId 查询。";
+    public override string Description => L("hints.projectsGet");
 
     public override string RequiredFeature => ProjectFeatures.View;
 
@@ -74,9 +73,9 @@ internal sealed class GetProjectScheduleAction(IRequestDispatcher dispatcher, Pr
 
     public override string ModuleKey => ProjectsModule.ModuleKey;
 
-    public override string Title => "查看项目排期";
+    public override string Title => L("titles.projectsSchedule");
 
-    public override string Description => "查看项目排期（甘特图数据）：每个任务的开始和截止日期、负责人、还在等几个前置任务（waitingOn）、是否在关键路径上（critical），以及项目内的依赖（links，conflict 为 true 表示后续任务开始得比前置任务截止还早）。规划或检查项目进度时使用；发现冲突可以用 tasks.schedule 加 shiftDependents 顺延后续任务。";
+    public override string Description => L("hints.projectsSchedule");
 
     public override string RequiredFeature => ProjectFeatures.View;
 
@@ -89,40 +88,40 @@ internal sealed class GetProjectScheduleAction(IRequestDispatcher dispatcher, Pr
 
 public sealed class ProjectMilestoneInput
 {
-    [Description("里程碑名称，例如「完成设计稿」")]
+    [Explained("params.milestoneNameExample")]
     public required string Name { get; init; }
 
-    [Description("完成标准或说明")]
+    [Explained("params.milestoneDescription")]
     public string Description { get; init; } = string.Empty;
 
-    [Description("截止日期，格式 yyyy-MM-dd")]
+    [Explained("params.dueDate")]
     public DateOnly? DueDate { get; init; }
 }
 
 public sealed class CreateProjectInput
 {
-    [Description("项目名称，空间内唯一")]
+    [Explained("params.projectName")]
     public required string Name { get; init; }
 
-    [Description("项目目标、范围和验收标准")]
+    [Explained("params.projectGoal")]
     public string Description { get; init; } = string.Empty;
 
-    [Description("负责的智能体 ID；与 leadUserId 都省略时由调用者自己负责")]
+    [Explained("params.leadAgent")]
     public Guid? LeadAgentId { get; init; }
 
-    [Description("负责的成员（用户）ID")]
+    [Explained("params.leadUser")]
     public Guid? LeadUserId { get; init; }
 
-    [Description("开始日期，格式 yyyy-MM-dd")]
+    [Explained("params.startDate")]
     public DateOnly? StartDate { get; init; }
 
-    [Description("目标完成日期，格式 yyyy-MM-dd")]
+    [Explained("params.targetDate")]
     public DateOnly? TargetDate { get; init; }
 
-    [Description("初始状态，默认 active（进行中）；还没开始可以用 planned")]
+    [Explained("params.projectInitialStatus")]
     public ProjectStatus Status { get; init; } = ProjectStatus.Active;
 
-    [Description("一并创建的里程碑，按时间顺序列出")]
+    [Explained("params.projectMilestones")]
     public IReadOnlyList<ProjectMilestoneInput> Milestones { get; init; } = [];
 }
 
@@ -132,9 +131,9 @@ internal sealed class CreateProjectAction(IRequestDispatcher dispatcher) : Platf
 
     public override string ModuleKey => ProjectsModule.ModuleKey;
 
-    public override string Title => "创建项目";
+    public override string Title => L("titles.projectsCreate");
 
-    public override string Description => "创建项目，可同时列出里程碑。负责人可以是成员或智能体，智能体负责人会被唤醒去规划任务。之后用 tasks.create 加 projectId / milestoneId 把任务放进项目。";
+    public override string Description => L("hints.projectsCreate");
 
     public override string RequiredFeature => ProjectFeatures.Manage;
 
@@ -166,28 +165,28 @@ internal sealed class CreateProjectAction(IRequestDispatcher dispatcher) : Platf
 
 public sealed class UpdateProjectInput
 {
-    [Description("项目名称或项目 ID")]
+    [Explained("params.project")]
     public required string Project { get; init; }
 
-    [Description("新名称；不改就省略")]
+    [Explained("params.newNameKeep")]
     public string? Name { get; init; }
 
-    [Description("新的目标与说明；不改就省略")]
+    [Explained("params.projectGoalKeep")]
     public string? Description { get; init; }
 
-    [Description("新状态：planned、active、on_hold、completed（要求项目里的任务都已关闭）、cancelled")]
+    [Explained("params.projectStatusNew")]
     public ProjectStatus? Status { get; init; }
 
-    [Description("改由这个智能体负责")]
+    [Explained("params.leadAgentNew")]
     public Guid? LeadAgentId { get; init; }
 
-    [Description("改由这位成员负责")]
+    [Explained("params.leadUserNew")]
     public Guid? LeadUserId { get; init; }
 
-    [Description("新的开始日期，格式 yyyy-MM-dd")]
+    [Explained("params.startDateNew")]
     public DateOnly? StartDate { get; init; }
 
-    [Description("新的目标完成日期，格式 yyyy-MM-dd")]
+    [Explained("params.targetDateNew")]
     public DateOnly? TargetDate { get; init; }
 }
 
@@ -197,9 +196,9 @@ internal sealed class UpdateProjectAction(IRequestDispatcher dispatcher, Project
 
     public override string ModuleKey => ProjectsModule.ModuleKey;
 
-    public override string Title => "更新项目";
+    public override string Title => L("titles.projectsUpdate");
 
-    public override string Description => "修改项目的名称、说明、状态、负责人或日期，只需填写要改的字段。项目任务全部关闭后可以把状态改为 completed；暂停用 on_hold。";
+    public override string Description => L("hints.projectsUpdate");
 
     public override string RequiredFeature => ProjectFeatures.Manage;
 
@@ -229,16 +228,16 @@ internal sealed class UpdateProjectAction(IRequestDispatcher dispatcher, Project
 
 public sealed class AddProjectMilestoneInput
 {
-    [Description("项目名称或项目 ID")]
+    [Explained("params.project")]
     public required string Project { get; init; }
 
-    [Description("里程碑名称")]
+    [Explained("params.milestoneName")]
     public required string Name { get; init; }
 
-    [Description("完成标准或说明")]
+    [Explained("params.milestoneDescription")]
     public string Description { get; init; } = string.Empty;
 
-    [Description("截止日期，格式 yyyy-MM-dd")]
+    [Explained("params.dueDate")]
     public DateOnly? DueDate { get; init; }
 }
 
@@ -248,9 +247,9 @@ internal sealed class AddProjectMilestoneAction(IRequestDispatcher dispatcher, P
 
     public override string ModuleKey => ProjectsModule.ModuleKey;
 
-    public override string Title => "添加里程碑";
+    public override string Title => L("titles.projectsAddMilestone");
 
-    public override string Description => "给项目添加一个里程碑（阶段性目标）。已结束的项目不能添加。";
+    public override string Description => L("hints.projectsAddMilestone");
 
     public override string RequiredFeature => ProjectFeatures.Manage;
 
@@ -264,10 +263,10 @@ internal sealed class AddProjectMilestoneAction(IRequestDispatcher dispatcher, P
 
 public sealed class CompleteProjectMilestoneInput
 {
-    [Description("项目名称或项目 ID")]
+    [Explained("params.project")]
     public required string Project { get; init; }
 
-    [Description("里程碑名称或里程碑 ID")]
+    [Explained("params.milestone")]
     public required string Milestone { get; init; }
 }
 
@@ -277,9 +276,9 @@ internal sealed class CompleteProjectMilestoneAction(IRequestDispatcher dispatch
 
     public override string ModuleKey => ProjectsModule.ModuleKey;
 
-    public override string Title => "完成里程碑";
+    public override string Title => L("titles.projectsCompleteMilestone");
 
-    public override string Description => "验收后把里程碑标记为完成。要求里程碑下的任务都已完成或取消，否则会提示还有几个未关闭。";
+    public override string Description => L("hints.projectsCompleteMilestone");
 
     public override string RequiredFeature => ProjectFeatures.Manage;
 
@@ -293,16 +292,16 @@ internal sealed class CompleteProjectMilestoneAction(IRequestDispatcher dispatch
 
 public sealed class AddProjectMemberInput
 {
-    [Description("项目名称或项目 ID")]
+    [Explained("params.project")]
     public required string Project { get; init; }
 
-    [Description("加入的智能体 ID，与 userId 二选一")]
+    [Explained("params.memberAgent")]
     public Guid? AgentId { get; init; }
 
-    [Description("加入的成员（用户）ID")]
+    [Explained("params.memberUser")]
     public Guid? UserId { get; init; }
 
-    [Description("在项目里的职责，例如「前端开发」「测试」")]
+    [Explained("params.memberRole")]
     public string Responsibility { get; init; } = string.Empty;
 }
 
@@ -312,9 +311,9 @@ internal sealed class AddProjectMemberAction(IRequestDispatcher dispatcher, Proj
 
     public override string ModuleKey => ProjectsModule.ModuleKey;
 
-    public override string Title => "添加项目成员";
+    public override string Title => L("titles.projectsAddMember");
 
-    public override string Description => "把成员或智能体加入项目并写明职责，便于分工和统计每人的未完成任务。";
+    public override string Description => L("hints.projectsAddMember");
 
     public override string RequiredFeature => ProjectFeatures.Manage;
 
@@ -349,7 +348,7 @@ internal sealed class ProjectRefs(IAppDbContext db)
         var name = reference.Trim().ToLowerInvariant();
         return await db.Projects.AsNoTracking().Where(p => p.Name.ToLower() == name).Select(p => (Guid?)p.Id)
                    .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false)
-               ?? throw Invalid("project", $"找不到名为「{reference.Trim()}」的项目，可以先用 projects.list 搜索。");
+               ?? throw Invalid("project", L("projects.notFoundNamed", ("name", reference.Trim())));
     }
 
     public async Task<Guid> MilestoneIdAsync(Guid projectId, string reference, CancellationToken cancellationToken)
@@ -365,7 +364,7 @@ internal sealed class ProjectRefs(IAppDbContext db)
         return milestones.FirstOrDefault(m => string.Equals(m.Name, wanted, StringComparison.OrdinalIgnoreCase))?.Id
                ?? throw Invalid(
                    "milestone",
-                   milestones.Count == 0 ? "这个项目还没有里程碑。" : $"项目里没有名为「{wanted}」的里程碑，可选：{string.Join("、", milestones.Select(m => m.Name))}。");
+                   milestones.Count == 0 ? L("projects.noMilestones") : L("projects.noMilestone", ("name", wanted), ("milestones", Listed(milestones.Select(m => m.Name)))));
     }
 
     private static ValidationFailedException Invalid(string field, string message) => new(new Dictionary<string, string[]> { [field] = [message] });

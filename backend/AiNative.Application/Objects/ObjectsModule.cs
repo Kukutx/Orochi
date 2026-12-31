@@ -44,13 +44,13 @@ internal sealed class ObjectsModule : IPlatformModule
 {
     public const string ModuleKey = "objects";
 
-    private const string PayloadNote = "trigger.object 为所属对象（key、name），trigger.actor 为操作者（kind、id、name）。限制访问的对象只给 trigger.record.id，不带内容，需要时用 objects.get_record 读取。";
+    private static string PayloadNote => L("events.objectPayload");
 
     public string Key => ModuleKey;
 
-    public string Name => "业务对象";
+    public string Name => L("modules.objects");
 
-    public string Description => "自己定义业务数据：设备、租赁单、会员、预约……定义字段后就有列表、表单、权限和自动化，智能体也能直接查询和登记。";
+    public string Description => L("hints.moduleObjects");
 
     public bool IsCore => false;
 
@@ -58,32 +58,32 @@ internal sealed class ObjectsModule : IPlatformModule
 
     public IReadOnlyList<string> DependsOn { get; } = [];
 
-    public IReadOnlyList<FeatureDefinition> Features { get; } =
+    public IReadOnlyList<FeatureDefinition> Features =>
     [
-        new(ObjectFeatures.View, "查看业务对象和记录", ModuleKey),
-        new(ObjectFeatures.Manage, "新建、编辑、删除业务对象的记录", ModuleKey),
-        new(ObjectFeatures.Configure, "定义业务对象和字段", ModuleKey),
+        new(ObjectFeatures.View, L("permissions.objectsView"), ModuleKey),
+        new(ObjectFeatures.Manage, L("permissions.objectsManage"), ModuleKey),
+        new(ObjectFeatures.Configure, L("permissions.objectsConfigure"), ModuleKey),
     ];
 
-    public IReadOnlyList<PlatformEventDefinition> Events { get; } =
+    public IReadOnlyList<PlatformEventDefinition> Events =>
     [
         new(
             ObjectEventKeys.RecordCreated,
-            "业务对象：新记录",
+            L("events.recordCreated"),
             ModuleKey,
             ObjectFeatures.View,
-            $"新建业务对象的记录时触发。载荷：trigger.record 为新记录（id、title、values 按字段标识取值），{PayloadNote}只关心某个对象可以用过滤条件 trigger.object.key == 'equipment'。"),
+            L("events.recordCreatedHint", ("payload", PayloadNote))),
         new(
             ObjectEventKeys.RecordUpdated,
-            "业务对象：记录变化",
+            L("events.recordUpdated"),
             ModuleKey,
             ObjectFeatures.View,
-            $"编辑业务对象的记录并且内容确实变了时触发。载荷：trigger.record 为变化后的记录，trigger.changed 为变化的字段标识列表（标题为 title），trigger.previous 为这些字段原来的值，{PayloadNote}"),
+            L("events.recordUpdatedHint", ("payload", PayloadNote))),
         new(
             ObjectEventKeys.RecordDeleted,
-            "业务对象：删除记录",
+            L("events.recordDeleted"),
             ModuleKey,
             ObjectFeatures.View,
-            $"删除业务对象的记录时触发。载荷：trigger.record 为被删除的记录，{PayloadNote}"),
+            L("events.recordDeletedHint", ("payload", PayloadNote))),
     ];
 }
