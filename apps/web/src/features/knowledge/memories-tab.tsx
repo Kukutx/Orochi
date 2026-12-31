@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { MemoryDto, MemoryScope } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { useConfirm } from '@/components/app/confirm-provider';
 import { EmptyState } from '@/components/app/empty-state';
 import { ErrorState } from '@/components/app/query-state';
@@ -69,7 +70,7 @@ export function MemoriesTab() {
         <Textarea
           value={content}
           onChange={(e) => setContent(e.target.value)}
-          placeholder='记下一条值得长期记住的事实、偏好或约定，例如：周报每周五下午五点前提交。'
+          placeholder={t('knowledge.memoryHint')}
           rows={2}
           maxLength={2000}
           required
@@ -77,28 +78,28 @@ export function MemoriesTab() {
         <div className='flex items-center justify-between gap-2'>
           <label className='flex items-center gap-2 text-sm'>
             <input type='checkbox' className='accent-primary' checked={shared} onChange={(e) => setShared(e.target.checked)} />
-            共享给整个空间（智能体和其他成员也能回忆到）
+            {t('knowledge.shareMemory')}
           </label>
           <Button type='submit' size='sm' disabled={create.isPending || !content.trim()}>
             <Icons.memory />
-            记住
+            {t('knowledge.remember')}
           </Button>
         </div>
       </form>
       <div className='flex flex-wrap items-center gap-2'>
-        <Input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder='搜索记忆' className='w-56' aria-label='搜索记忆' />
+        <Input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={t('knowledge.searchMemories')} className='w-56' aria-label={t('knowledge.searchMemories')} />
         <Select value={scope} onValueChange={(v) => setUrlFilters({ scope: v === ALL ? '' : v })}>
-          <SelectTrigger className='w-36' aria-label='记忆范围'>
+          <SelectTrigger className='min-w-36' aria-label={t('knowledge.memoryScope')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={ALL}>全部</SelectItem>
-            <SelectItem value='tenant'>共享记忆</SelectItem>
-            <SelectItem value='user'>{manage ? '成员记忆' : '我的记忆'}</SelectItem>
-            {manage ? <SelectItem value='agent'>智能体记忆</SelectItem> : null}
+            <SelectItem value={ALL}>{t('common.all')}</SelectItem>
+            <SelectItem value='tenant'>{t('knowledge.sharedMemories')}</SelectItem>
+            <SelectItem value='user'>{manage ? t('knowledge.memberMemories') : t('knowledge.myMemories')}</SelectItem>
+            {manage ? <SelectItem value='agent'>{t('knowledge.agentMemories')}</SelectItem> : null}
           </SelectContent>
         </Select>
-        {total !== undefined ? <span className='text-muted-foreground text-sm'>共 {total} 条</span> : null}
+        {total !== undefined ? <span className='text-muted-foreground text-sm'>{t('knowledge.memoryCount', { count: total })}</span> : null}
       </div>
       {memories.isPending ? (
         <Skeleton className='h-40 w-full' />
@@ -114,10 +115,10 @@ export function MemoriesTab() {
               <div className='min-w-0 flex-1 space-y-1'>
                 <p className='text-sm whitespace-pre-wrap'>{m.content}</p>
                 <p className='text-muted-foreground text-xs'>
-                  {m.owner && m.owner.id !== m.createdBy.id ? `属于 ${m.owner.name} · ` : null}
-                  {m.createdBy.name} 记于 {formatTime(m.createdAt)}
-                  {m.recallCount > 0 ? ` · 被回忆 ${m.recallCount} 次` : null}
-                  {m.tags.length ? ` · ${m.tags.join('、')}` : null}
+                  {m.owner && m.owner.id !== m.createdBy.id ? t('knowledge.belongsTo', { name: m.owner.name ?? '—' }) : null}
+                  {t('knowledge.notedBy', { name: m.createdBy.name ?? t('common.system'), time: formatTime(m.createdAt) })}
+                  {m.recallCount > 0 ? t('knowledge.recalled', { count: m.recallCount }) : null}
+                  {m.tags.length ? ` · ${m.tags.join(t('common.listSeparator'))}` : null}
                 </p>
               </div>
               {canDelete(m) ? (
@@ -125,8 +126,8 @@ export function MemoriesTab() {
                   size='sm'
                   variant='ghost'
                   disabled={remove.isPending}
-                  aria-label='忘记这条记忆'
-                  onClick={() => void confirm({ title: '忘记这条记忆？', confirmLabel: '忘记' }).then((ok) => ok && remove.mutate(m.id))}
+                  aria-label={t('knowledge.forgetThis')}
+                  onClick={() => void confirm({ title: t('knowledge.forgetTitle'), confirmLabel: t('knowledge.forget') }).then((ok) => ok && remove.mutate(m.id))}
                 >
                   <Icons.trash />
                 </Button>
@@ -136,15 +137,15 @@ export function MemoriesTab() {
           {memories.hasNextPage ? (
             <li className='p-2 text-center'>
               <Button size='sm' variant='ghost' disabled={memories.isFetchingNextPage} onClick={() => void memories.fetchNextPage()}>
-                {memories.isFetchingNextPage ? '加载中…' : `加载更多（还有 ${(total ?? 0) - items.length} 条）`}
+                {memories.isFetchingNextPage ? t('common.loadingDots') : t('knowledge.loadMore', { count: (total ?? 0) - items.length })}
               </Button>
             </li>
           ) : null}
         </ul>
       ) : (
         <EmptyState
-          title='还没有记忆'
-          description='智能体工作时会自动记下学到的东西；你也可以在这里手动记下，之后的对话和智能体会自动回忆。'
+          title={t('knowledge.noMemories')}
+          description={t('knowledge.noMemoriesHint')}
         />
       )}
     </div>

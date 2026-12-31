@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { ProjectDto, ProjectStatus } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { EditConflictAlert, isEditConflict, ReloadableForm, useEditVersion } from '@/components/app/edit-conflict';
 import { useSession } from '@/components/app/session-provider';
 import { Button } from '@/components/ui/button';
@@ -110,30 +111,30 @@ function ProjectForm({
       }}
     >
       <DialogHeader>
-        <DialogTitle>{project ? '编辑项目' : '新建项目'}</DialogTitle>
+        <DialogTitle>{project ? t('projects.edit') : t('projects.new')}</DialogTitle>
       </DialogHeader>
       <div className='grid gap-2'>
-        <Label htmlFor='project-name'>名称</Label>
-        <Input id='project-name' value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} placeholder='例如：官网改版' />
+        <Label htmlFor='project-name'>{t('common.name')}</Label>
+        <Input id='project-name' value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} placeholder={t('projects.nameExample')} />
       </div>
       <div className='grid gap-2'>
-        <Label htmlFor='project-description'>目标与说明</Label>
+        <Label htmlFor='project-description'>{t('projects.goal')}</Label>
         <Textarea
           id='project-description'
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           rows={4}
           maxLength={10000}
-          placeholder='要达成什么、范围和验收标准。智能体负责人会据此规划任务。'
+          placeholder={t('projects.goalHint')}
         />
       </div>
       <div className='grid gap-4 sm:grid-cols-2'>
         <div className='grid gap-2'>
-          <Label htmlFor='project-lead'>负责人</Label>
-          <ActorSelect id='project-lead' value={lead} onChange={setLead} noneLabel='暂无负责人' />
+          <Label htmlFor='project-lead'>{t('common.owner')}</Label>
+          <ActorSelect id='project-lead' value={lead} onChange={setLead} noneLabel={t('common.noOwner')} />
         </div>
         <div className='grid gap-2'>
-          <Label>状态</Label>
+          <Label>{t('common.status')}</Label>
           <Select value={status} onValueChange={(v) => setStatus(v as ProjectStatus)}>
             <SelectTrigger className='w-full'>
               <SelectValue />
@@ -148,22 +149,22 @@ function ProjectForm({
           </Select>
         </div>
         <div className='grid gap-2'>
-          <Label htmlFor='project-start'>开始日期</Label>
+          <Label htmlFor='project-start'>{t('common.startDate')}</Label>
           <Input id='project-start' type='date' value={startDate} onChange={(e) => setStartDate(e.target.value)} />
         </div>
         <div className='grid gap-2'>
-          <Label htmlFor='project-target'>目标日期</Label>
+          <Label htmlFor='project-target'>{t('common.targetDate')}</Label>
           <Input id='project-target' type='date' value={targetDate} min={startDate || undefined} onChange={(e) => setTargetDate(e.target.value)} />
         </div>
       </div>
-      {lead.agentId ? <p className='text-muted-foreground text-xs'>智能体负责人会被唤醒，按目标规划里程碑和任务；任务受阻或里程碑完成时也会通知它。</p> : null}
-      <EditConflictAlert edit={edit} subject='项目' onLoadLatest={onReload} onOverwrite={() => save.mutate()} disabled={save.isPending} />
+      {lead.agentId ? <p className='text-muted-foreground text-xs'>{t('projects.agentLeadHint')}</p> : null}
+      <EditConflictAlert edit={edit} subject={t('nouns.project')} onLoadLatest={onReload} onOverwrite={() => save.mutate()} disabled={save.isPending} />
       <DialogFooter>
         <Button type='button' variant='outline' onClick={onClose}>
-          取消
+          {t('common.cancel')}
         </Button>
         <Button type='submit' disabled={save.isPending || edit.conflict}>
-          保存
+          {t('common.save')}
         </Button>
       </DialogFooter>
     </form>

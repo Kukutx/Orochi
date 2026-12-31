@@ -159,6 +159,13 @@ export const crmRecordType: Record<CrmRecordType, string> = {
   get deal() { return t('labels.crmRecordType.deal'); },
 };
 
+/** The kinds of record in the plural, for use inside a sentence. */
+export const crmRecordPlural: Record<CrmRecordType, string> = {
+  get company() { return t('labels.crmRecordPlural.company'); },
+  get contact() { return t('labels.crmRecordPlural.contact'); },
+  get deal() { return t('labels.crmRecordPlural.deal'); },
+};
+
 export const customFieldType: Record<CustomFieldType, { label: string; hint: string }> = {
   text: { get label() { return t('labels.customFieldType.text'); }, get hint() { return t('labels.customFieldType.text.hint'); } },
   long_text: { get label() { return t('labels.customFieldType.long_text'); }, get hint() { return t('labels.customFieldType.long_text.hint'); } },
@@ -243,7 +250,8 @@ export function formatAmount(amount: number | null | undefined, currency: string
       style: 'currency',
       currency,
       notation: shorten ? 'compact' : 'standard',
-      minimumFractionDigits: 0,
+      // €12.50, not €12.5; a whole amount stays €12.
+      minimumFractionDigits: compact || Number.isInteger(amount) ? 0 : 2,
       maximumFractionDigits: shorten ? 1 : compact ? 0 : 2,
     }).format(amount);
   } catch {

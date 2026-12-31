@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { CrmDealDto, CrmStageDto } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { DetailState } from '@/components/app/query-state';
 import { useConfirm } from '@/components/app/confirm-provider';
 import { useSession } from '@/components/app/session-provider';
@@ -24,7 +25,7 @@ import { RelatedRecords } from '@/features/objects/related-records';
 import { useDocumentTitle } from '@/hooks/use-document-title';
 import { api } from '@/lib/api';
 import { catalogQueries } from '@/lib/catalogs';
-import { crmDealStatus, crmStageKind, formatAmount, formatDate, formatTime } from '@/lib/labels';
+import { crmDealStatus, formatAmount, formatDate, formatTime } from '@/lib/labels';
 import { queryKeys } from '@/lib/query-keys';
 import { cn } from '@/lib/utils';
 
@@ -48,10 +49,10 @@ function DealDetail() {
     },
   });
 
-  useDocumentTitle(detail.data?.deal.title ?? '商机');
+  useDocumentTitle(detail.data?.deal.title ?? t('nouns.deal'));
 
   if (!detail.data) {
-    return <DetailState id={id} query={detail} subject='商机' back={{ href: '/crm', label: '商机' }} />;
+    return <DetailState id={id} query={detail} subject={t('nouns.deal')} back={{ href: '/crm', label: t('nouns.deals') }} />;
   }
 
   const { deal } = detail.data;
@@ -72,7 +73,7 @@ function DealDetail() {
     <div className='space-y-6 p-6'>
       <Link href='/crm' className='text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm'>
         <Icons.chevronLeft className='size-4' />
-        商机
+        {t('nouns.deals')}
       </Link>
       <div className='flex flex-wrap items-start justify-between gap-4'>
         <div className='space-y-2'>
@@ -100,24 +101,24 @@ function DealDetail() {
             {can('erp.sales') ? (
               <Button variant='outline' onClick={() => setOrdering(true)}>
                 <Icons.product />
-                生成销售订单
+                {t('crm.createSalesOrder')}
               </Button>
             ) : null}
             {manage ? (
               <>
                 <Button variant='outline' onClick={() => setEditing(true)}>
                   <Icons.edit />
-                  编辑
+                  {t('common.edit')}
                 </Button>
                 <Button
                   variant='ghost'
                   disabled={remove.isPending}
                   onClick={() =>
-                    void confirm({ title: `删除商机「${deal.title}」？`, description: '它的阶段变化记录一并删除。', confirmLabel: '删除' }).then((ok) => ok && remove.mutate())
+                    void confirm({ title: t('crm.deleteDeal', { title: deal.title }), description: t('crm.deleteDealHint'), confirmLabel: t('common.delete') }).then((ok) => ok && remove.mutate())
                   }
                 >
                   <Icons.trash />
-                  删除
+                  {t('common.delete')}
                 </Button>
               </>
             ) : null}
@@ -126,7 +127,7 @@ function DealDetail() {
       </div>
       {stages.data ? <StageBar deal={deal} stages={stages.data} disabled={!manage || move.isPending} onSelect={requestMove} /> : null}
       <div className='grid gap-6 lg:grid-cols-3'>
-        <div className='space-y-6 lg:col-span-2'>
+        <div className='min-w-0 space-y-6 lg:col-span-2'>
           {deal.description ? (
             <Card>
               <CardContent className='text-sm whitespace-pre-wrap'>{deal.description}</CardContent>
@@ -138,29 +139,29 @@ function DealDetail() {
         <div className='space-y-6'>
           <Card>
             <CardHeader>
-              <CardTitle>详情</CardTitle>
+              <CardTitle>{t('common.information')}</CardTitle>
             </CardHeader>
             <CardContent className='space-y-3 text-sm'>
-              <InfoRow icon={Icons.creditCard} label='金额'>
+              <InfoRow icon={Icons.creditCard} label={t('common.amount')}>
                 <span className='font-medium tabular-nums'>{formatAmount(deal.amount, deal.currency)}</span>
               </InfoRow>
-              <InfoRow icon={Icons.trendingUp} label='概率'>
+              <InfoRow icon={Icons.trendingUp} label={t('crm.probability')}>
                 {deal.status === 'open' ? `${deal.probability}%` : crmDealStatus[deal.status].label}
               </InfoRow>
-              <InfoRow icon={Icons.calendar} label='预计成交'>
+              <InfoRow icon={Icons.calendar} label={t('crm.expectedClose')}>
                 {deal.expectedCloseDate ? (
                   <span className={cn(isOverdue(deal.expectedCloseDate, deal.status) && 'text-destructive')}>{formatDate(deal.expectedCloseDate)}</span>
                 ) : null}
               </InfoRow>
-              <InfoRow icon={Icons.user} label='负责人'>
+              <InfoRow icon={Icons.user} label={t('common.owner')}>
                 {deal.owner?.name ?? null}
               </InfoRow>
               <CustomFieldValues recordType='deal' values={deal.customFields} />
               <div className='text-muted-foreground space-y-1 border-t pt-3 text-xs'>
                 <p>
-                  {deal.createdBy.name ?? '系统'} 创建于 {formatTime(deal.createdAt)}
+                  {t('common.createdBy', { name: deal.createdBy.name ?? t('common.system'), createdAt: formatTime(deal.createdAt) })}
                 </p>
-                {deal.closedAt ? <p>结束于 {formatTime(deal.closedAt)}</p> : null}
+                {deal.closedAt ? <p>{t('crm.closedAt', { time: formatTime(deal.closedAt) })}</p> : null}
               </div>
             </CardContent>
           </Card>
@@ -172,8 +173,8 @@ function DealDetail() {
         open={ordering}
         defaults={{
           deal: { id: deal.id, title: deal.title, currency: deal.currency },
-          company: deal.companyId ? { id: deal.companyId, name: deal.companyName ?? '客户' } : null,
-          contact: deal.contactId ? { id: deal.contactId, name: deal.contactName ?? '联系人' } : null,
+          company: deal.companyId ? { id: deal.companyId, name: deal.companyName ?? t('nouns.customer') } : null,
+          contact: deal.contactId ? { id: deal.contactId, name: deal.contactName ?? t('nouns.contact') } : null,
         }}
         onOpenChange={setOrdering}
         onSaved={(o) => router.push(`/erp/sales-orders/view?id=${o.id}`)}
@@ -216,11 +217,11 @@ function StageBar({ deal, stages, disabled, onSelect }: { deal: CrmDealDto; stag
               !active && reached(stage) && 'bg-primary/10 border-primary/30',
               !active && !disabled && 'hover:border-foreground/40',
             )}
-            title={active ? '当前阶段' : `移到「${stage.name}」`}
+            title={active ? t('crm.currentStage') : t('crm.moveTo', { name: stage.name })}
           >
             <span className='block truncate font-medium'>{stage.name}</span>
             <span className={cn('text-xs', active ? 'opacity-80' : 'text-muted-foreground')}>
-              {stage.kind === 'open' ? `${stage.probability}%` : stage.name === crmStageKind[stage.kind] ? '结束商机' : crmStageKind[stage.kind]}
+              {stage.kind === 'open' ? `${stage.probability}%` : t('crm.closeDeal')}
             </span>
           </button>
         );

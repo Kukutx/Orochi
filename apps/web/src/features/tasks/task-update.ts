@@ -3,6 +3,7 @@
 import { useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { PagedResultOfWorkItemDto, UpdateWorkItemRequest, WorkItemDto, WorkItemStatus } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { useSession } from '@/components/app/session-provider';
 import { api } from '@/lib/api';
 import { usePendingVariables } from '@/lib/pending';
@@ -97,11 +98,11 @@ export function useAssigneeNames() {
       agents: agents.data,
       name: (task: Pick<WorkItemDto, 'assigneeAgentId' | 'assigneeUserId'>) => {
         if (task.assigneeAgentId) {
-          return bots.get(task.assigneeAgentId) ?? '智能体';
+          return bots.get(task.assigneeAgentId) ?? t('nouns.agent');
         }
 
         if (task.assigneeUserId) {
-          return people.get(task.assigneeUserId) ?? '成员';
+          return people.get(task.assigneeUserId) ?? t('nouns.member');
         }
 
         return undefined;

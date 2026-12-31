@@ -1,5 +1,6 @@
 'use client';
 
+import { t } from '@ainative/i18n';
 import { SearchPicker, type PickedRecord } from '@/components/app/search-picker';
 import { api } from '@/lib/api';
 import { queryKeys } from '@/lib/query-keys';
@@ -25,7 +26,7 @@ export function RecordPicker({
     <SearchPicker
       value={value}
       onChange={onChange}
-      placeholder={placeholder ?? (kind === 'company' ? '搜索客户名称' : '搜索联系人')}
+      placeholder={placeholder ?? (kind === 'company' ? t('crm.searchCompanyName') : t('crm.searchContacts'))}
       queryKey={(search) => (kind === 'company' ? queryKeys.crmCompanies({ search, picker: true }) : queryKeys.crmContacts({ search, companyId, picker: true }))}
       search={async (term, signal) => {
         if (kind === 'company') {

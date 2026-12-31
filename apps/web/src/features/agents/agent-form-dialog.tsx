@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import type { AgentDto, SaveAgentRequest } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { FeatureChecklist } from '@/components/app/feature-checklist';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -32,8 +33,8 @@ export function AgentFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className='max-h-[90svh] overflow-y-auto sm:max-w-xl'>
         <DialogHeader>
-          <DialogTitle>{agent ? `编辑 ${agent.name}` : '招聘智能体'}</DialogTitle>
-          <DialogDescription>智能体按岗位职责工作，权限决定它能调用哪些平台动作。</DialogDescription>
+          <DialogTitle>{agent ? t('agents.editTitle', { name: agent.name }) : t('agents.hire')}</DialogTitle>
+          <DialogDescription>{t('agents.formHint')}</DialogDescription>
         </DialogHeader>
         {open ? <AgentForm agent={agent} onDone={() => onOpenChange(false)} /> : null}
       </DialogContent>
@@ -73,7 +74,7 @@ function AgentForm({ agent, onDone }: { agent?: AgentDto; onDone: () => void }) 
     mutationFn: (request: SaveAgentRequest) => (agent ? api.agents.update(agent.id, request) : api.agents.create(request)),
     onSuccess: async (saved) => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.agents });
-      toast.success(agent ? '已保存' : `${saved.name} 已加入团队`);
+      toast.success(agent ? t('common.saved') : t('agents.joined', { name: saved.name }));
       onDone();
     },
   });
@@ -92,33 +93,33 @@ function AgentForm({ agent, onDone }: { agent?: AgentDto; onDone: () => void }) 
     >
       <div className='grid gap-4 sm:grid-cols-2'>
         <div className='grid gap-2'>
-          <Label htmlFor='agent-name'>名字</Label>
+          <Label htmlFor='agent-name'>{t('agents.name')}</Label>
           <Input id='agent-name' value={form.name} onChange={(e) => set('name', e.target.value)} required maxLength={100} />
         </div>
         <div className='grid gap-2'>
-          <Label htmlFor='agent-title'>岗位</Label>
-          <Input id='agent-title' value={form.title} onChange={(e) => set('title', e.target.value)} required maxLength={100} placeholder='例如：市场研究员' />
+          <Label htmlFor='agent-title'>{t('agents.jobTitle')}</Label>
+          <Input id='agent-title' value={form.title} onChange={(e) => set('title', e.target.value)} required maxLength={100} placeholder={t('agents.jobTitleExample')} />
         </div>
       </div>
       <div className='grid gap-2'>
-        <Label htmlFor='agent-instructions'>岗位职责与工作方式</Label>
+        <Label htmlFor='agent-instructions'>{t('agents.instructions')}</Label>
         <Textarea
           id='agent-instructions'
           value={form.instructions}
           onChange={(e) => set('instructions', e.target.value)}
           rows={5}
-          placeholder='描述它负责什么、如何判断完成、遇到问题找谁。'
+          placeholder={t('agents.instructionsHint')}
         />
       </div>
       <div className='grid gap-4 sm:grid-cols-2'>
         <div className='grid gap-2'>
-          <Label>汇报给</Label>
+          <Label>{t('agents.reportsTo')}</Label>
           <Select value={form.reportsToId ?? NONE} onValueChange={(v) => set('reportsToId', v === NONE ? undefined : v)}>
             <SelectTrigger className='w-full'>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={NONE}>无（最高层）</SelectItem>
+              <SelectItem value={NONE}>{t('agents.noManager')}</SelectItem>
               {agents.data
                 ?.filter((a) => a.id !== agent?.id && a.status !== 'terminated')
                 .map((a) => (
@@ -130,7 +131,7 @@ function AgentForm({ agent, onDone }: { agent?: AgentDto; onDone: () => void }) 
           </Select>
         </div>
         <div className='grid gap-2'>
-          <Label>模型</Label>
+          <Label>{t('common.model')}</Label>
           <Select
             value={selectedProvider && (form.model ?? models.data?.defaultModel) ? `${selectedProvider}|${form.model ?? models.data?.defaultModel}` : undefined}
             onValueChange={(v) => {
@@ -139,7 +140,7 @@ function AgentForm({ agent, onDone }: { agent?: AgentDto; onDone: () => void }) 
             }}
           >
             <SelectTrigger className='w-full'>
-              <SelectValue placeholder='使用默认模型' />
+              <SelectValue placeholder={t('agents.defaultModel')} />
             </SelectTrigger>
             <SelectContent>
               {providers.flatMap((p) =>
@@ -152,13 +153,13 @@ function AgentForm({ agent, onDone }: { agent?: AgentDto; onDone: () => void }) 
             </SelectContent>
           </Select>
           {providerModels.length === 0 && models.data ? (
-            <p className='text-muted-foreground text-xs'>当前提供方没有登记模型，将使用默认模型。</p>
+            <p className='text-muted-foreground text-xs'>{t('agents.noModels')}</p>
           ) : null}
         </div>
       </div>
       <div className='grid gap-4 sm:grid-cols-2'>
         <div className='grid gap-2'>
-          <Label htmlFor='agent-budget'>每月预算（美元）</Label>
+          <Label htmlFor='agent-budget'>{t('agents.monthlyBudget')}</Label>
           <Input
             id='agent-budget'
             type='number'
@@ -167,10 +168,10 @@ function AgentForm({ agent, onDone }: { agent?: AgentDto; onDone: () => void }) 
             value={form.monthlyBudgetUsd}
             onChange={(e) => set('monthlyBudgetUsd', Number(e.target.value))}
           />
-          <p className='text-muted-foreground text-xs'>超出后自动暂停；0 表示不限制。</p>
+          <p className='text-muted-foreground text-xs'>{t('agents.monthlyBudgetHint')}</p>
         </div>
         <div className='grid gap-2'>
-          <Label htmlFor='agent-heartbeat'>定时心跳（秒）</Label>
+          <Label htmlFor='agent-heartbeat'>{t('agents.heartbeat')}</Label>
           <Input
             id='agent-heartbeat'
             type='number'
@@ -178,20 +179,20 @@ function AgentForm({ agent, onDone }: { agent?: AgentDto; onDone: () => void }) 
             value={form.heartbeatIntervalSeconds}
             onChange={(e) => set('heartbeatIntervalSeconds', Number(e.target.value))}
           />
-          <p className='text-muted-foreground text-xs'>0 表示只在有事时唤醒；否则 60 – 86400。</p>
+          <p className='text-muted-foreground text-xs'>{t('agents.heartbeatHint')}</p>
         </div>
       </div>
       <fieldset className='grid gap-2'>
-        <legend className='mb-2 text-sm font-medium'>权限</legend>
+        <legend className='mb-2 text-sm font-medium'>{t('common.permissions')}</legend>
         {agent ? null : (
           <div className='flex items-start gap-3 rounded-md border p-3'>
             <Switch id='agent-custom-permissions' checked={customPermissions} onCheckedChange={setCustomPermissions} className='mt-0.5' />
             <div className='grid gap-1'>
-              <Label htmlFor='agent-custom-permissions'>自定义权限</Label>
+              <Label htmlFor='agent-custom-permissions'>{t('agents.customPermissions')}</Label>
               <p className='text-muted-foreground text-xs'>
                 {customPermissions
-                  ? '只授予下面勾选的权限。'
-                  : '使用平台为智能体设定的默认权限（团队协作、任务、知识库与记忆等常用能力）。招聘后可以在详情页查看，随时调整。'}
+                  ? t('agents.customPermissionsOn')
+                  : t('agents.customPermissionsOff')}
               </p>
             </div>
           </div>
@@ -199,8 +200,8 @@ function AgentForm({ agent, onDone }: { agent?: AgentDto; onDone: () => void }) 
         {customPermissions ? <FeatureChecklist value={form.permissions ?? []} onChange={(permissions) => set('permissions', permissions)} /> : null}
       </fieldset>
       <fieldset className='grid gap-2'>
-        <legend className='mb-1 text-sm font-medium'>需要人工审批的动作</legend>
-        <p className='text-muted-foreground mb-1 text-xs'>招聘智能体始终需要审批；这里可以额外要求其他动作也先经过你同意。</p>
+        <legend className='mb-1 text-sm font-medium'>{t('agents.approvalActions')}</legend>
+        <p className='text-muted-foreground mb-1 text-xs'>{t('agents.approvalActionsHint')}</p>
         {actions.isPending ? <Skeleton className='h-16' /> : null}
         <div className='grid gap-2 sm:grid-cols-2'>
           {actions.data
@@ -220,7 +221,7 @@ function AgentForm({ agent, onDone }: { agent?: AgentDto; onDone: () => void }) 
       </fieldset>
       <DialogFooter>
         <Button type='submit' disabled={save.isPending}>
-          {agent ? '保存' : '招聘'}
+          {agent ? t('common.save') : t('agents.hireButton')}
         </Button>
       </DialogFooter>
     </form>

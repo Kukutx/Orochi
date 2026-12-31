@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import type { CustomFieldType, ObjectDefinitionDto, ObjectLinkTargetDto, SaveObjectDefinitionRequest } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { useConfirm } from '@/components/app/confirm-provider';
 import { EditConflictAlert, isEditConflict, useEditVersion } from '@/components/app/edit-conflict';
 import { fieldError, FieldMessage, fieldErrorsOf, type FieldErrors } from '@/components/app/field-errors';
@@ -63,7 +64,7 @@ function toDraft(source: ObjectTemplate | ObjectDefinitionDto | null | undefined
     name: source?.name ?? '',
     description: source?.description ?? '',
     icon: source?.icon || 'table',
-    titleLabel: source?.titleLabel ?? '名称',
+    titleLabel: source?.titleLabel ?? t('common.name'),
     numberPrefix: source?.numberPrefix ?? '',
     restricted: source && 'restricted' in source ? source.restricted : false,
     fields: (source?.fields ?? []).map((f) => ({
@@ -92,6 +93,9 @@ function suggestKey(name: string, prefix: string, taken: readonly string[]) {
   const base = name
     .trim()
     .toLowerCase()
+    // “Disponibilità” becomes disponibilita, not disponibilit.
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
     .replace(/[^a-z0-9]+/g, '_')
     .replace(/^[^a-z]+|_+$/g, '')
     .slice(0, 36);
@@ -169,7 +173,7 @@ export function DefinitionEditor({
     const list = await queryClient.fetchQuery({ queryKey: queryKeys.objectDefinitions, queryFn: ({ signal }) => api.objects.definitions.list(false, signal), staleTime: 0 });
     const latest = list.find((d) => d.id === definition!.id);
     if (!latest) {
-      throw new Error('这个业务对象已经被删除。');
+      throw new Error(t('objects.definitionDeleted'));
     }
 
     return latest;
@@ -182,7 +186,7 @@ export function DefinitionEditor({
     onSuccess: async (saved) => {
       setBaseline(snapshot(draft));
       await queryClient.invalidateQueries({ queryKey: ['objects'] });
-      toast.success(definition ? '已保存' : `业务对象「${saved.name}」已创建`);
+      toast.success(definition ? t('common.saved') : t('objects.created', { name: saved.name }));
       router.push(objectPaths.list(saved.key));
     },
     meta: { handledError: isEditConflict },
@@ -205,15 +209,15 @@ export function DefinitionEditor({
     const lost = (stored?.fields ?? []).flatMap((before) => {
       const after = draft.fields.find((f) => f.saved && f.key === before.key);
       if (!after) {
-        return [`字段「${before.label}」`];
+        return [t('objects.removedField', { label: before.label })];
       }
 
       const options = lines(after.options);
-      return before.options.filter((o) => !options.includes(o)).map((o) => `「${before.label}」的选项「${o}」`);
+      return before.options.filter((o) => !options.includes(o)).map((o) => t('objects.removedOption', { label: before.label, option: o }));
     });
     if (
       !lost.length ||
-      (await confirm({ title: '保存并清除相关内容？', description: `去掉了${lost.join('、')}，记录里已经填的这些内容会一并清除，不能恢复。给选项改名也算去掉旧的。`, confirmLabel: '保存' }))
+      (await confirm({ title: t('objects.clearTitle'), description: t('objects.clearHint', { removed: lost.join(t('common.listSeparator')) }), confirmLabel: t('common.save') }))
     ) {
       save.mutate();
     }
@@ -236,79 +240,79 @@ export function DefinitionEditor({
     >
       <Card>
         <CardHeader>
-          <CardTitle>基本信息</CardTitle>
+          <CardTitle>{t('common.basicInfo')}</CardTitle>
         </CardHeader>
         <CardContent className='grid gap-4 sm:grid-cols-2'>
           <div className='grid gap-2 sm:col-span-2'>
             <Label htmlFor='object-name'>
-              名称<span className='text-destructive'>*</span>
+              {t('common.name')}<span className='text-destructive'>*</span>
             </Label>
             <div className='flex gap-2'>
               <IconPicker value={draft.icon} onChange={(icon) => set({ icon })} />
-              <Input id='object-name' value={draft.name} onChange={(e) => set({ name: e.target.value })} required maxLength={50} placeholder='例如：设备、租赁单、预约' />
+              <Input id='object-name' value={draft.name} onChange={(e) => set({ name: e.target.value })} required maxLength={50} placeholder={t('objects.nameExample')} />
             </div>
             <FieldMessage message={fieldError(errors, 'name')} />
           </div>
           <div className='grid gap-2 sm:col-span-2'>
-            <Label htmlFor='object-description'>说明</Label>
+            <Label htmlFor='object-description'>{t('common.description')}</Label>
             <Textarea
               id='object-description'
               rows={2}
               value={draft.description}
               onChange={(e) => set({ description: e.target.value })}
               maxLength={1000}
-              placeholder='登记的是什么、什么时候新建。同事和智能体都会看到。'
+              placeholder={t('objects.descriptionHint')}
             />
             <FieldMessage message={fieldError(errors, 'description')} />
           </div>
           <div className='grid gap-2'>
             <Label htmlFor='object-title-label'>
-              标题字段的名称<span className='text-destructive'>*</span>
+              {t('objects.titleLabel')}<span className='text-destructive'>*</span>
             </Label>
-            <Input id='object-title-label' value={draft.titleLabel} onChange={(e) => set({ titleLabel: e.target.value })} required maxLength={50} placeholder='例如：设备名称、单号' />
-            <p className='text-muted-foreground text-xs'>每条记录都有一个标题，列表和关联里显示的就是它。</p>
+            <Input id='object-title-label' value={draft.titleLabel} onChange={(e) => set({ titleLabel: e.target.value })} required maxLength={50} placeholder={t('objects.titleLabelExample')} />
+            <p className='text-muted-foreground text-xs'>{t('objects.titleHint')}</p>
             <FieldMessage message={fieldError(errors, 'titleLabel')} />
           </div>
           <div className='grid gap-2'>
-            <Label htmlFor='object-prefix'>自动编号前缀</Label>
+            <Label htmlFor='object-prefix'>{t('objects.numberPrefix')}</Label>
             <Input
               id='object-prefix'
               value={draft.numberPrefix}
               onChange={(e) => set({ numberPrefix: e.target.value.toUpperCase() })}
               maxLength={10}
               pattern='[A-Z][A-Z0-9]*'
-              title='大写字母开头，只能包含大写字母和数字'
-              placeholder='不需要就留空'
+              title={t('objects.numberPrefixRule')}
+              placeholder={t('objects.leaveEmpty')}
             />
-            <p className='text-muted-foreground text-xs'>{draft.numberPrefix ? `标题留空时自动编号：${draft.numberPrefix}-0001、${draft.numberPrefix}-0002…` : '适合单据；填了以后，标题可以留空自动编号。'}</p>
+            <p className='text-muted-foreground text-xs'>{draft.numberPrefix ? t('objects.numberPrefixResult', { prefix: draft.numberPrefix }) : t('objects.numberPrefixHint')}</p>
             <FieldMessage message={fieldError(errors, 'numberPrefix')} />
           </div>
           {definition ? null : (
             <div className='grid gap-2 sm:col-span-2'>
-              <Label htmlFor='object-key'>标识</Label>
+              <Label htmlFor='object-key'>{t('common.key')}</Label>
               <Input
                 id='object-key'
                 value={draft.key}
                 onChange={(e) => set({ key: e.target.value })}
                 maxLength={40}
                 pattern='[a-z][a-z0-9_]*'
-                title='小写字母开头，只能包含小写字母、数字和下划线'
-                placeholder='留空自动生成'
+                title={t('crm.fieldKeyRule')}
+                placeholder={t('objects.keyAuto')}
                 className='font-mono'
               />
               <p className='text-muted-foreground text-xs'>
-                接口、自动化和智能体用它指代这个对象，例如 equipment。创建后不能修改。{draft.restricted ? '标识不保密，不要用它写敏感的内容。' : ''}
+                {t('objects.keyHint')}{draft.restricted ? t('objects.keyNotSecret') : ''}
               </p>
               <FieldMessage message={fieldError(errors, 'key')} />
             </div>
           )}
           <div className='flex items-center justify-between gap-6 rounded-md border px-3 py-2 sm:col-span-2'>
             <div className='grid gap-1'>
-              <Label htmlFor='object-restricted'>限制访问</Label>
+              <Label htmlFor='object-restricted'>{t('objects.restricted')}</Label>
               <p className='text-muted-foreground text-xs'>
                 {draft.restricted
-                  ? '只有角色或智能体单独得到这个对象的权限后才能看到它，在「设置 › 角色」里分配。以后用到它的执行记录和审批单也一样。'
-                  : '能使用业务对象的成员都能看到。工资、合同这类内容可以打开限制。'}
+                  ? t('objects.restrictedOn')
+                  : t('objects.restrictedOff')}
               </p>
             </div>
             <Switch id='object-restricted' checked={draft.restricted} onCheckedChange={(restricted) => set({ restricted })} />
@@ -317,8 +321,8 @@ export function DefinitionEditor({
       </Card>
       <Card>
         <CardHeader>
-          <CardTitle>字段</CardTitle>
-          <CardDescription>除了标题以外要登记的内容，按这里的顺序显示。字段保存后不能再改类型和关联哪类记录，需要时新增一个字段。</CardDescription>
+          <CardTitle>{t('nouns.fields')}</CardTitle>
+          <CardDescription>{t('objects.fieldsHint')}</CardDescription>
         </CardHeader>
         <CardContent className='grid gap-3'>
           {draft.fields.map((field, index) => (
@@ -351,13 +355,13 @@ export function DefinitionEditor({
             }
           >
             <Icons.add />
-            添加字段
+            {t('common.addField')}
           </Button>
         </CardContent>
       </Card>
       <EditConflictAlert
         edit={edit}
-        subject='业务对象'
+        subject={t('nouns.customObject')}
         onLoadLatest={(latest) => {
           const next = toDraft(latest, true);
           setDraft(next);
@@ -372,10 +376,10 @@ export function DefinitionEditor({
       <div className='bg-background/95 sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center gap-2 border-t px-1 py-3 backdrop-blur'>
         <Button type='submit' disabled={busy || edit.conflict}>
           {save.isPending ? <Icons.spinner className='animate-spin' /> : null}
-          {definition ? '保存' : '创建'}
+          {definition ? t('common.save') : t('common.create')}
         </Button>
         <Button type='button' variant='outline' onClick={() => router.push(definition ? objectPaths.list(definition.key) : objectPaths.overview)}>
-          取消
+          {t('common.cancel')}
         </Button>
         {definition ? (
           <Button
@@ -385,14 +389,14 @@ export function DefinitionEditor({
             disabled={busy}
             onClick={() =>
               void confirm({
-                title: `删除业务对象「${definition.name}」？`,
-                description: `${definition.recordCount ? `它的 ${definition.recordCount} 条记录会一并删除` : '它的定义和全部记录会一并删除'}，不能恢复。`,
-                confirmLabel: '删除',
+                title: t('objects.deleteTitle', { name: definition.name }),
+                description: t('objects.cannotUndoTail', { what: definition.recordCount ? t('objects.deleteWithRecords', { count: definition.recordCount }) : t('objects.deleteAll') }),
+                confirmLabel: t('common.delete'),
               }).then((ok) => ok && remove.mutate())
             }
           >
             <Icons.trash />
-            删除这个业务对象
+            {t('objects.deleteThis')}
           </Button>
         ) : null}
       </div>
@@ -424,14 +428,14 @@ function FieldRow({
   const [more, setMore] = useState(false);
   const id = `field-${field.uid}`;
   const error = (property: string) => fieldError(errors, `fields[${index}].${property}`);
-  const name = field.label || `第 ${index + 1} 个字段`;
+  const name = field.label || t('objects.fieldNumber', { number: index + 1 });
   // 关联的模块后来停用了：目标不在清单里，但仍然要显示出来。
   const known = targets.some((t) => t.key === field.linkTarget);
   return (
     <div className='grid gap-3 rounded-md border p-3'>
       <div className='flex flex-wrap items-start gap-2'>
         <div className='grid min-w-40 flex-1 gap-1'>
-          <Input aria-label='字段名称' value={field.label} onChange={(e) => onChange({ label: e.target.value })} required maxLength={50} placeholder='字段名称，例如：状态' />
+          <Input aria-label={t('objects.fieldName')} value={field.label} onChange={(e) => onChange({ label: e.target.value })} required maxLength={50} placeholder={t('objects.fieldNameExample')} />
           <FieldMessage message={error('label')} />
         </div>
         <Select
@@ -439,7 +443,7 @@ function FieldRow({
           onValueChange={(type) => onChange({ type: type as CustomFieldType, showInList: type !== 'long_text' && field.showInList })}
           disabled={field.saved}
         >
-          <SelectTrigger className='w-32' aria-label={`${name}的类型`}>
+          <SelectTrigger className='min-w-36' aria-label={t('objects.fieldType', { name })}>
             <span>{customFieldType[field.type].label}</span>
           </SelectTrigger>
           <SelectContent>
@@ -452,13 +456,13 @@ function FieldRow({
           </SelectContent>
         </Select>
         <div className='flex items-center'>
-          <Button type='button' size='icon' variant='ghost' disabled={index === 0} onClick={() => onMove(-1)} aria-label={`上移${name}`}>
+          <Button type='button' size='icon' variant='ghost' disabled={index === 0} onClick={() => onMove(-1)} aria-label={t('objects.moveUp', { name })}>
             <Icons.chevronUp className='size-4' />
           </Button>
-          <Button type='button' size='icon' variant='ghost' disabled={index === count - 1} onClick={() => onMove(1)} aria-label={`下移${name}`}>
+          <Button type='button' size='icon' variant='ghost' disabled={index === count - 1} onClick={() => onMove(1)} aria-label={t('objects.moveDown', { name })}>
             <Icons.chevronDown className='size-4' />
           </Button>
-          <Button type='button' size='icon' variant='ghost' onClick={onRemove} aria-label={`删除${name}`}>
+          <Button type='button' size='icon' variant='ghost' onClick={onRemove} aria-label={t('objects.removeField', { name })}>
             <Icons.trash className='size-4' />
           </Button>
         </div>
@@ -466,29 +470,29 @@ function FieldRow({
       {hasOptions(field.type) ? (
         <div className='grid gap-1'>
           <Label htmlFor={`${id}-options`} className='text-muted-foreground text-xs font-normal'>
-            选项，每行一个{field.saved ? '。改名等于去掉旧选项，记录里已经填的会清除' : ''}
+            {t('objects.optionsLabel')}{field.saved ? t('objects.optionsRename') : ''}
           </Label>
-          <Textarea id={`${id}-options`} rows={3} value={field.options} onChange={(e) => onChange({ options: e.target.value })} placeholder={'在库\n使用中\n维修中'} />
+          <Textarea id={`${id}-options`} rows={3} value={field.options} onChange={(e) => onChange({ options: e.target.value })} placeholder={t('objects.optionsExample')} />
           <FieldMessage message={error('options')} />
         </div>
       ) : null}
       {field.type === 'link' ? (
         <div className='grid gap-1'>
           <Label htmlFor={`${id}-target`} className='text-muted-foreground text-xs font-normal'>
-            关联哪类记录
+            {t('objects.linkTarget')}
           </Label>
           <Select value={field.linkTarget} onValueChange={(linkTarget) => onChange({ linkTarget })} disabled={field.saved}>
             <SelectTrigger id={`${id}-target`} className='w-full sm:w-72'>
-              <SelectValue placeholder='请选择' />
+              <SelectValue placeholder={t('common.pleaseChoose')} />
             </SelectTrigger>
             <SelectContent>
-              {targets.map((t) => (
-                <SelectItem key={t.key} value={t.key}>
-                  {t.name}
-                  {t.key === selfTarget ? <span className='text-muted-foreground text-xs'>（自己）</span> : null}
+              {targets.map((target) => (
+                <SelectItem key={target.key} value={target.key}>
+                  {target.name}
+                  {target.key === selfTarget ? <span className='text-muted-foreground text-xs'>{t('objects.itself')}</span> : null}
                 </SelectItem>
               ))}
-              {field.linkTarget && !known ? <SelectItem value={field.linkTarget}>{field.linkTarget}（现在不可用）</SelectItem> : null}
+              {field.linkTarget && !known ? <SelectItem value={field.linkTarget}>{t('objects.unavailableTarget', { target: field.linkTarget })}</SelectItem> : null}
             </SelectContent>
           </Select>
           <FieldMessage message={error('linkTarget')} />
@@ -498,15 +502,15 @@ function FieldRow({
         {field.type !== 'checkbox' ? (
           <label className='flex items-center gap-2'>
             <Switch checked={field.required} onCheckedChange={(required) => onChange({ required })} />
-            必填
+            {t('common.required')}
           </label>
         ) : null}
         <label className='flex items-center gap-2'>
           <Switch checked={field.showInList} onCheckedChange={(showInList) => onChange({ showInList })} />
-          列表里显示
+          {t('objects.showInList')}
         </label>
         <Button type='button' size='sm' variant='ghost' className='text-muted-foreground' aria-expanded={more} onClick={() => setMore(!more)}>
-          更多
+          {t('common.more')}
           <Icons.chevronDown className={cn('size-4 transition-transform', more && 'rotate-180')} />
         </Button>
       </div>
@@ -514,14 +518,14 @@ function FieldRow({
         <div className='grid gap-3 sm:grid-cols-2'>
           <div className='grid gap-1'>
             <Label htmlFor={`${id}-description`} className='text-muted-foreground text-xs font-normal'>
-              填写提示
+              {t('objects.hint')}
             </Label>
             <Input id={`${id}-description`} value={field.description} onChange={(e) => onChange({ description: e.target.value })} maxLength={500} />
             <FieldMessage message={error('description')} />
           </div>
           <div className='grid gap-1'>
             <Label htmlFor={`${id}-key`} className='text-muted-foreground text-xs font-normal'>
-              标识（接口、自动化和智能体用，创建后不能修改）
+              {t('objects.fieldKey')}
             </Label>
             <Input
               id={`${id}-key`}
@@ -530,8 +534,8 @@ function FieldRow({
               disabled={field.saved}
               maxLength={40}
               pattern='[a-z][a-z0-9_]*'
-              title='小写字母开头，只能包含小写字母、数字和下划线'
-              placeholder='留空自动生成'
+              title={t('crm.fieldKeyRule')}
+              placeholder={t('objects.keyAuto')}
               className='font-mono'
             />
             <FieldMessage message={error('key')} />
@@ -545,7 +549,7 @@ function FieldRow({
 function IconPicker({ value, onChange }: { value: string; onChange: (icon: string) => void }) {
   return (
     <Select value={Object.hasOwn(objectIcons, value) ? value : 'table'} onValueChange={onChange}>
-      <SelectTrigger className='w-20 shrink-0' aria-label='图标'>
+      <SelectTrigger className='w-20 shrink-0' aria-label={t('objects.icon')}>
         <ObjectIcon name={value} className='size-4' />
       </SelectTrigger>
       <SelectContent>

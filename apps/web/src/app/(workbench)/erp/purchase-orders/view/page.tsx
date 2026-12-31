@@ -4,6 +4,7 @@ import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { t } from '@ainative/i18n';
 import { DetailState } from '@/components/app/query-state';
 import { useConfirm } from '@/components/app/confirm-provider';
 import { useSession } from '@/components/app/session-provider';
@@ -44,10 +45,10 @@ function PurchaseOrderDetail() {
     },
   });
 
-  useDocumentTitle(detail.data ? `采购订单 ${detail.data.number}` : '采购订单');
+  useDocumentTitle(detail.data ? t('erp.purchaseTitle', { number: detail.data.number }) : t('nouns.purchaseOrder'));
 
   if (!detail.data) {
-    return <DetailState id={id} query={detail} subject='采购订单' back={{ href: '/erp/purchase-orders', label: '采购订单' }} />;
+    return <DetailState id={id} query={detail} subject={t('nouns.purchaseOrder')} back={{ href: '/erp/purchase-orders', label: t('nouns.purchaseOrders') }} />;
   }
 
   const order = detail.data;
@@ -59,7 +60,7 @@ function PurchaseOrderDetail() {
     <div className='space-y-6 p-6'>
       <Link href='/erp/purchase-orders' className='text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm'>
         <Icons.chevronLeft className='size-4' />
-        采购订单
+        {t('nouns.purchaseOrders')}
       </Link>
       <div className='flex flex-wrap items-start justify-between gap-4'>
         <div className='space-y-2'>
@@ -80,18 +81,18 @@ function PurchaseOrderDetail() {
               <>
                 <Button variant='outline' onClick={() => setEditing(true)} disabled={busy}>
                   <Icons.edit />
-                  编辑
+                  {t('common.edit')}
                 </Button>
                 <Button onClick={() => transition.mutate('place')} disabled={busy}>
                   <Icons.send />
-                  下单
+                  {t('erp.placeOrder')}
                 </Button>
               </>
             ) : null}
             {order.status === 'ordered' || order.status === 'partially_received' ? (
-              <Button onClick={() => setDelivery('receive')} disabled={busy} title='货没到齐时可以分批收货'>
+              <Button onClick={() => setDelivery('receive')} disabled={busy} title={t('erp.receiveInParts')}>
                 <Icons.check />
-                收货入库
+                {t('erp.receiveGoods')}
               </Button>
             ) : null}
             {order.status === 'partially_received' ? (
@@ -99,53 +100,53 @@ function PurchaseOrderDetail() {
                 variant='outline'
                 onClick={() =>
                   void confirm({
-                    title: '结束收货？',
-                    description: '剩下没到的不再收货，采购单记为已入库。',
-                    confirmLabel: '结束收货',
+                    title: t('erp.finishReceiving'),
+                    description: t('erp.finishReceivingHint'),
+                    confirmLabel: t('erp.finishReceivingButton'),
                     destructive: false,
                   }).then((ok) => ok && transition.mutate('close'))
                 }
                 disabled={busy}
               >
                 <Icons.circleCheck />
-                结束收货
+                {t('erp.finishReceivingButton')}
               </Button>
             ) : null}
             {started ? (
               <Button variant='outline' onClick={() => setDelivery('purchase_return')} disabled={busy}>
                 <Icons.undo />
-                退货
+                {t('erp.return')}
               </Button>
             ) : null}
             {order.status === 'draft' || order.status === 'ordered' ? (
               <Button
                 variant='ghost'
                 onClick={() =>
-                  void confirm({ title: '取消这张采购单？', confirmLabel: '取消采购单', cancelLabel: '不取消' }).then((ok) => ok && transition.mutate('cancel'))
+                  void confirm({ title: t('erp.cancelPurchase'), confirmLabel: t('erp.cancelPurchaseButton'), cancelLabel: t('erp.keepOrder') }).then((ok) => ok && transition.mutate('cancel'))
                 }
                 disabled={busy}
               >
                 <Icons.circleX />
-                取消
+                {t('erp.cancelOrderButton')}
               </Button>
             ) : null}
             {order.status === 'draft' || order.status === 'cancelled' ? (
-              <Button variant='ghost' onClick={() => void confirm({ title: `删除采购单 ${order.number}？`, confirmLabel: '删除' }).then((ok) => ok && remove.mutate())} disabled={busy}>
+              <Button variant='ghost' onClick={() => void confirm({ title: t('erp.deletePurchase', { number: order.number }), confirmLabel: t('common.delete') }).then((ok) => ok && remove.mutate())} disabled={busy}>
                 <Icons.trash />
-                删除
+                {t('common.delete')}
               </Button>
             ) : null}
           </div>
         ) : null}
       </div>
       <div className='grid gap-6 lg:grid-cols-3'>
-        <div className='space-y-6 lg:col-span-2'>
+        <div className='min-w-0 space-y-6 lg:col-span-2'>
           <Card>
             <CardHeader>
-              <CardTitle>明细</CardTitle>
+              <CardTitle>{t('erp.lines')}</CardTitle>
             </CardHeader>
             <CardContent>
-              <OrderLinesTable lines={order.lines} currency={order.currency} total={order.total} deliveredLabel={started ? '已收' : undefined} />
+              <OrderLinesTable lines={order.lines} currency={order.currency} total={order.total} deliveredLabel={started ? t('erp.receivedQuantity') : undefined} />
             </CardContent>
           </Card>
           {started ? <StockDocumentList purchaseOrderId={order.id} /> : null}
@@ -157,30 +158,30 @@ function PurchaseOrderDetail() {
         </div>
         <Card className='h-fit'>
           <CardHeader>
-            <CardTitle>详情</CardTitle>
+            <CardTitle>{t('common.information')}</CardTitle>
           </CardHeader>
           <CardContent className='space-y-3 text-sm'>
-            <InfoRow icon={Icons.building} label='仓库'>
+            <InfoRow icon={Icons.building} label={t('nouns.warehouse')}>
               {order.warehouseName}
             </InfoRow>
-            <InfoRow icon={Icons.calendar} label='下单'>
+            <InfoRow icon={Icons.calendar} label={t('erp.orderedOn')}>
               {formatDate(order.orderDate)}
             </InfoRow>
-            <InfoRow icon={Icons.clock} label='预计到货'>
+            <InfoRow icon={Icons.clock} label={t('erp.expectedDate')}>
               {order.expectedDate ? formatDate(order.expectedDate) : null}
             </InfoRow>
             {started ? (
-              <InfoRow icon={Icons.receipt} label='已入库'>
+              <InfoRow icon={Icons.receipt} label={t('erp.received')}>
                 <span className='tabular-nums'>{formatAmount(order.receivedAmount, order.currency)}</span>
               </InfoRow>
             ) : null}
             <div className='text-muted-foreground space-y-1 border-t pt-3 text-xs'>
               <p>
-                {order.createdBy.name ?? '系统'} 创建于 {formatTime(order.createdAt)}
+                {t('common.createdBy', { name: order.createdBy.name ?? t('common.system'), createdAt: formatTime(order.createdAt) })}
               </p>
-              {order.orderedAt ? <p>下单于 {formatTime(order.orderedAt)}</p> : null}
-              {order.receivedAt ? <p>入库于 {formatTime(order.receivedAt)}</p> : null}
-              {order.cancelledAt ? <p>取消于 {formatTime(order.cancelledAt)}</p> : null}
+              {order.orderedAt ? <p>{t('erp.orderedAt', { orderedAt: formatTime(order.orderedAt) })}</p> : null}
+              {order.receivedAt ? <p>{t('erp.receivedAt', { receivedAt: formatTime(order.receivedAt) })}</p> : null}
+              {order.cancelledAt ? <p>{t('erp.cancelledAt', { cancelledAt: formatTime(order.cancelledAt) })}</p> : null}
             </div>
           </CardContent>
         </Card>

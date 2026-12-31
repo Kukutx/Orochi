@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { toProblem, type SaveWorkflowRequest, type WorkflowDto, type WorkflowTriggerDto, type WorkflowTriggerKind } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { EditConflictAlert, isEditConflict, useEditVersion } from '@/components/app/edit-conflict';
 import { useSession } from '@/components/app/session-provider';
 import { Icons } from '@/components/icons';
@@ -79,7 +80,7 @@ export function WorkflowEditor({ workflow }: { workflow?: WorkflowDto }) {
     mutationFn: (request: SaveWorkflowRequest) => (workflow ? api.workflows.update(workflow.id, request) : api.workflows.create(request)),
     onSuccess: async (saved) => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.workflows });
-      toast.success(workflow ? '已保存' : '工作流已创建');
+      toast.success(workflow ? t('common.saved') : t('workflows.created'));
       router.push(`/workflows/view?id=${saved.id}`);
     },
     meta: { handledError: isEditConflict },
@@ -129,36 +130,36 @@ export function WorkflowEditor({ workflow }: { workflow?: WorkflowDto }) {
     >
       <Card>
         <CardHeader>
-          <CardTitle>基本信息</CardTitle>
+          <CardTitle>{t('common.basicInfo')}</CardTitle>
         </CardHeader>
         <CardContent className='grid gap-4'>
           <div className='grid gap-2'>
-            <Label htmlFor='wf-name'>名称</Label>
-            <Input id='wf-name' value={draft.name} maxLength={100} required onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))} placeholder='例如：新客户跟进' />
+            <Label htmlFor='wf-name'>{t('common.name')}</Label>
+            <Input id='wf-name' value={draft.name} maxLength={100} required onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))} placeholder={t('workflows.nameExample')} />
             <FieldError errors={errors} path='name' />
           </div>
           <div className='grid gap-2'>
-            <Label htmlFor='wf-description'>说明</Label>
+            <Label htmlFor='wf-description'>{t('common.description')}</Label>
             <Textarea
               id='wf-description'
               rows={2}
               value={draft.description}
               onChange={(e) => setDraft((d) => ({ ...d, description: e.target.value }))}
-              placeholder='什么时候运行、做什么、为什么'
+              placeholder={t('workflows.descriptionHint')}
             />
             <FieldError errors={errors} path='description' />
           </div>
           <label className='flex items-center gap-2 text-sm'>
             <input type='checkbox' className='accent-primary size-4' checked={draft.isEnabled} onChange={(e) => setDraft((d) => ({ ...d, isEnabled: e.target.checked }))} />
-            启用（停用后不会被事件或定时触发，仍可手动运行）
+            {t('workflows.enabledHint')}
           </label>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>触发方式</CardTitle>
-          <CardDescription>工作流以最后保存它的人的身份和权限运行。</CardDescription>
+          <CardTitle>{t('workflows.triggerKind')}</CardTitle>
+          <CardDescription>{t('workflows.runsAsHint')}</CardDescription>
         </CardHeader>
         <CardContent className='grid gap-4'>
           <div className='flex flex-wrap gap-2'>
@@ -178,10 +179,10 @@ export function WorkflowEditor({ workflow }: { workflow?: WorkflowDto }) {
           {draft.trigger.kind === 'event' ? (
             <>
               <div className='grid gap-2'>
-                <Label>事件</Label>
+                <Label>{t('workflows.event')}</Label>
                 <Select value={draft.trigger.eventType ?? ''} onValueChange={(value) => setTrigger({ eventType: value })}>
                   <SelectTrigger className='w-full sm:w-96'>
-                    <SelectValue placeholder='选择触发事件' />
+                    <SelectValue placeholder={t('workflows.chooseEvent')} />
                   </SelectTrigger>
                   <SelectContent>
                     {events?.map((e) => (
@@ -195,13 +196,13 @@ export function WorkflowEditor({ workflow }: { workflow?: WorkflowDto }) {
                 <FieldError errors={errors} path='trigger.eventType' />
               </div>
               <div className='grid gap-2'>
-                <Label htmlFor='wf-filter'>过滤条件</Label>
+                <Label htmlFor='wf-filter'>{t('workflows.filterCondition')}</Label>
                 <Input
                   id='wf-filter'
                   className='font-mono'
                   value={draft.trigger.filter ?? ''}
                   onChange={(e) => setTrigger({ filter: e.target.value })}
-                  placeholder="可选，例如 trigger.to == 'done'"
+                  placeholder={t('workflows.eventFilterExample')}
                 />
                 <FieldError errors={errors} path='trigger.filter' />
               </div>
@@ -211,7 +212,7 @@ export function WorkflowEditor({ workflow }: { workflow?: WorkflowDto }) {
           {draft.trigger.kind === 'schedule' ? (
             <div className='grid gap-4 sm:grid-cols-3'>
               <div className='grid gap-2'>
-                <Label>常用</Label>
+                <Label>{t('common.frequent')}</Label>
                 <Select value={cronPresets.some((p) => p.cron === draft.trigger.cron) ? draft.trigger.cron : NO_PRESET} onValueChange={(value) => value !== NO_PRESET && setTrigger({ cron: value })}>
                   <SelectTrigger className='w-full'>
                     <SelectValue />
@@ -222,17 +223,17 @@ export function WorkflowEditor({ workflow }: { workflow?: WorkflowDto }) {
                         {p.label}
                       </SelectItem>
                     ))}
-                    <SelectItem value={NO_PRESET}>自定义</SelectItem>
+                    <SelectItem value={NO_PRESET}>{t('workflows.custom')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div className='grid gap-2'>
-                <Label htmlFor='wf-cron'>cron（分 时 日 月 周）</Label>
+                <Label htmlFor='wf-cron'>{t('workflows.cron')}</Label>
                 <Input id='wf-cron' className='font-mono' value={draft.trigger.cron ?? ''} onChange={(e) => setTrigger({ cron: e.target.value })} />
                 <FieldError errors={errors} path='trigger.cron' />
               </div>
               <div className='grid gap-2'>
-                <Label htmlFor='wf-tz'>时区</Label>
+                <Label htmlFor='wf-tz'>{t('settings.timeZone')}</Label>
                 <Input id='wf-tz' value={draft.trigger.timeZone ?? ''} onChange={(e) => setTrigger({ timeZone: e.target.value })} placeholder='Asia/Shanghai' />
                 <FieldError errors={errors} path='trigger.timeZone' />
               </div>
@@ -242,16 +243,16 @@ export function WorkflowEditor({ workflow }: { workflow?: WorkflowDto }) {
           {draft.trigger.kind === 'webhook' ? (
             <>
               <p className='text-muted-foreground text-sm'>
-                保存后在详情页复制专属地址，交给表单、代码仓库、支付回调等外部系统，用 POST 调用即可触发。请求体、查询参数和请求头分别是 trigger.body、trigger.query、trigger.headers。
+                {t('workflows.webhookSaveHint')}
               </p>
               <div className='grid gap-2'>
-                <Label htmlFor='wf-webhook-filter'>过滤条件</Label>
+                <Label htmlFor='wf-webhook-filter'>{t('workflows.filterCondition')}</Label>
                 <Input
                   id='wf-webhook-filter'
                   className='font-mono'
                   value={draft.trigger.filter ?? ''}
                   onChange={(e) => setTrigger({ filter: e.target.value })}
-                  placeholder="可选，例如 trigger.body.action == 'opened'"
+                  placeholder={t('workflows.webhookFilterExample')}
                 />
                 <FieldError errors={errors} path='trigger.filter' />
               </div>
@@ -259,14 +260,14 @@ export function WorkflowEditor({ workflow }: { workflow?: WorkflowDto }) {
           ) : null}
 
           {(draft.trigger.kind ?? 'manual') === 'manual' ? (
-            <p className='text-muted-foreground text-sm'>在列表或详情页点击“运行”启动，也可以让智能体在对话里运行它。</p>
+            <p className='text-muted-foreground text-sm'>{t('workflows.manualHint')}</p>
           ) : null}
         </CardContent>
       </Card>
 
       <div className='grid gap-4'>
         <div className='flex flex-wrap items-center justify-between gap-2'>
-          <h2 className='text-lg font-semibold'>步骤</h2>
+          <h2 className='text-lg font-semibold'>{t('nouns.steps')}</h2>
           <FieldError errors={errors} path='steps' />
         </div>
         <StepList
@@ -284,14 +285,14 @@ export function WorkflowEditor({ workflow }: { workflow?: WorkflowDto }) {
         <Alert>
           <Icons.info className='size-4' />
           <AlertDescription>
-            这个工作流目前以「{workflow.owner.name ?? '其他身份'}」的身份运行，保存后改为以你的身份和权限运行。
+            {t('workflows.runsAsOther', { name: workflow.owner.name ?? t('workflows.someoneElse') })}
           </AlertDescription>
         </Alert>
       ) : null}
 
       <EditConflictAlert
         edit={edit}
-        subject='工作流'
+        subject={t('nouns.workflow')}
         onLoadLatest={(latest) => {
           const next = toDraft(latest);
           setDraft(next);
@@ -305,10 +306,10 @@ export function WorkflowEditor({ workflow }: { workflow?: WorkflowDto }) {
       <div className='flex justify-end gap-2'>
         {/* 有未保存的修改时，后退会先弹出确认框。 */}
         <Button type='button' variant='outline' onClick={() => router.back()}>
-          取消
+          {t('common.cancel')}
         </Button>
         <Button type='submit' disabled={save.isPending || edit.conflict || draft.steps.length === 0}>
-          {workflow ? '保存' : '创建'}
+          {workflow ? t('common.save') : t('common.create')}
         </Button>
       </div>
     </form>

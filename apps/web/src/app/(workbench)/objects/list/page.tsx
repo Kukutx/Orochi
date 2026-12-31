@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { ObjectDefinitionDto, ObjectFieldDto, ObjectRecordDto } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { formatCustomValue } from '@/components/app/custom-fields';
 import { EmptyState } from '@/components/app/empty-state';
 import { PageHeader } from '@/components/app/page-header';
@@ -43,7 +44,7 @@ function ObjectList() {
   const definitions = useObjectDefinitions();
   const definition = definitions.data?.find((d) => d.key === key);
   if (!definition) {
-    return <DetailState id={definitions.data ? null : key} query={definitions} subject='业务对象' back={{ href: objectPaths.overview, label: '业务对象' }} />;
+    return <DetailState id={definitions.data ? null : key} query={definitions} subject={t('nouns.customObject')} back={{ href: objectPaths.overview, label: t('nouns.customObjects') }} />;
   }
 
   // 换一个对象时重新开始：搜索框、筛选和对话框都不沿用。
@@ -95,19 +96,19 @@ function Records({ definition }: { definition: ObjectDefinitionDto }) {
         description={definition.description || undefined}
         actions={
           <>
-            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder='搜索' aria-label={`搜索${definition.name}`} className='w-full sm:w-56' />
+            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('common.search')} aria-label={t('objects.searchIn', { name: definition.name })} className='w-full sm:w-56' />
             {can('objects.configure') ? (
               <Button variant='outline' asChild>
-                <Link href={objectPaths.define(definition.key)} aria-label={`设置${definition.name}`}>
+                <Link href={objectPaths.define(definition.key)} aria-label={t('objects.setUp', { name: definition.name })}>
                   <Icons.settings />
-                  <span className='max-sm:hidden'>设置</span>
+                  <span className='max-sm:hidden'>{t('common.settings')}</span>
                 </Link>
               </Button>
             ) : null}
             {definition.canManage ? (
               <Button onClick={() => setCreating(true)}>
                 <Icons.add />
-                新建{definition.name}
+                {t('objects.newRecord', { name: definition.name })}
               </Button>
             ) : null}
           </>
@@ -129,7 +130,7 @@ function Records({ definition }: { definition: ObjectDefinitionDto }) {
                 <TableRow>
                   {heading('title', definition.titleLabel)}
                   {columns.map((field) => heading(field.key, field.label, field.type === 'number'))}
-                  {heading('updated_at', '更新时间')}
+                  {heading('updated_at', t('common.updatedAt'))}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -158,13 +159,13 @@ function Records({ definition }: { definition: ObjectDefinitionDto }) {
         </Card>
       ) : (
         <EmptyState
-          title={narrowed ? '没有符合条件的记录' : `还没有${definition.name}`}
-          description={narrowed ? '换个关键字，或者去掉一些筛选条件。' : definition.canManage ? '新建第一条，也可以在对话里让智能体登记。' : undefined}
+          title={narrowed ? t('objects.noMatch') : t('objects.noRecords', { name: definition.name })}
+          description={narrowed ? t('objects.noMatchHint') : definition.canManage ? t('objects.noRecordsHint') : undefined}
         >
           {!narrowed && definition.canManage ? (
             <Button variant='outline' onClick={() => setCreating(true)}>
               <Icons.add />
-              新建{definition.name}
+              {t('objects.newRecord', { name: definition.name })}
             </Button>
           ) : null}
         </EmptyState>

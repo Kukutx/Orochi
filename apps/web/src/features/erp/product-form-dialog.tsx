@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ErpProductDto } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { CurrencySelect } from '@/components/app/currency-select';
 import { EditConflictAlert, isEditConflict, ReloadableForm, useEditVersion } from '@/components/app/edit-conflict';
 import { useSession } from '@/components/app/session-provider';
@@ -63,7 +64,7 @@ function ProductForm({
   const [form, setForm] = useState({
     sku: product?.sku ?? '',
     name: product?.name ?? '',
-    unit: product?.unit ?? '件',
+    unit: product?.unit ?? t('erp.piece'),
     category: product?.category ?? '',
     description: product?.description ?? '',
     price: product?.price?.toString() ?? '',
@@ -113,23 +114,23 @@ function ProductForm({
       }}
     >
       <DialogHeader>
-        <DialogTitle>{product ? '编辑产品' : '新建产品'}</DialogTitle>
+        <DialogTitle>{product ? t('erp.editProduct') : t('erp.newProduct')}</DialogTitle>
       </DialogHeader>
       <div className='grid gap-4 sm:grid-cols-3'>
         <div className='grid gap-2'>
-          <Label htmlFor='product-sku'>编码</Label>
-          <Input id='product-sku' {...field('sku')} required maxLength={64} placeholder='例如 W-100' className='uppercase' />
+          <Label htmlFor='product-sku'>{t('erp.sku')}</Label>
+          <Input id='product-sku' {...field('sku')} required maxLength={64} placeholder={t('erp.skuExample')} className='uppercase' />
         </div>
         <div className='grid gap-2 sm:col-span-2'>
-          <Label htmlFor='product-name'>名称</Label>
+          <Label htmlFor='product-name'>{t('common.name')}</Label>
           <Input id='product-name' {...field('name')} required maxLength={200} />
         </div>
         <div className='grid gap-2'>
-          <Label htmlFor='product-unit'>单位</Label>
-          <Input id='product-unit' {...field('unit')} required maxLength={20} placeholder='件、箱、次' />
+          <Label htmlFor='product-unit'>{t('erp.unit')}</Label>
+          <Input id='product-unit' {...field('unit')} required maxLength={20} placeholder={t('erp.unitExample')} />
         </div>
         <div className='grid gap-2 sm:col-span-2'>
-          <Label htmlFor='product-category'>分类</Label>
+          <Label htmlFor='product-category'>{t('common.category')}</Label>
           <Input id='product-category' {...field('category')} maxLength={50} list='product-categories' />
           <datalist id='product-categories'>
             {categories.data?.map((c) => (
@@ -140,51 +141,51 @@ function ProductForm({
       </div>
       <div className='grid gap-4 sm:grid-cols-3'>
         <div className='grid gap-2'>
-          <Label htmlFor='product-price'>售价</Label>
+          <Label htmlFor='product-price'>{t('erp.price')}</Label>
           <Input id='product-price' type='number' min={0} step='0.0001' {...field('price')} />
         </div>
         <div className='grid gap-2'>
-          <Label htmlFor='product-cost'>采购价</Label>
+          <Label htmlFor='product-cost'>{t('erp.cost')}</Label>
           <Input id='product-cost' type='number' min={0} step='0.0001' {...field('cost')} />
         </div>
         <div className='grid gap-2'>
-          <Label>货币</Label>
+          <Label>{t('common.currency')}</Label>
           <CurrencySelect value={currency} onChange={setCurrency} className='w-full' />
         </div>
       </div>
       <div className='flex flex-wrap items-center gap-x-6 gap-y-3 rounded-lg border p-3'>
         <label className='flex items-center gap-2 text-sm'>
           <Switch checked={trackInventory} onCheckedChange={setTrackInventory} />
-          管理库存
+          {t('erp.trackStock')}
         </label>
         {trackInventory ? (
           <div className='flex items-center gap-2'>
             <Label htmlFor='product-reorder' className='shrink-0 font-normal'>
-              补货提醒线
+              {t('erp.reorderPointLabel')}
             </Label>
-            <Input id='product-reorder' type='number' min={0} step='0.0001' {...field('reorderPoint')} className='h-8 w-28' placeholder='不提醒' />
+            <Input id='product-reorder' type='number' min={0} step='0.0001' {...field('reorderPoint')} className='h-8 w-28' placeholder={t('erp.noReminder')} />
           </div>
         ) : (
-          <p className='text-muted-foreground text-xs'>服务、虚拟商品等不占库存，下单和发货时不检查数量。</p>
+          <p className='text-muted-foreground text-xs'>{t('erp.trackStockHint')}</p>
         )}
         {product ? (
           <label className='ml-auto flex items-center gap-2 text-sm'>
             <Switch checked={isActive} onCheckedChange={setIsActive} />
-            在售
+            {t('erp.active')}
           </label>
         ) : null}
       </div>
       <div className='grid gap-2'>
-        <Label htmlFor='product-description'>说明</Label>
-        <Textarea id='product-description' {...field('description')} rows={3} placeholder='规格、型号、注意事项等' />
+        <Label htmlFor='product-description'>{t('common.description')}</Label>
+        <Textarea id='product-description' {...field('description')} rows={3} placeholder={t('erp.productDescriptionHint')} />
       </div>
-      <EditConflictAlert edit={edit} subject='产品' onLoadLatest={onReload} onOverwrite={() => save.mutate()} disabled={save.isPending} />
+      <EditConflictAlert edit={edit} subject={t('nouns.product')} onLoadLatest={onReload} onOverwrite={() => save.mutate()} disabled={save.isPending} />
       <DialogFooter>
         <Button type='button' variant='outline' onClick={onClose}>
-          取消
+          {t('common.cancel')}
         </Button>
         <Button type='submit' disabled={save.isPending || edit.conflict}>
-          保存
+          {t('common.save')}
         </Button>
       </DialogFooter>
     </form>

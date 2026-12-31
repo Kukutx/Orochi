@@ -3,6 +3,7 @@
 import { useDeferredValue, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { ErpProductDto } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { Input } from '@/components/ui/input';
 import { api } from '@/lib/api';
 import { formatQuantity } from '@/lib/labels';
@@ -30,7 +31,7 @@ export function ProductPicker({ onPick, placeholder }: { onPick: (product: ErpPr
         onFocus={() => setOpen(true)}
         // 延迟关闭，让点击结果先生效。
         onBlur={() => setTimeout(() => setOpen(false), 150)}
-        placeholder={placeholder ?? '搜索产品名称或编码'}
+        placeholder={placeholder ?? t('erp.productSearchHint')}
       />
       {open ? (
         <div className='bg-popover absolute z-50 mt-1 max-h-64 w-full overflow-y-auto rounded-md border p-1 shadow-md'>
@@ -51,12 +52,12 @@ export function ProductPicker({ onPick, placeholder }: { onPick: (product: ErpPr
                   <span className='text-muted-foreground text-xs'>{product.sku}</span>
                 </span>
                 <span className='text-muted-foreground shrink-0 text-xs'>
-                  {product.trackInventory ? `可用 ${formatQuantity(product.available, product.unit)}` : '不管理库存'}
+                  {product.trackInventory ? t('erp.availableCount', { count: formatQuantity(product.available, product.unit) }) : t('erp.notStocked')}
                 </span>
               </button>
             ))
           ) : (
-            <p className='text-muted-foreground px-2 py-1.5 text-sm'>{results.isFetching ? '搜索中…' : '没有找到在售的产品'}</p>
+            <p className='text-muted-foreground px-2 py-1.5 text-sm'>{results.isFetching ? t('common.searching') : t('erp.noActiveProductFound')}</p>
           )}
         </div>
       ) : null}

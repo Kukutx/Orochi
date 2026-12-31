@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { t } from '@ainative/i18n';
 import { useConfirm } from '@/components/app/confirm-provider';
 import { EmptyState } from '@/components/app/empty-state';
 import { useFeatureCatalog } from '@/components/app/feature-checklist';
@@ -43,24 +44,24 @@ function AgentDetail() {
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: queryKeys.agents });
   const wake = useMutation({
-    mutationFn: () => api.agents.wake(id, { reason: reason.trim() || '手动唤醒' }),
+    mutationFn: () => api.agents.wake(id, { reason: reason.trim() || undefined }),
     onSuccess: () => {
       setReason('');
-      toast.success('已唤醒，稍后可在执行记录里看到过程');
+      toast.success(t('agents.woken'));
       void refresh();
     },
   });
   const pause = useMutation({
     mutationFn: (paused: boolean) => (paused ? api.agents.pause(id) : api.agents.resume(id)),
     onSuccess: (_, paused) => {
-      toast.success(paused ? '已暂停' : '已恢复');
+      toast.success(paused ? t('agents.paused') : t('agents.resumed'));
       void refresh();
     },
   });
-  const terminate = useMutation({ mutationFn: () => api.agents.terminate(id), meta: { successMessage: '已终止' }, onSuccess: refresh });
+  const terminate = useMutation({ mutationFn: () => api.agents.terminate(id), meta: { successMessage: t('agents.terminated') }, onSuccess: refresh });
 
   if (!agent.data) {
-    return <DetailState id={id} query={agent} subject='智能体' back={{ href: '/agents', label: '智能体' }} />;
+    return <DetailState id={id} query={agent} subject={t('nouns.agent')} back={{ href: '/agents', label: t('nouns.agents') }} />;
   }
 
   const a = agent.data;
@@ -70,7 +71,7 @@ function AgentDetail() {
     <div className='space-y-6 p-6'>
       <Link href='/agents' className='text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm'>
         <Icons.chevronLeft className='size-4' />
-        智能体
+        {t('nouns.agents')}
       </Link>
       <PageHeader
         title={a.name}
@@ -81,7 +82,7 @@ function AgentDetail() {
               <Button variant='outline' asChild>
                 <Link href={`/chat?agent=${a.id}`}>
                   <Icons.chat />
-                  对话
+                  {t('nouns.chat')}
                 </Link>
               </Button>
             ) : null}
@@ -89,22 +90,22 @@ function AgentDetail() {
               <>
                 <Button variant='outline' onClick={() => setEditing(true)}>
                   <Icons.edit />
-                  编辑
+                  {t('common.edit')}
                 </Button>
                 <Button variant='outline' disabled={pause.isPending} onClick={() => pause.mutate(a.status !== 'paused')}>
                   {pause.isPending ? <Icons.spinner className='animate-spin' /> : null}
-                  {a.status === 'paused' ? '恢复' : '暂停'}
+                  {a.status === 'paused' ? t('agents.resume') : t('agents.pause')}
                 </Button>
                 <Button
                   variant='destructive'
                   disabled={terminate.isPending}
                   onClick={() =>
-                    void confirm({ title: `终止 ${a.name}？`, description: '终止后不能恢复，下属会改为向其上级汇报。', confirmLabel: '终止' }).then(
+                    void confirm({ title: t('agents.terminateTitle', { name: a.name }), description: t('agents.terminateHint'), confirmLabel: t('agents.terminate') }).then(
                       (ok) => ok && terminate.mutate(),
                     )
                   }
                 >
-                  终止
+                  {t('agents.terminate')}
                 </Button>
               </>
             ) : null}
@@ -112,27 +113,27 @@ function AgentDetail() {
         }
       />
       <div className='grid gap-6 lg:grid-cols-3'>
-        <Card className='lg:col-span-2'>
+        <Card className='min-w-0 lg:col-span-2'>
           <CardHeader>
             <CardTitle className='flex items-center gap-2'>
-              岗位职责 <StatusBadge meta={agentStatus[a.status]} />
+              {t('agents.jobDescription')} <StatusBadge meta={agentStatus[a.status]} />
             </CardTitle>
           </CardHeader>
           <CardContent className='space-y-4 text-sm'>
-            <p className='whitespace-pre-wrap'>{a.instructions || '（未填写）'}</p>
-            {a.pauseReason ? <p className='text-muted-foreground'>暂停原因：{a.pauseReason}</p> : null}
-            {a.lastError ? <p className='text-destructive'>最近错误：{a.lastError}</p> : null}
+            <p className='whitespace-pre-wrap'>{a.instructions || t('agents.noInstructions')}</p>
+            {a.pauseReason ? <p className='text-muted-foreground'>{t('agents.pauseReason', { reason: a.pauseReason })}</p> : null}
+            {a.lastError ? <p className='text-destructive'>{t('agents.lastError', { error: a.lastError })}</p> : null}
             <div className='space-y-2'>
-              <p className='text-muted-foreground text-xs'>权限</p>
+              <p className='text-muted-foreground text-xs'>{t('common.permissions')}</p>
               <div className='flex flex-wrap gap-1'>
                 {a.permissions.length ? (
                   a.permissions.map((p) => (
                     <RawKeyTooltip key={p} value={p}>
-                      <Badge variant='outline'>{label(p)}</Badge>
+                      <Badge variant='outline' className='max-w-full shrink whitespace-normal'>{label(p)}</Badge>
                     </RawKeyTooltip>
                   ))
                 ) : (
-                  <span className='text-muted-foreground'>没有授予任何权限</span>
+                  <span className='text-muted-foreground'>{t('agents.noPermissions')}</span>
                 )}
               </div>
             </div>
@@ -140,13 +141,13 @@ function AgentDetail() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>运行情况</CardTitle>
+            <CardTitle>{t('agents.activity')}</CardTitle>
           </CardHeader>
           <CardContent className='space-y-2 text-sm'>
-            <ValueRow label='模型' value={`${a.model}（${a.modelProvider}）`} />
-            <ValueRow label='本月花费' value={`${formatUsd(a.spentThisMonthUsd)}${a.monthlyBudgetUsd > 0 ? ` / ${formatUsd(a.monthlyBudgetUsd)}` : ''}`} />
-            <ValueRow label='定时心跳' value={a.heartbeatIntervalSeconds ? `每 ${a.heartbeatIntervalSeconds} 秒` : '关闭'} />
-            <ValueRow label='上次心跳' value={formatTime(a.lastHeartbeatAt)} />
+            <ValueRow label={t('common.model')} value={t('agents.modelOfProvider', { model: a.model, provider: a.modelProvider })} />
+            <ValueRow label={t('agents.spentThisMonth')} value={`${formatUsd(a.spentThisMonthUsd)}${a.monthlyBudgetUsd > 0 ? ` / ${formatUsd(a.monthlyBudgetUsd)}` : ''}`} />
+            <ValueRow label={t('agents.scheduledWake')} value={a.heartbeatIntervalSeconds ? t('agents.everySecondsShort', { seconds: a.heartbeatIntervalSeconds }) : t('agents.off')} />
+            <ValueRow label={t('agents.lastHeartbeat')} value={formatTime(a.lastHeartbeatAt)} />
             {can('agents.wake') && a.status !== 'terminated' ? (
               <form
                 className='flex gap-2 pt-2'
@@ -155,9 +156,9 @@ function AgentDetail() {
                   wake.mutate();
                 }}
               >
-                <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder='唤醒原因（可选）' aria-label='唤醒原因' />
+                <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t('agents.wakeReasonOptional')} aria-label={t('agents.wakeReason')} />
                 <Button type='submit' disabled={wake.isPending}>
-                  唤醒
+                  {t('agents.wake')}
                 </Button>
               </form>
             ) : null}
@@ -166,7 +167,7 @@ function AgentDetail() {
       </div>
       <Card>
         <CardHeader>
-          <CardTitle>负责中的任务</CardTitle>
+          <CardTitle>{t('agents.openTasks')}</CardTitle>
         </CardHeader>
         <CardContent>
           {tasks.data?.items.length ? (
@@ -183,16 +184,16 @@ function AgentDetail() {
               ))}
             </ul>
           ) : (
-            <p className='text-muted-foreground text-sm'>暂无进行中的任务。</p>
+            <p className='text-muted-foreground text-sm'>{t('agents.noOpenTasks')}</p>
           )}
         </CardContent>
       </Card>
       <Card>
         <CardHeader>
-          <CardTitle>最近执行</CardTitle>
+          <CardTitle>{t('agents.recentRuns')}</CardTitle>
         </CardHeader>
         <CardContent>
-          {runs.data?.items.length ? <RunTable runs={runs.data.items} showAgent={false} /> : <EmptyState title='还没有执行记录' />}
+          {runs.data?.items.length ? <RunTable runs={runs.data.items} showAgent={false} /> : <EmptyState title={t('agents.noRuns')} />}
         </CardContent>
       </Card>
       <AgentFormDialog open={editing} onOpenChange={setEditing} agent={a} />

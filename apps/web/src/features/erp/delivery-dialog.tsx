@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { ErpOrderLineDto, ErpQuantityLineRequest } from '@ainative/api-client';
 import { toast } from 'sonner';
+import { t } from '@ainative/i18n';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -17,35 +18,35 @@ export type DeliveryMode = 'ship' | 'receive' | 'sales_return' | 'purchase_retur
 
 const modes: Record<DeliveryMode, { title: string; limit: string; submit: string; note: string; placeholder: string; returns: boolean }> = {
   ship: {
-    title: '发货',
-    limit: '未发',
-    submit: '确认发货',
-    note: '备注',
-    placeholder: '例如：快递单号',
+    get title() { return t('erp.ship'); },
+    get limit() { return t('erp.leftToShip'); },
+    get submit() { return t('erp.confirmShipping'); },
+    get note() { return t('common.note'); },
+    get placeholder() { return t('erp.trackingExample'); },
     returns: false,
   },
   receive: {
-    title: '收货入库',
-    limit: '未收',
-    submit: '确认收货',
-    note: '备注',
-    placeholder: '例如：送货单号',
+    get title() { return t('erp.receiveGoods'); },
+    get limit() { return t('erp.leftToReceive'); },
+    get submit() { return t('erp.confirmReceiving'); },
+    get note() { return t('common.note'); },
+    get placeholder() { return t('erp.deliveryNoteExample'); },
     returns: false,
   },
   sales_return: {
-    title: '客户退货',
-    limit: '可退',
-    submit: '登记退货',
-    note: '退货原因',
-    placeholder: '例如：包装破损',
+    get title() { return t('erp.customerReturn'); },
+    get limit() { return t('erp.returnable'); },
+    get submit() { return t('erp.recordReturn'); },
+    get note() { return t('erp.returnReason'); },
+    get placeholder() { return t('erp.returnReasonExample'); },
     returns: true,
   },
   purchase_return: {
-    title: '退给供应商',
-    limit: '可退',
-    submit: '登记退货',
-    note: '退货原因',
-    placeholder: '例如：质量问题',
+    get title() { return t('erp.supplierReturn'); },
+    get limit() { return t('erp.returnable'); },
+    get submit() { return t('erp.recordReturn'); },
+    get note() { return t('erp.returnReason'); },
+    get placeholder() { return t('erp.returnQualityExample'); },
     returns: true,
   },
 };
@@ -53,13 +54,13 @@ const modes: Record<DeliveryMode, { title: string; limit: string; submit: string
 function description(mode: DeliveryMode, warehouseName: string) {
   switch (mode) {
     case 'ship':
-      return `从「${warehouseName}」出库。可以只发一部分，没发的继续预留，之后再发。`;
+      return t('erp.shipHint', { warehouse: warehouseName });
     case 'receive':
-      return `入库到「${warehouseName}」。货没到齐时只填到了的数量，之后再收。`;
+      return t('erp.receiveHint', { warehouse: warehouseName });
     case 'sales_return':
-      return '退回的货按发货时的成本入库，订单的发货金额和毛利相应冲减。';
+      return t('erp.customerReturnHint');
     case 'purchase_return':
-      return '按当前平均成本出库。只能退可用的数量，已预留给销售订单的不能退。';
+      return t('erp.supplierReturnHint');
   }
 }
 
@@ -117,7 +118,7 @@ function DeliveryForm({ mode, order, onClose }: { mode: DeliveryMode; order: Del
       }
     },
     onSuccess: async () => {
-      toast.success(meta.returns ? '已登记退货' : mode === 'ship' ? '已发货' : '已入库');
+      toast.success(meta.returns ? t('erp.returnRecorded') : mode === 'ship' ? t('erp.shipped') : t('erp.received'));
       await queryClient.invalidateQueries({ queryKey: ['erp'] });
       onClose();
     },
@@ -139,9 +140,9 @@ function DeliveryForm({ mode, order, onClose }: { mode: DeliveryMode; order: Del
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>产品</TableHead>
+              <TableHead>{t('nouns.product')}</TableHead>
               <TableHead className='text-right'>{meta.limit}</TableHead>
-              <TableHead className='w-32 text-right'>本次数量</TableHead>
+              <TableHead className='w-32 text-right'>{t('erp.quantityNow')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -161,7 +162,7 @@ function DeliveryForm({ mode, order, onClose }: { mode: DeliveryMode; order: Del
                     value={quantities[line.productId] ?? ''}
                     onChange={(e) => setQuantities((current) => ({ ...current, [line.productId]: e.target.value }))}
                     placeholder='0'
-                    aria-label={`${line.productName} 本次数量`}
+                    aria-label={t('erp.quantityNowOf', { name: line.productName })}
                     className='text-right'
                   />
                 </TableCell>
@@ -170,11 +171,11 @@ function DeliveryForm({ mode, order, onClose }: { mode: DeliveryMode; order: Del
           </TableBody>
         </Table>
       ) : (
-        <p className='text-muted-foreground text-sm'>{meta.returns ? '还没有可以退的数量。' : '已经全部交付。'}</p>
+        <p className='text-muted-foreground text-sm'>{meta.returns ? t('erp.nothingToReturn') : t('erp.allDelivered')}</p>
       )}
       {meta.returns ? (
         <div className='grid gap-2'>
-          <Label>{mode === 'sales_return' ? '退回仓库' : '出库仓库'}</Label>
+          <Label>{mode === 'sales_return' ? t('erp.returnWarehouse') : t('erp.issueWarehouse')}</Label>
           <WarehouseSelect value={warehouseId} onChange={setWarehouseId} />
         </div>
       ) : null}
@@ -184,7 +185,7 @@ function DeliveryForm({ mode, order, onClose }: { mode: DeliveryMode; order: Del
       </div>
       <DialogFooter>
         <Button type='button' variant='outline' onClick={onClose}>
-          取消
+          {t('common.cancel')}
         </Button>
         <Button type='submit' disabled={save.isPending || !picked.length}>
           {meta.submit}

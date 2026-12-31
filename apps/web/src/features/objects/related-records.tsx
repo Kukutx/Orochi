@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import type { ObjectBacklinkDto, ObjectDefinitionDto } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { ListLimitNote } from '@/components/app/list-limit-note';
 import { Icons } from '@/components/icons';
 import { Button } from '@/components/ui/button';
@@ -46,14 +47,14 @@ function RelatedCard({ definition, group, several, record }: { definition: Objec
           <ObjectIcon name={definition.icon} className='text-muted-foreground size-4 shrink-0' />
           <span className='min-w-0 [overflow-wrap:anywhere]'>
             {definition.name}
-            {several ? `（${group.fieldLabel}）` : null}
+            {several ? t('objects.fieldSuffix', { label: group.fieldLabel }) : null}
           </span>
           {group.total ? <span className='text-muted-foreground font-normal'>{group.total}</span> : null}
         </CardTitle>
         {definition.canManage ? (
           <Button size='sm' variant='outline' onClick={() => setAdding(true)}>
             <Icons.add />
-            添加
+            {t('common.add')}
           </Button>
         ) : null}
       </CardHeader>
@@ -70,7 +71,7 @@ function RelatedCard({ definition, group, several, record }: { definition: Objec
             ))}
           </ul>
         ) : (
-          <p className='text-muted-foreground text-sm'>还没有{definition.name}。</p>
+          <p className='text-muted-foreground text-sm'>{t('objects.noRelated', { name: definition.name })}</p>
         )}
         <ListLimitNote shown={group.records.length} total={group.total} />
       </CardContent>

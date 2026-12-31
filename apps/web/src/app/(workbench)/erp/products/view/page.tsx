@@ -4,6 +4,7 @@ import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { t } from '@ainative/i18n';
 import { DetailState } from '@/components/app/query-state';
 import { useConfirm } from '@/components/app/confirm-provider';
 import { useSession } from '@/components/app/session-provider';
@@ -40,10 +41,10 @@ function ProductDetail() {
     },
   });
 
-  useDocumentTitle(detail.data?.product.name ?? '产品');
+  useDocumentTitle(detail.data?.product.name ?? t('nouns.product'));
 
   if (!detail.data) {
-    return <DetailState id={id} query={detail} subject='产品' back={{ href: '/erp/products', label: '产品' }} />;
+    return <DetailState id={id} query={detail} subject={t('nouns.product')} back={{ href: '/erp/products', label: t('nouns.products') }} />;
   }
 
   const { product, levels, movements } = detail.data;
@@ -53,14 +54,14 @@ function ProductDetail() {
     <div className='space-y-6 p-6'>
       <Link href='/erp/products' className='text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm'>
         <Icons.chevronLeft className='size-4' />
-        产品
+        {t('nouns.products')}
       </Link>
       <div className='flex flex-wrap items-start justify-between gap-4'>
         <div className='space-y-2'>
           <div className='flex flex-wrap items-center gap-2'>
             <h1 className='text-2xl font-semibold tracking-tight'>{product.name}</h1>
-            {product.isActive ? null : <Badge variant='outline'>停售</Badge>}
-            {product.lowStock ? <Badge variant='destructive'>需要补货</Badge> : null}
+            {product.isActive ? null : <Badge variant='outline'>{t('erp.inactive')}</Badge>}
+            {product.lowStock ? <Badge variant='destructive'>{t('erp.toReorder')}</Badge> : null}
           </div>
           <p className='text-muted-foreground font-mono text-sm'>{product.sku}</p>
         </div>
@@ -70,40 +71,40 @@ function ProductDetail() {
               <>
                 <Button variant='outline' onClick={() => setAdjusting({})}>
                   <Icons.adjustments />
-                  调整库存
+                  {t('erp.adjustStock')}
                 </Button>
                 <Button variant='outline' onClick={() => setTransferring({})}>
                   <Icons.arrowRight />
-                  调拨
+                  {t('erp.transfer')}
                 </Button>
               </>
             ) : null}
             <Button variant='outline' onClick={() => setEditing(true)}>
               <Icons.edit />
-              编辑
+              {t('common.edit')}
             </Button>
             <Button
               variant='ghost'
               disabled={remove.isPending}
               onClick={() =>
-                void confirm({ title: `删除产品「${product.name}」？`, description: '用过的产品不能删除，可以改为停售。', confirmLabel: '删除' }).then(
+                void confirm({ title: t('erp.deleteProduct', { name: product.name }), description: t('erp.deleteProductHint'), confirmLabel: t('common.delete') }).then(
                   (ok) => ok && remove.mutate(),
                 )
               }
             >
               <Icons.trash />
-              删除
+              {t('common.delete')}
             </Button>
           </div>
         ) : null}
       </div>
-      <div className='grid gap-6 lg:grid-cols-3'>
-        <div className='space-y-6 lg:col-span-2'>
+      <div className='grid gap-6 lg:grid-cols-[minmax(0,1fr)_17rem]'>
+        <div className='min-w-0 space-y-6'>
           {product.trackInventory ? (
             <Card>
               <CardHeader>
                 <CardTitle>
-                  库存 <span className='text-muted-foreground font-normal'>可用 {formatQuantity(product.available, product.unit)}</span>
+                  {t('nouns.stock')} <span className='text-muted-foreground font-normal'>{t('erp.availableCount', { count: formatQuantity(product.available, product.unit) })}</span>
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -111,12 +112,12 @@ function ProductDetail() {
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>仓库</TableHead>
-                        <TableHead className='text-right'>现有</TableHead>
-                        <TableHead className='text-right'>已预留</TableHead>
-                        <TableHead className='text-right'>可用</TableHead>
-                        <TableHead className='text-right'>平均成本</TableHead>
-                        <TableHead className='text-right'>库存金额</TableHead>
+                        <TableHead>{t('nouns.warehouse')}</TableHead>
+                        <TableHead className='text-right'>{t('erp.onHand')}</TableHead>
+                        <TableHead className='text-right'>{t('erp.reserved')}</TableHead>
+                        <TableHead className='text-right'>{t('common.availableStock')}</TableHead>
+                        <TableHead className='text-right'>{t('erp.averageCost')}</TableHead>
+                        <TableHead className='text-right'>{t('erp.value')}</TableHead>
                         {manage ? <TableHead className='w-24' /> : null}
                       </TableRow>
                     </TableHeader>
@@ -132,7 +133,7 @@ function ProductDetail() {
                           {manage ? (
                             <TableCell className='text-right'>
                               <Button size='sm' variant='ghost' onClick={() => setAdjusting({ warehouseId: l.warehouseId })}>
-                                盘点
+                                {t('erp.stocktake')}
                               </Button>
                             </TableCell>
                           ) : null}
@@ -141,25 +142,25 @@ function ProductDetail() {
                     </TableBody>
                   </Table>
                 ) : (
-                  <p className='text-muted-foreground text-sm'>还没有库存。用“调整库存”录入期初数量，或通过采购订单收货入库。</p>
+                  <p className='text-muted-foreground text-sm'>{t('erp.noStockOfProduct')}</p>
                 )}
               </CardContent>
             </Card>
           ) : null}
           <Card>
             <CardHeader>
-              <CardTitle>库存流水</CardTitle>
+              <CardTitle>{t('erp.stockMovements')}</CardTitle>
             </CardHeader>
             <CardContent>
               {movements.length ? (
                 <>
                   <MovementTable movements={movements} />
                   <Link href={`/erp/inventory?productId=${product.id}`} className='text-muted-foreground hover:text-foreground mt-3 inline-block text-xs'>
-                    查看全部流水
+                    {t('erp.allMovements')}
                   </Link>
                 </>
               ) : (
-                <p className='text-muted-foreground text-sm'>还没有出入库记录。</p>
+                <p className='text-muted-foreground text-sm'>{t('erp.noMovementsYet')}</p>
               )}
             </CardContent>
           </Card>
@@ -167,36 +168,36 @@ function ProductDetail() {
         <div className='space-y-6'>
           <Card>
             <CardHeader>
-              <CardTitle>资料</CardTitle>
+              <CardTitle>{t('common.details')}</CardTitle>
             </CardHeader>
             <CardContent className='space-y-3 text-sm'>
-              <InfoRow icon={Icons.tag} label='分类'>
+              <InfoRow icon={Icons.tag} label={t('common.category')}>
                 {product.category || null}
               </InfoRow>
-              <InfoRow icon={Icons.product} label='单位'>
+              <InfoRow icon={Icons.product} label={t('erp.unit')}>
                 {product.unit}
               </InfoRow>
-              <InfoRow icon={Icons.creditCard} label='售价'>
+              <InfoRow icon={Icons.creditCard} label={t('erp.price')}>
                 <span className='tabular-nums'>{formatAmount(product.price, product.currency)}</span>
               </InfoRow>
-              <InfoRow icon={Icons.billing} label='采购价'>
+              <InfoRow icon={Icons.billing} label={t('erp.cost')}>
                 <span className='tabular-nums'>{formatAmount(product.cost, product.currency)}</span>
               </InfoRow>
               {product.trackInventory ? (
                 <>
-                  <InfoRow icon={Icons.chartLine} label='平均成本'>
+                  <InfoRow icon={Icons.chartLine} label={t('erp.averageCost')}>
                     {product.averageCost !== undefined ? <span className='tabular-nums'>{formatAmount(product.averageCost, product.currency)}</span> : null}
                   </InfoRow>
-                  <InfoRow icon={Icons.receipt} label='库存金额'>
+                  <InfoRow icon={Icons.receipt} label={t('erp.stockValue')}>
                     <span className='tabular-nums'>{formatAmount(product.stockValue, product.currency)}</span>
                   </InfoRow>
                 </>
               ) : null}
-              <InfoRow icon={Icons.warning} label='提醒线'>
-                {product.trackInventory ? (product.reorderPoint !== undefined ? formatQuantity(product.reorderPoint, product.unit) : '不提醒') : '不管理库存'}
+              <InfoRow icon={Icons.warning} label={t('erp.reorderPointShort')}>
+                {product.trackInventory ? (product.reorderPoint !== undefined ? formatQuantity(product.reorderPoint, product.unit) : t('erp.noReminder')) : t('erp.notStocked')}
               </InfoRow>
               {product.description ? <p className='border-t pt-3 whitespace-pre-wrap'>{product.description}</p> : null}
-              <p className='text-muted-foreground border-t pt-3 text-xs'>更新于 {formatTime(product.updatedAt)}</p>
+              <p className='text-muted-foreground border-t pt-3 text-xs'>{t('common.updatedOn', { time: formatTime(product.updatedAt) })}</p>
             </CardContent>
           </Card>
           <RelatedRecords target='erp_product' id={product.id} name={product.name} />

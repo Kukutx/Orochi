@@ -3,6 +3,7 @@
 import { Suspense, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
+import { t } from '@ainative/i18n';
 import { Icons } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
@@ -29,8 +30,8 @@ function ChatWorkbench() {
     setDrawerOpen(false);
     router.push(id ? `/chat?c=${id}` : '/chat');
   };
-  const who = selected ? (current ? agents.label(current.agentId) : '') : (newAgent?.name ?? agents.label(undefined));
-  const title = selected ? (current?.title ?? '对话') : '新对话';
+  const subtitle = (agentId?: string | null) => (agentId ? t('chat.with', { name: agents.label(agentId) }) : t('chat.withDefault'));
+  const title = selected ? (current?.title ?? t('nouns.chat')) : t('chat.new');
   useDocumentTitle(title);
 
   // 高度固定为一屏（手机上减去顶栏的 3rem），只有消息区滚动：跟着内容长高的话，整页一起滚，标题、历史对话和输入框都会滚出画面。
@@ -39,28 +40,28 @@ function ChatWorkbench() {
       <aside className='hidden w-64 shrink-0 flex-col border-r md:flex'>
         <ConversationList selected={selected} onOpen={open} />
       </aside>
-      <section className='flex min-h-0 min-w-0 flex-1 flex-col' aria-label='对话'>
+      <section className='flex min-h-0 min-w-0 flex-1 flex-col' aria-label={t('nouns.chat')}>
         <header className='flex items-center gap-2 border-b px-3 py-2 md:px-4'>
           {/* 手机上左栏放不下：历史对话放进抽屉。 */}
           <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
             <SheetTrigger asChild>
-              <Button variant='ghost' size='icon' className='size-8 md:hidden' aria-label='历史对话'>
+              <Button variant='ghost' size='icon' className='size-8 md:hidden' aria-label={t('chat.history')}>
                 <Icons.chat />
               </Button>
             </SheetTrigger>
             <SheetContent side='left' className='w-72 gap-0 p-0'>
               <SheetHeader className='border-b px-4 pb-3'>
-                <SheetTitle>历史对话</SheetTitle>
-                <SheetDescription className='sr-only'>选择一个对话继续，或开始新对话。</SheetDescription>
+                <SheetTitle>{t('chat.history')}</SheetTitle>
+                <SheetDescription className='sr-only'>{t('chat.pickOrStart')}</SheetDescription>
               </SheetHeader>
               <ConversationList selected={selected} onOpen={open} />
             </SheetContent>
           </Sheet>
           <div className='min-w-0 flex-1'>
             <h1 className='truncate text-sm font-medium'>{title}</h1>
-            <p className='text-muted-foreground flex items-center gap-1 truncate text-xs'>
+            <p className='text-muted-foreground flex items-center gap-1 text-xs'>
               {(selected ? current?.agentId : newAgent) ? <Icons.agent className='size-3 shrink-0' /> : <Icons.sparkles className='size-3 shrink-0' />}
-              {who ? `与${who}对话` : ' '}
+              <span className='truncate'>{selected ? (current ? subtitle(current.agentId) : '\u00a0') : subtitle(newAgent?.id)}</span>
             </p>
           </div>
           {!selected && agents.visible ? (
@@ -71,7 +72,7 @@ function ChatWorkbench() {
             />
           ) : null}
           {selected ? (
-            <Button variant='outline' size='icon' className='size-8 md:hidden' onClick={() => open(null)} aria-label='新对话'>
+            <Button variant='outline' size='icon' className='size-8 md:hidden' onClick={() => open(null)} aria-label={t('chat.new')}>
               <Icons.add />
             </Button>
           ) : null}

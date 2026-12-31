@@ -3,6 +3,7 @@
 import { useDeferredValue, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { WorkItemDto } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { StatusBadge } from '@/components/app/status-badge';
 import { Input } from '@/components/ui/input';
 import { api } from '@/lib/api';
@@ -51,8 +52,8 @@ export function TaskPicker({
         onFocus={() => setOpen(true)}
         // 延迟关闭，让点击结果先生效。
         onBlur={() => setTimeout(() => setOpen(false), 150)}
-        placeholder={placeholder ?? '搜索任务标题'}
-        aria-label={placeholder ?? '搜索任务标题'}
+        placeholder={placeholder ?? t('tasks.searchTitle')}
+        aria-label={placeholder ?? t('tasks.searchTitle')}
       />
       {open ? (
         <div className='bg-popover absolute z-50 mt-1 max-h-64 w-full overflow-y-auto rounded-md border p-1 shadow-md'>
@@ -75,7 +76,7 @@ export function TaskPicker({
               </button>
             ))
           ) : (
-            <p className='text-muted-foreground px-2 py-1.5 text-sm'>{results.isFetching ? '搜索中…' : '没有找到任务'}</p>
+            <p className='text-muted-foreground px-2 py-1.5 text-sm'>{results.isFetching ? t('common.searching') : t('tasks.noneFound')}</p>
           )}
         </div>
       ) : null}

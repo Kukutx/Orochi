@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { CrmFieldDto, CrmRecordType, CustomFieldType } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { useConfirm } from '@/components/app/confirm-provider';
 import { Icons } from '@/components/icons';
 import { Badge } from '@/components/ui/badge';
@@ -16,7 +17,7 @@ import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { api } from '@/lib/api';
-import { crmFieldTypes, crmRecordType, customFieldType } from '@/lib/labels';
+import { crmFieldTypes, crmRecordPlural, crmRecordType, customFieldType } from '@/lib/labels';
 import { useCrmFields } from './custom-fields';
 
 const MAX_FIELDS = 50;
@@ -61,9 +62,9 @@ function FieldSettings({ initialType, onClose }: { initialType: CrmRecordType; o
   return (
     <div className='grid gap-4'>
       <DialogHeader>
-        <DialogTitle>自定义字段</DialogTitle>
+        <DialogTitle>{t('crm.customFields')}</DialogTitle>
         <DialogDescription>
-          为客户、联系人和商机添加自己需要的字段，新建、编辑和导入时填写。字段标识供智能体和工作流读写（例如 customFields.region），创建后不能修改。
+          {t('crm.customFieldsHint')}
         </DialogDescription>
       </DialogHeader>
       <Tabs
@@ -99,17 +100,17 @@ function FieldSettings({ initialType, onClose }: { initialType: CrmRecordType; o
                       </Badge>
                       {field.required ? (
                         <Badge variant='outline' className='font-normal'>
-                          必填
+                          {t('common.required')}
                         </Badge>
                       ) : null}
                     </div>
                     <p className='text-muted-foreground truncate text-xs'>
                       <code>{field.key}</code>
-                      {field.options.length ? ` · ${field.options.join('、')}` : null}
+                      {field.options.length ? ` · ${field.options.join(t('common.listSeparator'))}` : null}
                     </p>
                   </div>
                   <div className='flex shrink-0'>
-                    <Button type='button' size='icon' variant='ghost' className='size-8' disabled={index === 0 || reorder.isPending} onClick={() => move(index, -1)} aria-label={`上移 ${field.label}`}>
+                    <Button type='button' size='icon' variant='ghost' className='size-8' disabled={index === 0 || reorder.isPending} onClick={() => move(index, -1)} aria-label={t('common.moveUpItem', { label: field.label })}>
                       <Icons.arrowUp className='size-4' />
                     </Button>
                     <Button
@@ -119,11 +120,11 @@ function FieldSettings({ initialType, onClose }: { initialType: CrmRecordType; o
                       className='size-8'
                       disabled={index === list.length - 1 || reorder.isPending}
                       onClick={() => move(index, 1)}
-                      aria-label={`下移 ${field.label}`}
+                      aria-label={t('common.moveDownItem', { label: field.label })}
                     >
                       <Icons.arrowDown className='size-4' />
                     </Button>
-                    <Button type='button' size='icon' variant='ghost' className='size-8' onClick={() => setEditing(field)} aria-label={`编辑 ${field.label}`}>
+                    <Button type='button' size='icon' variant='ghost' className='size-8' onClick={() => setEditing(field)} aria-label={t('common.editItem', { label: field.label })}>
                       <Icons.edit className='size-4' />
                     </Button>
                     <Button
@@ -134,12 +135,12 @@ function FieldSettings({ initialType, onClose }: { initialType: CrmRecordType; o
                       disabled={remove.isPending}
                       onClick={() =>
                         void confirm({
-                          title: `删除字段「${field.label}」？`,
-                          description: `所有${crmRecordType[recordType]}里这个字段的值都会被清除，不能恢复。`,
-                          confirmLabel: '删除',
+                          title: t('crm.deleteField', { label: field.label }),
+                          description: t('crm.deleteFieldHint', { type: crmRecordPlural[recordType] }),
+                          confirmLabel: t('common.delete'),
                         }).then((ok) => ok && remove.mutate(field))
                       }
-                      aria-label={`删除 ${field.label}`}
+                      aria-label={t('common.deleteItem', { label: field.label })}
                     >
                       <Icons.trash className='size-4' />
                     </Button>
@@ -148,18 +149,18 @@ function FieldSettings({ initialType, onClose }: { initialType: CrmRecordType; o
               ))}
             </ul>
           ) : (
-            <p className='text-muted-foreground rounded-md border border-dashed px-3 py-6 text-center text-sm'>{crmRecordType[recordType]}还没有自定义字段。</p>
+            <p className='text-muted-foreground rounded-md border border-dashed px-3 py-6 text-center text-sm'>{t('crm.noCustomFields', { type: crmRecordPlural[recordType] })}</p>
           )}
           <Button type='button' variant='outline' size='sm' className='w-fit' disabled={list.length >= MAX_FIELDS} onClick={() => setEditing(null)}>
             <Icons.add />
-            添加字段
+            {t('common.addField')}
           </Button>
         </div>
       )}
       {editing === undefined ? (
         <DialogFooter>
           <Button type='button' variant='outline' onClick={onClose}>
-            完成
+            {t('common.done')}
           </Button>
         </DialogFooter>
       ) : null}
@@ -207,11 +208,11 @@ function FieldEditor({ recordType, field, count, onDone }: { recordType: CrmReco
     >
       <div className='grid gap-4 sm:grid-cols-2'>
         <div className='grid gap-2'>
-          <Label htmlFor='field-label'>名称</Label>
-          <Input id='field-label' value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} required maxLength={50} placeholder='例如：所属区域' />
+          <Label htmlFor='field-label'>{t('common.name')}</Label>
+          <Input id='field-label' value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} required maxLength={50} placeholder={t('crm.fieldNameExample')} />
         </div>
         <div className='grid gap-2'>
-          <Label htmlFor='field-key'>标识</Label>
+          <Label htmlFor='field-key'>{t('common.key')}</Label>
           <Input
             id='field-key'
             value={form.key}
@@ -219,13 +220,13 @@ function FieldEditor({ recordType, field, count, onDone }: { recordType: CrmReco
             required
             maxLength={40}
             pattern='[a-z][a-z0-9_]*'
-            title='小写字母开头，只能包含小写字母、数字和下划线'
+            title={t('crm.fieldKeyRule')}
             disabled={!!field}
             className='font-mono'
           />
         </div>
         <div className='grid gap-2'>
-          <Label htmlFor='field-type'>类型</Label>
+          <Label htmlFor='field-type'>{t('common.type')}</Label>
           <Select value={form.type} onValueChange={(v) => setForm({ ...form, type: v as CustomFieldType })} disabled={!!field}>
             <SelectTrigger id='field-type' className='w-full'>
               <SelectValue />
@@ -242,28 +243,28 @@ function FieldEditor({ recordType, field, count, onDone }: { recordType: CrmReco
         </div>
         {form.type !== 'checkbox' ? (
           <div className='flex items-center justify-between gap-3 self-end rounded-md border px-3 py-2'>
-            <Label htmlFor='field-required'>新建时必填</Label>
+            <Label htmlFor='field-required'>{t('crm.requiredOnCreate')}</Label>
             <Switch id='field-required' checked={form.required} onCheckedChange={(required) => setForm({ ...form, required })} />
           </div>
         ) : null}
       </div>
       {hasOptions ? (
         <div className='grid gap-2'>
-          <Label htmlFor='field-options'>选项</Label>
-          <Textarea id='field-options' rows={4} value={form.options} onChange={(e) => setForm({ ...form, options: e.target.value })} placeholder={'每行一个，例如：\n华东\n华南'} />
-          {field ? <p className='text-muted-foreground text-xs'>删除选项会同时清除记录里已经选了它的值。</p> : null}
+          <Label htmlFor='field-options'>{t('common.options')}</Label>
+          <Textarea id='field-options' rows={4} value={form.options} onChange={(e) => setForm({ ...form, options: e.target.value })} placeholder={t('crm.optionsExample')} />
+          {field ? <p className='text-muted-foreground text-xs'>{t('crm.optionsHint')}</p> : null}
         </div>
       ) : null}
       <div className='grid gap-2'>
-        <Label htmlFor='field-description'>说明</Label>
-        <Input id='field-description' value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} maxLength={500} placeholder='填写时显示的提示（可选）' />
+        <Label htmlFor='field-description'>{t('common.description')}</Label>
+        <Input id='field-description' value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} maxLength={500} placeholder={t('crm.fieldHint')} />
       </div>
       <div className='flex justify-end gap-2'>
         <Button type='button' variant='outline' onClick={onDone}>
-          取消
+          {t('common.cancel')}
         </Button>
         <Button type='submit' disabled={save.isPending}>
-          保存
+          {t('common.save')}
         </Button>
       </div>
     </form>

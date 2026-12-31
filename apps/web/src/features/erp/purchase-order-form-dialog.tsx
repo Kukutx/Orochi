@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { ErpPurchaseOrderDto } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { CurrencySelect } from '@/components/app/currency-select';
 import { EditConflictAlert, isEditConflict, ReloadableForm, useEditVersion } from '@/components/app/edit-conflict';
 import { useSession } from '@/components/app/session-provider';
@@ -60,7 +61,7 @@ function PurchaseOrderForm({
     const id = order!.id;
     return queryClient.fetchQuery({ queryKey: queryKeys.erpPurchaseOrder(id), queryFn: ({ signal }) => api.erp.purchaseOrders.get(id, signal), staleTime: 0 });
   });
-  const [supplier, setSupplier] = useState<PickedRecord | null>(order?.supplierId ? { id: order.supplierId, name: order.supplierName ?? '供应商' } : null);
+  const [supplier, setSupplier] = useState<PickedRecord | null>(order?.supplierId ? { id: order.supplierId, name: order.supplierName ?? t('nouns.supplier') } : null);
   const [warehouseId, setWarehouseId] = useState(order?.warehouseId);
   const [currency, setCurrency] = useState(order?.currency ?? session?.tenant.defaultCurrency ?? '');
   const [orderDate, setOrderDate] = useState(order?.orderDate ?? today());
@@ -102,45 +103,45 @@ function PurchaseOrderForm({
       }}
     >
       <DialogHeader>
-        <DialogTitle>{order ? `编辑采购订单 ${order.number}` : '新建采购订单'}</DialogTitle>
+        <DialogTitle>{order ? t('erp.editPurchase', { number: order.number }) : t('erp.newPurchase')}</DialogTitle>
       </DialogHeader>
       <div className='grid gap-4 sm:grid-cols-3'>
         <div className='grid gap-2 sm:col-span-2'>
-          <Label>供应商</Label>
-          <RecordPicker kind='company' value={supplier} onChange={setSupplier} placeholder='搜索供应商（客户管理里的公司）' />
+          <Label>{t('nouns.supplier')}</Label>
+          <RecordPicker kind='company' value={supplier} onChange={setSupplier} placeholder={t('erp.supplierHint')} />
         </div>
         <div className='grid gap-2'>
-          <Label>入库仓库</Label>
+          <Label>{t('erp.receiptWarehouse')}</Label>
           <WarehouseSelect value={warehouseId} onChange={setWarehouseId} allowDefault />
         </div>
         <div className='grid gap-2'>
-          <Label htmlFor='po-date'>下单日期</Label>
+          <Label htmlFor='po-date'>{t('erp.orderDate')}</Label>
           <Input id='po-date' type='date' value={orderDate} onChange={(e) => setOrderDate(e.target.value)} />
         </div>
         <div className='grid gap-2'>
-          <Label htmlFor='po-expected'>预计到货</Label>
+          <Label htmlFor='po-expected'>{t('erp.expectedDate')}</Label>
           <Input id='po-expected' type='date' value={expectedDate} onChange={(e) => setExpectedDate(e.target.value)} />
         </div>
         <div className='grid gap-2'>
-          <Label>货币</Label>
+          <Label>{t('common.currency')}</Label>
           <CurrencySelect value={currency} onChange={setCurrency} className='w-full' />
         </div>
       </div>
       <div className='grid gap-2'>
-        <Label>明细</Label>
+        <Label>{t('erp.lines')}</Label>
         <OrderLinesEditor lines={lines} onChange={setLines} currency={currency} priceOf={(p) => p.cost} />
       </div>
       <div className='grid gap-2'>
-        <Label htmlFor='po-note'>备注</Label>
+        <Label htmlFor='po-note'>{t('common.note')}</Label>
         <Textarea id='po-note' value={note} onChange={(e) => setNote(e.target.value)} rows={2} />
       </div>
-      <EditConflictAlert edit={edit} subject='采购订单' onLoadLatest={onReload} onOverwrite={() => save.mutate()} disabled={save.isPending} />
+      <EditConflictAlert edit={edit} subject={t('nouns.purchaseOrder')} onLoadLatest={onReload} onOverwrite={() => save.mutate()} disabled={save.isPending} />
       <DialogFooter>
         <Button type='button' variant='outline' onClick={onClose}>
-          取消
+          {t('common.cancel')}
         </Button>
         <Button type='submit' disabled={save.isPending || edit.conflict || !supplier || !lines.length}>
-          {order ? '保存' : '保存草稿'}
+          {order ? t('common.save') : t('erp.saveDraft')}
         </Button>
       </DialogFooter>
     </form>

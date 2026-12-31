@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { ErpPurchaseOrderStatus } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { EmptyState } from '@/components/app/empty-state';
 import { PageHeader } from '@/components/app/page-header';
 import { Pager } from '@/components/app/pager';
@@ -56,27 +57,27 @@ function PurchaseOrders() {
   return (
     <div className='space-y-6 p-6'>
       <PageHeader
-        title='采购订单'
-        description='向供应商下单，到货后收货入库（可以分批收货、退货给供应商）。供应商来自客户管理里的公司。'
+        title={t('nouns.purchaseOrders')}
+        description={t('erp.purchasesIntro')}
         actions={
           <>
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              aria-label='搜索采购订单'
-              placeholder='搜索单号或供应商'
+              aria-label={t('erp.searchPurchases')}
+              placeholder={t('erp.purchaseSearchHint')}
               className='w-48'
             />
             <Select
               value={status ?? ALL}
               onValueChange={(v) => setFilters({ status: v === ALL ? '' : v, page: 1 })}
             >
-              <SelectTrigger className='w-28'>
+              <SelectTrigger className='min-w-28'>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={ALL}>全部状态</SelectItem>
-                <SelectItem value={PENDING}>未收完</SelectItem>
+                <SelectItem value={ALL}>{t('common.anyStatus')}</SelectItem>
+                <SelectItem value={PENDING}>{t('erp.notReceived')}</SelectItem>
                 {Object.entries(erpPurchaseOrderStatus).map(([key, meta]) => (
                   <SelectItem key={key} value={key}>
                     {meta.label}
@@ -87,7 +88,7 @@ function PurchaseOrders() {
             {can('erp.purchase') ? (
               <Button onClick={() => setCreating(true)}>
                 <Icons.add />
-                新建采购单
+                {t('erp.newPurchaseShort')}
               </Button>
             ) : null}
           </>
@@ -104,12 +105,12 @@ function PurchaseOrders() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>单号</TableHead>
-                  <TableHead>供应商</TableHead>
-                  <TableHead>下单日期</TableHead>
-                  <TableHead>预计到货</TableHead>
-                  <TableHead>状态</TableHead>
-                  <TableHead className='text-right'>金额</TableHead>
+                  <TableHead>{t('erp.orderNumber')}</TableHead>
+                  <TableHead>{t('nouns.supplier')}</TableHead>
+                  <TableHead>{t('erp.orderDate')}</TableHead>
+                  <TableHead>{t('erp.expectedDate')}</TableHead>
+                  <TableHead>{t('common.status')}</TableHead>
+                  <TableHead className='text-right'>{t('common.amount')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -135,7 +136,7 @@ function PurchaseOrders() {
           </CardContent>
         </Card>
       ) : (
-        <EmptyState title={filtered ? '没有符合条件的采购单' : '还没有采购订单'} description={filtered ? '换个条件试试。' : '库存不够时新建采购单，到货后点“收货入库”。'} />
+        <EmptyState title={filtered ? t('erp.noPurchaseMatches') : t('erp.noPurchases')} description={filtered ? t('common.tryOtherFilters') : t('erp.noPurchasesHint')} />
       )}
       <PurchaseOrderFormDialog open={creating} onOpenChange={setCreating} onSaved={(o) => router.push(`/erp/purchase-orders/view?id=${o.id}`)} />
     </div>

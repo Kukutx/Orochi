@@ -2,6 +2,7 @@
 
 import { useId, useMemo, useState } from 'react';
 import type { AnalyticsInterval, MetricPointDto, MetricUnit } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { useElementWidth } from '@/hooks/use-element-width';
 import { cn } from '@/lib/utils';
 import { describeBucket, formatBucket, formatMetric } from './format';
@@ -113,7 +114,7 @@ export function TrendChart({
           width={width}
           height={height}
           role='img'
-          aria-label={drawn.map((s) => s.label).join('、')}
+          aria-label={drawn.map((s) => s.label).join(t('common.listSeparator'))}
           className='overflow-visible'
           onPointerMove={(event) => setHover(indexAt(event.clientX, event.currentTarget.getBoundingClientRect()))}
           onPointerLeave={() => setHover(null)}
@@ -336,7 +337,7 @@ function ChartTooltip({
         ))}
         {total !== undefined ? (
           <div className='flex items-center gap-2 border-t pt-1'>
-            <span className='text-muted-foreground'>合计</span>
+            <span className='text-muted-foreground'>{t('common.total')}</span>
             <span className='ml-auto font-medium tabular-nums'>{formatMetric(total, unit, currency)}</span>
           </div>
         ) : null}

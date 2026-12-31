@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { ErpProductDto } from '@ainative/api-client';
 import { toast } from 'sonner';
+import { t } from '@ainative/i18n';
 import { Icons } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -25,7 +26,7 @@ function ProductField({ product, onChange }: { product: PickedProduct | null; on
         <span className='truncate'>
           {product.name} <span className='text-muted-foreground'>· {product.sku}</span>
         </span>
-        <Button type='button' size='icon' variant='ghost' className='size-6' onClick={() => onChange(null)} aria-label='清除'>
+        <Button type='button' size='icon' variant='ghost' className='size-6' onClick={() => onChange(null)} aria-label={t('common.clear')}>
           <Icons.close className='size-4' />
         </Button>
       </div>
@@ -79,7 +80,7 @@ function AdjustForm({ product: initialProduct, warehouseId: initialWarehouse, on
         note,
       }),
     onSuccess: async (level) => {
-      toast.success(`${level.warehouseName} 现有 ${formatQuantity(level.onHand, level.unit)}，平均成本 ${formatAmount(level.averageCost, level.currency)}`);
+      toast.success(t('erp.warehouseStock', { warehouse: level.warehouseName, onHand: formatQuantity(level.onHand, level.unit), cost: formatAmount(level.averageCost, level.currency) }));
       await queryClient.invalidateQueries({ queryKey: ['erp'] });
       onClose();
     },
@@ -94,25 +95,25 @@ function AdjustForm({ product: initialProduct, warehouseId: initialWarehouse, on
       }}
     >
       <DialogHeader>
-        <DialogTitle>调整库存</DialogTitle>
-        <DialogDescription>录入期初、报损或盘点结果。采购入库和销售出库由订单自动完成，不需要在这里调整。</DialogDescription>
+        <DialogTitle>{t('erp.adjustStock')}</DialogTitle>
+        <DialogDescription>{t('erp.adjustHint')}</DialogDescription>
       </DialogHeader>
       <Tabs value={mode} onValueChange={(v) => setMode(v as 'delta' | 'count')}>
         <TabsList className='w-full'>
-          <TabsTrigger value='delta'>增减数量</TabsTrigger>
-          <TabsTrigger value='count'>盘点</TabsTrigger>
+          <TabsTrigger value='delta'>{t('erp.byDifference')}</TabsTrigger>
+          <TabsTrigger value='count'>{t('erp.stocktake')}</TabsTrigger>
         </TabsList>
       </Tabs>
       <div className='grid gap-2'>
-        <Label>产品</Label>
+        <Label>{t('nouns.product')}</Label>
         <ProductField product={product} onChange={setProduct} />
       </div>
       <div className='grid gap-2'>
-        <Label>仓库</Label>
+        <Label>{t('nouns.warehouse')}</Label>
         <WarehouseSelect value={warehouseId} onChange={setWarehouseId} allowDefault />
       </div>
       <div className='grid gap-2'>
-        <Label htmlFor='adjust-quantity'>{mode === 'delta' ? '增减数量（减少填负数）' : '实际数量'}</Label>
+        <Label htmlFor='adjust-quantity'>{mode === 'delta' ? t('erp.differenceLabel') : t('erp.countedQuantity')}</Label>
         <Input
           id='adjust-quantity'
           type='number'
@@ -121,12 +122,12 @@ function AdjustForm({ product: initialProduct, warehouseId: initialWarehouse, on
           required
           value={quantity}
           onChange={(e) => setQuantity(e.target.value)}
-          placeholder={mode === 'delta' ? '例如 100 或 -2' : '盘点后的实际数量'}
+          placeholder={mode === 'delta' ? t('erp.differenceExample') : t('erp.countedHint')}
         />
       </div>
       {adding ? (
         <div className='grid gap-2'>
-          <Label htmlFor='adjust-cost'>单位成本（可选）</Label>
+          <Label htmlFor='adjust-cost'>{t('erp.unitCostOptional')}</Label>
           <Input
             id='adjust-cost'
             type='number'
@@ -134,20 +135,20 @@ function AdjustForm({ product: initialProduct, warehouseId: initialWarehouse, on
             min={0}
             value={unitCost}
             onChange={(e) => setUnitCost(e.target.value)}
-            placeholder='不填按当前平均成本；还没有成本时按参考采购价'
+            placeholder={t('erp.unitCostHint')}
           />
         </div>
       ) : null}
       <div className='grid gap-2'>
-        <Label htmlFor='adjust-note'>原因</Label>
-        <Input id='adjust-note' value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder='例如：期初录入、破损报废' />
+        <Label htmlFor='adjust-note'>{t('erp.reason')}</Label>
+        <Input id='adjust-note' value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder={t('erp.reasonExample')} />
       </div>
       <DialogFooter>
         <Button type='button' variant='outline' onClick={onClose}>
-          取消
+          {t('common.cancel')}
         </Button>
         <Button type='submit' disabled={save.isPending || !product}>
-          确认调整
+          {t('erp.confirmAdjust')}
         </Button>
       </DialogFooter>
     </form>
@@ -185,7 +186,7 @@ function TransferForm({ product: initialProduct, fromWarehouseId, onClose }: { p
   const save = useMutation({
     mutationFn: () => api.erp.stock.transfer({ productId: product?.id ?? '', fromWarehouseId: from ?? '', toWarehouseId: to ?? '', quantity: Number(quantity), note }),
     onSuccess: async () => {
-      toast.success('已调拨');
+      toast.success(t('erp.transferred'));
       await queryClient.invalidateQueries({ queryKey: ['erp'] });
       onClose();
     },
@@ -200,36 +201,36 @@ function TransferForm({ product: initialProduct, fromWarehouseId, onClose }: { p
       }}
     >
       <DialogHeader>
-        <DialogTitle>库存调拨</DialogTitle>
+        <DialogTitle>{t('erp.transferTitle')}</DialogTitle>
       </DialogHeader>
       <div className='grid gap-2'>
-        <Label>产品</Label>
+        <Label>{t('nouns.product')}</Label>
         <ProductField product={product} onChange={setProduct} />
       </div>
       <div className='grid grid-cols-2 gap-4'>
         <div className='grid gap-2'>
-          <Label>调出仓库</Label>
+          <Label>{t('erp.fromWarehouse')}</Label>
           <WarehouseSelect value={from} onChange={setFrom} />
         </div>
         <div className='grid gap-2'>
-          <Label>调入仓库</Label>
+          <Label>{t('erp.toWarehouse')}</Label>
           <WarehouseSelect value={to} onChange={setTo} />
         </div>
       </div>
       <div className='grid gap-2'>
-        <Label htmlFor='transfer-quantity'>数量</Label>
+        <Label htmlFor='transfer-quantity'>{t('common.quantity')}</Label>
         <Input id='transfer-quantity' type='number' step='any' min={0} required value={quantity} onChange={(e) => setQuantity(e.target.value)} />
       </div>
       <div className='grid gap-2'>
-        <Label htmlFor='transfer-note'>备注</Label>
+        <Label htmlFor='transfer-note'>{t('common.note')}</Label>
         <Input id='transfer-note' value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
       </div>
       <DialogFooter>
         <Button type='button' variant='outline' onClick={onClose}>
-          取消
+          {t('common.cancel')}
         </Button>
         <Button type='submit' disabled={save.isPending || !product || !from || !to || from === to}>
-          确认调拨
+          {t('erp.confirmTransfer')}
         </Button>
       </DialogFooter>
     </form>

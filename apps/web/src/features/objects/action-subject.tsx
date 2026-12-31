@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
+import { t } from '@ainative/i18n';
 import { api } from '@/lib/api';
 import { queryKeys } from '@/lib/query-keys';
 import { objectPaths, useObjectDefinitions } from './data';
@@ -28,7 +29,7 @@ export function ActionSubject({ input }: { input: unknown }) {
 
   return (
     <div>
-      <p className='text-muted-foreground mb-1 text-xs'>涉及</p>
+      <p className='text-muted-foreground mb-1 text-xs'>{t('objects.concerns')}</p>
       <p>
         {definition.name}
         {record ? (

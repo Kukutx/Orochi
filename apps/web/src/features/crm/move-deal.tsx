@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { CrmDealDto, CrmPipelineDto, CrmStageDto } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
@@ -86,26 +87,26 @@ function CloseDealForm({ request, onCancel, onConfirm }: { request: MoveRequest;
     >
       <DialogHeader>
         <DialogTitle>
-          {won ? '赢单' : '输单'}：{request.deal.title}
+          {won ? t('crm.won') : t('crm.lost')}{t('crm.titleTail', { title: request.deal.title })}
         </DialogTitle>
-        <DialogDescription>移到「{request.stage.name}」。说明会记入跟进记录，方便以后复盘。</DialogDescription>
+        <DialogDescription>{t('crm.moveDealHint', { name: request.stage.name })}</DialogDescription>
       </DialogHeader>
       <div className='grid gap-2'>
-        <Label htmlFor='close-note'>{won ? '赢单原因' : '输单原因'}（可选）</Label>
+        <Label htmlFor='close-note'>{won ? t('crm.wonReason') : t('crm.lostReason')}{t('common.optionalSuffix')}</Label>
         <Textarea
           id='close-note'
           value={note}
           onChange={(e) => setNote(e.target.value)}
           rows={3}
-          placeholder={won ? '例如：价格和交付周期都满足要求' : '例如：预算削减，项目推迟到明年'}
+          placeholder={won ? t('crm.wonExample') : t('crm.lostExample')}
           autoFocus
         />
       </div>
       <DialogFooter>
         <Button type='button' variant='outline' onClick={onCancel}>
-          取消
+          {t('common.cancel')}
         </Button>
-        <Button type='submit'>确定</Button>
+        <Button type='submit'>{t('common.confirm')}</Button>
       </DialogFooter>
     </form>
   );

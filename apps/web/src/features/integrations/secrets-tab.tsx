@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import type { TenantSecretDto } from '@ainative/api-client';
+import { rich, t } from '@ainative/i18n';
 import { useConfirm } from '@/components/app/confirm-provider';
 import { ErrorState } from '@/components/app/query-state';
 import { useSession } from '@/components/app/session-provider';
@@ -37,7 +38,7 @@ export function SecretsTab() {
     mutationFn: (id: string) => api.integrations.deleteSecret(id),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.secrets });
-      toast.success('密钥已删除');
+      toast.success(t('integrations.keyDeleted'));
     },
   });
 
@@ -45,13 +46,12 @@ export function SecretsTab() {
     <div className='space-y-4'>
       <div className='flex flex-wrap items-start justify-between gap-4'>
         <p className='text-muted-foreground max-w-2xl text-sm'>
-          把 API 令牌等敏感值加密保存在这里，再在外部服务或工作流 HTTP 步骤的请求头里写 <code className='font-mono whitespace-nowrap'>{reference('名称')}</code> 引用。
-          保存后任何人都看不到明文，只能更换。引用密钥的人需要有「在工作流 HTTP 请求和外部服务的请求头里引用密钥」的权限：能引用就能把它发往任意地址。
+          {rich('integrations.keysIntro', { code: (text) => <code key='code' className='font-mono whitespace-nowrap'>{text}</code> }, { reference: reference(t('integrations.sampleName')) })}
         </p>
         {manage ? (
           <Button onClick={() => setEditing('new')}>
             <Icons.add />
-            添加密钥
+            {t('integrations.addKey')}
           </Button>
         ) : null}
       </div>
@@ -59,10 +59,10 @@ export function SecretsTab() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>名称</TableHead>
-              <TableHead>引用写法</TableHead>
-              <TableHead>说明</TableHead>
-              <TableHead>最近更新</TableHead>
+              <TableHead>{t('common.name')}</TableHead>
+              <TableHead>{t('integrations.howToRefer')}</TableHead>
+              <TableHead>{t('common.description')}</TableHead>
+              <TableHead>{t('integrations.lastUpdated')}</TableHead>
               <TableHead />
             </TableRow>
           </TableHeader>
@@ -81,14 +81,14 @@ export function SecretsTab() {
                   {manage ? (
                     <>
                       <Button size='sm' variant='ghost' onClick={() => setEditing(secret)}>
-                        更换
+                        {t('integrations.replace')}
                       </Button>
                       <Button
                         size='sm'
                         variant='ghost'
-                        aria-label={`删除 ${secret.name}`}
+                        aria-label={t('integrations.deleteKeyNamed', { name: secret.name })}
                         onClick={() =>
-                          void confirm({ title: `删除密钥 ${secret.name}？`, description: '删除后无法恢复。', confirmLabel: '删除' }).then(
+                          void confirm({ title: t('integrations.deleteKeyTitle', { name: secret.name }), description: t('common.cannotUndo'), confirmLabel: t('common.delete') }).then(
                             (ok) => ok && remove.mutate(secret.id),
                           )
                         }
@@ -107,7 +107,7 @@ export function SecretsTab() {
       ) : secrets.isError ? (
         <ErrorState query={secrets} />
       ) : (
-        <EmptyState title='还没有密钥' description='添加一个密钥（例如 GITHUB_TOKEN），就能在接入外部服务时引用，不用把令牌明文写进配置。' />
+        <EmptyState title={t('integrations.noKeys')} description={t('integrations.noKeysHint')} />
       )}
       <SecretDialog editing={editing} onClose={() => setEditing(null)} />
     </div>
@@ -120,7 +120,7 @@ function CopyReference({ name }: { name: string }) {
     <button
       type='button'
       className='text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 font-mono text-xs'
-      title='复制引用写法'
+      title={t('integrations.copyReference')}
       onClick={() => {
         void navigator.clipboard.writeText(reference(name)).then(() => {
           setCopied(true);
@@ -154,7 +154,7 @@ function SecretForm({ secret, onClose }: { secret?: TenantSecretDto; onClose: ()
         : api.integrations.createSecret({ name, value, description: description.trim() }),
     onSuccess: async (saved) => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.secrets });
-      toast.success(secret ? (value ? `已更换 ${saved.name} 的值` : '说明已保存') : `密钥 ${saved.name} 已保存`);
+      toast.success(secret ? (value ? t('integrations.valueReplaced', { name: saved.name }) : t('integrations.noteSaved')) : t('integrations.keySaved', { name: saved.name }));
       onClose();
     },
   });
@@ -170,14 +170,14 @@ function SecretForm({ secret, onClose }: { secret?: TenantSecretDto; onClose: ()
       }}
     >
       <DialogHeader>
-        <DialogTitle>{secret ? `更换 ${secret.name}` : '添加密钥'}</DialogTitle>
+        <DialogTitle>{secret ? t('integrations.replaceTitle', { name: secret.name }) : t('integrations.addKey')}</DialogTitle>
         <DialogDescription>
-          {secret ? '填入新的值会替换原来的值，引用它的服务和工作流下次调用时生效。只改说明时把值留空。' : '值会加密保存，保存后不再显示。'}
+          {secret ? t('integrations.replaceHint') : t('integrations.valueHint')}
         </DialogDescription>
       </DialogHeader>
       {secret ? null : (
         <div className='grid gap-2'>
-          <Label htmlFor='secret-name'>名称</Label>
+          <Label htmlFor='secret-name'>{t('common.name')}</Label>
           <Input
             id='secret-name'
             className='font-mono'
@@ -190,13 +190,13 @@ function SecretForm({ secret, onClose }: { secret?: TenantSecretDto; onClose: ()
           <FieldMessage message={fieldError(errors, 'name')} />
           {fieldError(errors, 'name') ? null : (
             <p className='text-muted-foreground text-xs'>
-              引用时写 <code className='font-mono whitespace-nowrap'>{reference(name || '名称')}</code>。
+              {rich('integrations.referenceHint', { code: (text) => <code key='code' className='font-mono whitespace-nowrap'>{text}</code> }, { reference: reference(name || t('integrations.sampleName')) })}
             </p>
           )}
         </div>
       )}
       <div className='grid gap-2'>
-        <Label htmlFor='secret-value'>{secret ? '新的值' : '值'}</Label>
+        <Label htmlFor='secret-value'>{secret ? t('integrations.newValue') : t('integrations.value')}</Label>
         <Input
           id='secret-value'
           className='font-mono'
@@ -206,21 +206,21 @@ function SecretForm({ secret, onClose }: { secret?: TenantSecretDto; onClose: ()
           onChange={(e) => setValue(e.target.value)}
           required={!secret}
           maxLength={8000}
-          placeholder={secret ? '留空则不更换' : '粘贴令牌'}
+          placeholder={secret ? t('integrations.keepValue') : t('integrations.pasteToken')}
         />
         <FieldMessage message={fieldError(errors, 'value')} />
       </div>
       <div className='grid gap-2'>
-        <Label htmlFor='secret-description'>说明</Label>
-        <Textarea id='secret-description' value={description} onChange={(e) => setDescription(e.target.value)} rows={2} maxLength={500} placeholder='用途、来源、到期时间等（可选）' />
+        <Label htmlFor='secret-description'>{t('common.description')}</Label>
+        <Textarea id='secret-description' value={description} onChange={(e) => setDescription(e.target.value)} rows={2} maxLength={500} placeholder={t('integrations.keyNoteHint')} />
         <FieldMessage message={fieldError(errors, 'description')} />
       </div>
       <DialogFooter>
         <Button type='button' variant='outline' onClick={onClose}>
-          取消
+          {t('common.cancel')}
         </Button>
         <Button type='submit' disabled={save.isPending}>
-          保存
+          {t('common.save')}
         </Button>
       </DialogFooter>
     </form>

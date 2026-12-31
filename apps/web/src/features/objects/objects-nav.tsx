@@ -3,6 +3,7 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
+import { t } from '@ainative/i18n';
 import { useSession } from '@/components/app/session-provider';
 import { Icons } from '@/components/icons';
 import { SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
@@ -32,7 +33,7 @@ function ObjectEntries({ onNavigate }: { onNavigate: () => void }) {
   const current = inObjects ? definitions.find((d) => d.key === key) : undefined;
   return (
     <SidebarGroup>
-      <SidebarGroupLabel>业务对象</SidebarGroupLabel>
+      <SidebarGroupLabel>{t('nouns.customObjects')}</SidebarGroupLabel>
       <SidebarGroupContent>
         <SidebarMenu>
           {definitions.map((definition) => {
@@ -49,10 +50,10 @@ function ObjectEntries({ onNavigate }: { onNavigate: () => void }) {
           })}
           {configure ? (
             <SidebarMenuItem>
-              <SidebarMenuButton asChild isActive={inObjects && !current} tooltip='管理业务对象' className={definitions.length ? 'text-sidebar-foreground/70' : undefined}>
+              <SidebarMenuButton asChild isActive={inObjects && !current} tooltip={t('objects.manage')} className={definitions.length ? 'text-sidebar-foreground/70' : undefined}>
                 <Link href={objectPaths.overview} onClick={onNavigate}>
                   <Icons.objects />
-                  <span>{definitions.length ? '管理业务对象' : '添加业务对象'}</span>
+                  <span>{definitions.length ? t('objects.manage') : t('objects.add')}</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>

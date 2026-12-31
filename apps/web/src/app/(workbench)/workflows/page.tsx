@@ -4,6 +4,7 @@ import { Suspense } from 'react';
 import Link from 'next/link';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { WorkflowRunStatus } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { EmptyState } from '@/components/app/empty-state';
 import { PageHeader } from '@/components/app/page-header';
 import { Pager } from '@/components/app/pager';
@@ -59,14 +60,14 @@ function Workflows() {
   return (
     <div className='space-y-6 p-6'>
       <PageHeader
-        title='自动化'
-        description='把固定流程交给平台：由事件、定时或手动触发，按步骤执行动作、派任务给智能体、调用模型。'
+        title={t('common.automation')}
+        description={t('workflows.intro')}
         actions={
           manage ? (
             <Button asChild>
               <Link href='/workflows/edit'>
                 <Icons.add className='size-4' />
-                新建工作流
+                {t('workflows.new')}
               </Link>
             </Button>
           ) : null
@@ -82,13 +83,13 @@ function Workflows() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>名称</TableHead>
-                  <TableHead>触发</TableHead>
-                  <TableHead className='text-right'>步骤</TableHead>
-                  <TableHead>上次运行</TableHead>
-                  <TableHead>下次运行</TableHead>
-                  <TableHead>状态</TableHead>
-                  <TableHead className='text-right'>操作</TableHead>
+                  <TableHead>{t('common.name')}</TableHead>
+                  <TableHead>{t('workflows.trigger')}</TableHead>
+                  <TableHead className='text-right'>{t('nouns.steps')}</TableHead>
+                  <TableHead>{t('workflows.lastRun')}</TableHead>
+                  <TableHead>{t('workflows.nextRun')}</TableHead>
+                  <TableHead>{t('common.status')}</TableHead>
+                  <TableHead className='text-right'>{t('common.actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -114,7 +115,7 @@ function Workflows() {
                           <span className='text-muted-foreground text-xs'>{formatTime(w.lastRun.createdAt)}</span>
                         </Link>
                       ) : (
-                        <span className='text-muted-foreground text-xs'>从未运行</span>
+                        <span className='text-muted-foreground text-xs'>{t('workflows.neverRun')}</span>
                       )}
                     </TableCell>
                     <TableCell className='text-muted-foreground text-xs'>{w.nextRunAt ? formatTime(w.nextRunAt) : '—'}</TableCell>
@@ -125,12 +126,12 @@ function Workflows() {
                           variant='ghost'
                           disabled={setEnabled.isPending}
                           onClick={() => setEnabled.mutate({ id: w.id, enabled: !w.isEnabled })}
-                          title={w.isEnabled ? '点击停用' : '点击启用'}
+                          title={w.isEnabled ? t('workflows.clickToDisable') : t('workflows.clickToEnable')}
                         >
-                          <Badge variant={w.isEnabled ? 'success' : 'outline'}>{w.isEnabled ? '已启用' : '已停用'}</Badge>
+                          <Badge variant={w.isEnabled ? 'success' : 'outline'}>{w.isEnabled ? t('common.enabled') : t('common.disabled')}</Badge>
                         </Button>
                       ) : (
-                        <Badge variant={w.isEnabled ? 'success' : 'outline'}>{w.isEnabled ? '已启用' : '已停用'}</Badge>
+                        <Badge variant={w.isEnabled ? 'success' : 'outline'}>{w.isEnabled ? t('common.enabled') : t('common.disabled')}</Badge>
                       )}
                     </TableCell>
                     <TableCell className='text-right'>
@@ -138,7 +139,7 @@ function Workflows() {
                         {run ? <RunWorkflowButton workflow={w} /> : null}
                         {manage ? (
                           <Button size='sm' variant='ghost' asChild>
-                            <Link href={`/workflows/edit?id=${w.id}`}>编辑</Link>
+                            <Link href={`/workflows/edit?id=${w.id}`}>{t('common.edit')}</Link>
                           </Button>
                         ) : null}
                       </div>
@@ -150,10 +151,10 @@ function Workflows() {
           </CardContent>
         </Card>
       ) : (
-        <EmptyState title='还没有工作流' description='例如：任务完成时自动通知、每个工作日早上让智能体整理待办、新客户进来时自动建跟进任务。'>
+        <EmptyState title={t('workflows.none')} description={t('workflows.noneHint')}>
           {manage ? (
             <Button asChild>
-              <Link href='/workflows/edit'>新建工作流</Link>
+              <Link href='/workflows/edit'>{t('workflows.new')}</Link>
             </Button>
           ) : null}
         </EmptyState>
@@ -162,14 +163,14 @@ function Workflows() {
       {runs.data?.items.length || runStatus ? (
         <Card>
           <CardHeader>
-            <CardTitle>最近运行</CardTitle>
+            <CardTitle>{t('workflows.recentRuns')}</CardTitle>
             <CardAction>
               <Select value={runStatus ?? ALL} onValueChange={(v) => setFilters({ runStatus: v === ALL ? '' : v, page: 1 })}>
-                <SelectTrigger className='w-28' size='sm' aria-label='按运行状态筛选'>
+                <SelectTrigger className='min-w-28' size='sm' aria-label={t('workflows.filterByRunStatus')}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={ALL}>全部状态</SelectItem>
+                  <SelectItem value={ALL}>{t('common.anyStatus')}</SelectItem>
                   {Object.entries(workflowRunStatus).map(([key, meta]) => (
                     <SelectItem key={key} value={key}>
                       {meta.label}
@@ -186,7 +187,7 @@ function Workflows() {
                 <Pager page={page} pageSize={PAGE_SIZE} total={runs.data.total} onChange={(next) => setFilters({ page: next })} />
               </>
             ) : (
-              <p className='text-muted-foreground py-6 text-center text-sm'>{runs.isPending ? '加载中…' : '没有这个状态的运行。'}</p>
+              <p className='text-muted-foreground py-6 text-center text-sm'>{runs.isPending ? t('common.loadingDots') : t('workflows.noRunsWithStatus')}</p>
             )}
           </CardContent>
         </Card>

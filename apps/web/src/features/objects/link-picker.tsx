@@ -1,5 +1,6 @@
 'use client';
 
+import { t } from '@ainative/i18n';
 import { SearchPicker, type PickedRecord } from '@/components/app/search-picker';
 import { api } from '@/lib/api';
 import { queryKeys } from '@/lib/query-keys';
@@ -10,7 +11,7 @@ export function LinkPicker({
   target,
   value,
   onChange,
-  placeholder = '搜索并选择',
+  placeholder = t('objects.searchAndChoose'),
   invalid,
 }: {
   id?: string;

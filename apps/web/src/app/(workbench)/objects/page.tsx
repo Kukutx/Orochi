@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { t } from '@ainative/i18n';
 import { EmptyState } from '@/components/app/empty-state';
 import { PageHeader } from '@/components/app/page-header';
 import { ErrorState } from '@/components/app/query-state';
@@ -27,7 +28,7 @@ export default function ObjectsPage() {
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['objects'] }),
   });
   const list = definitions.data ?? [];
-  const templates = objectTemplates.filter((t) => !list.some((d) => d.key === t.key));
+  const templates = objectTemplates().filter((item) => !list.some((d) => d.key === item.key));
   const move = (index: number, offset: number) => {
     const ids = list.map((d) => d.id);
     const [id] = ids.splice(index, 1);
@@ -38,14 +39,14 @@ export default function ObjectsPage() {
   return (
     <div className='space-y-6 p-6'>
       <PageHeader
-        title='业务对象'
-        description={configure ? '按自己的业务登记任何东西：设备、租赁单、会员、预约、合同……字段自己定，不用写代码。' : '团队登记的各类记录，例如设备、租赁单、合同。'}
+        title={t('nouns.customObjects')}
+        description={configure ? t('objects.intro') : t('objects.introReadOnly')}
         actions={
           configure ? (
             <Button asChild>
               <Link href={objectPaths.define()}>
                 <Icons.add />
-                新建业务对象
+                {t('objects.new')}
               </Link>
             </Button>
           ) : null
@@ -71,12 +72,12 @@ export default function ObjectsPage() {
                         {definition.restricted ? (
                           <Badge variant='outline' className='font-normal'>
                             <Icons.lock />
-                            限制访问
+                            {t('objects.restricted')}
                           </Badge>
                         ) : null}
                       </span>
                       <span className='text-muted-foreground block truncate text-sm'>
-                        {definition.recordCount ?? 0} 条记录
+                        {t('objects.recordCount', { count: definition.recordCount ?? 0 })}
                         {definition.description ? ` · ${definition.description}` : null}
                       </span>
                     </span>
@@ -85,7 +86,7 @@ export default function ObjectsPage() {
                     <div className='flex shrink-0 items-center'>
                       {list.length > 1 ? (
                         <>
-                          <Button size='icon' variant='ghost' disabled={index === 0 || reorder.isPending} onClick={() => move(index, -1)} aria-label={`上移${definition.name}`}>
+                          <Button size='icon' variant='ghost' disabled={index === 0 || reorder.isPending} onClick={() => move(index, -1)} aria-label={t('objects.moveUp', { name: definition.name })}>
                             <Icons.chevronUp className='size-4' />
                           </Button>
                           <Button
@@ -93,14 +94,14 @@ export default function ObjectsPage() {
                             variant='ghost'
                             disabled={index === list.length - 1 || reorder.isPending}
                             onClick={() => move(index, 1)}
-                            aria-label={`下移${definition.name}`}
+                            aria-label={t('objects.moveDown', { name: definition.name })}
                           >
                             <Icons.chevronDown className='size-4' />
                           </Button>
                         </>
                       ) : null}
                       <Button size='icon' variant='ghost' asChild>
-                        <Link href={objectPaths.define(definition.key)} aria-label={`设置${definition.name}`}>
+                        <Link href={objectPaths.define(definition.key)} aria-label={t('objects.setUp', { name: definition.name })}>
                           <Icons.settings className='size-4' />
                         </Link>
                       </Button>
@@ -112,11 +113,11 @@ export default function ObjectsPage() {
           </CardContent>
         </Card>
       ) : configure ? null : (
-        <EmptyState title='还没有业务对象' description='空间管理员定义以后会显示在这里。' />
+        <EmptyState title={t('objects.none')} description={t('objects.noneHint')} />
       )}
       {configure && definitions.data && templates.length ? (
         <section className='space-y-3'>
-          <h2 className='text-muted-foreground text-sm font-medium'>{list.length ? '从模板添加' : '从模板开始，或者新建一个空白的'}</h2>
+          <h2 className='text-muted-foreground text-sm font-medium'>{list.length ? t('objects.addFromTemplate') : t('objects.startFromTemplate')}</h2>
           <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-3'>
             {templates.map((template) => {
               return (
@@ -129,7 +130,7 @@ export default function ObjectsPage() {
                       </CardTitle>
                       <CardDescription>{template.description}</CardDescription>
                     </CardHeader>
-                    <CardContent className='text-muted-foreground text-xs'>{template.fields.map((f) => f.label).join('、')}</CardContent>
+                    <CardContent className='text-muted-foreground text-xs'>{template.fields.map((f) => f.label).join(t('common.listSeparator'))}</CardContent>
                   </Card>
                 </Link>
               );

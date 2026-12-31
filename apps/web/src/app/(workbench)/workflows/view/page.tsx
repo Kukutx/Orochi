@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { t } from '@ainative/i18n';
 import { DetailState } from '@/components/app/query-state';
 import { useConfirm } from '@/components/app/confirm-provider';
 import { Pager } from '@/components/app/pager';
@@ -53,15 +54,15 @@ function WorkflowDetail() {
     mutationFn: () => api.workflows.delete(id),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.workflows });
-      toast.success('已删除');
+      toast.success(t('common.deleted'));
       router.push('/workflows');
     },
   });
 
-  useDocumentTitle(detail.data?.name ?? '工作流');
+  useDocumentTitle(detail.data?.name ?? t('nouns.workflow'));
 
   if (!detail.data) {
-    return <DetailState id={id} query={detail} subject='工作流' back={{ href: '/workflows', label: '自动化' }} />;
+    return <DetailState id={id} query={detail} subject={t('nouns.workflow')} back={{ href: '/workflows', label: t('common.automation') }} />;
   }
 
   const workflow = detail.data;
@@ -70,13 +71,13 @@ function WorkflowDetail() {
     <div className='space-y-6 p-6'>
       <Link href='/workflows' className='text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm'>
         <Icons.chevronLeft className='size-4' />
-        自动化
+        {t('common.automation')}
       </Link>
       <div className='flex flex-wrap items-start justify-between gap-4'>
         <div className='space-y-1'>
           <div className='flex flex-wrap items-center gap-3'>
             <h1 className='text-2xl font-semibold tracking-tight'>{workflow.name}</h1>
-            <Badge variant={workflow.isEnabled ? 'success' : 'outline'}>{workflow.isEnabled ? '已启用' : '已停用'}</Badge>
+            <Badge variant={workflow.isEnabled ? 'success' : 'outline'}>{workflow.isEnabled ? t('common.enabled') : t('common.disabled')}</Badge>
           </div>
           {workflow.description ? <p className='text-muted-foreground text-sm'>{workflow.description}</p> : null}
         </div>
@@ -85,17 +86,17 @@ function WorkflowDetail() {
           {manage ? (
             <>
               <Button variant='outline' disabled={setEnabled.isPending} onClick={() => setEnabled.mutate(!workflow.isEnabled)}>
-                {workflow.isEnabled ? '停用' : '启用'}
+                {workflow.isEnabled ? t('common.disable') : t('common.enable')}
               </Button>
               <Button variant='outline' asChild>
-                <Link href={`/workflows/edit?id=${workflow.id}`}>编辑</Link>
+                <Link href={`/workflows/edit?id=${workflow.id}`}>{t('common.edit')}</Link>
               </Button>
               <Button
                 variant='ghost'
                 disabled={remove.isPending}
-                aria-label='删除工作流'
+                aria-label={t('workflows.delete')}
                 onClick={() =>
-                  void confirm({ title: `删除「${workflow.name}」？`, description: '运行记录一并删除，进行中的运行会被取消。', confirmLabel: '删除' }).then(
+                  void confirm({ title: t('integrations.deleteTitle', { name: workflow.name }), description: t('workflows.deleteHint'), confirmLabel: t('common.delete') }).then(
                     (ok) => ok && remove.mutate(),
                   )
                 }
@@ -108,9 +109,9 @@ function WorkflowDetail() {
       </div>
 
       <div className='grid gap-6 lg:grid-cols-3'>
-        <Card className='lg:col-span-2'>
+        <Card className='min-w-0 lg:col-span-2'>
           <CardHeader>
-            <CardTitle>步骤</CardTitle>
+            <CardTitle>{t('nouns.steps')}</CardTitle>
           </CardHeader>
           <CardContent>
             <StepTree steps={workflow.steps} actions={actions.data} agents={agents.data} />
@@ -118,15 +119,15 @@ function WorkflowDetail() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>概览</CardTitle>
+            <CardTitle>{t('common.overview')}</CardTitle>
           </CardHeader>
           <CardContent className='space-y-2 text-sm'>
-            <ValueRow label='触发方式' value={workflowTriggerKind[workflow.trigger.kind ?? 'manual']} />
-            {workflow.trigger.kind && workflow.trigger.kind !== 'manual' ? <ValueRow label='规则' value={describeTrigger(workflow.trigger, catalog.data?.events)} /> : null}
-            {workflow.nextRunAt ? <ValueRow label='下次运行' value={formatTime(workflow.nextRunAt)} /> : null}
-            <ValueRow label='运行身份' value={`${workflow.owner.name ?? '—'}${workflow.owner.kind === 'agent' ? '（智能体）' : ''}`} />
-            <ValueRow label='版本' value={workflow.version} />
-            <ValueRow label='更新时间' value={formatTime(workflow.updatedAt)} />
+            <ValueRow label={t('workflows.triggerKind')} value={workflowTriggerKind[workflow.trigger.kind ?? 'manual']} />
+            {workflow.trigger.kind && workflow.trigger.kind !== 'manual' ? <ValueRow label={t('workflows.rule')} value={describeTrigger(workflow.trigger, catalog.data?.events)} /> : null}
+            {workflow.nextRunAt ? <ValueRow label={t('workflows.nextRun')} value={formatTime(workflow.nextRunAt)} /> : null}
+            <ValueRow label={t('workflows.runsAs')} value={`${workflow.owner.name ?? '—'}${workflow.owner.kind === 'agent' ? t('common.agentSuffix') : ''}`} />
+            <ValueRow label={t('common.version')} value={workflow.version} />
+            <ValueRow label={t('common.updatedAt')} value={formatTime(workflow.updatedAt)} />
           </CardContent>
         </Card>
       </div>
@@ -135,7 +136,7 @@ function WorkflowDetail() {
 
       <Card>
         <CardHeader>
-          <CardTitle>运行记录</CardTitle>
+          <CardTitle>{t('nouns.workflowRuns')}</CardTitle>
         </CardHeader>
         <CardContent>
           {runs.data?.items.length ? (
@@ -144,7 +145,7 @@ function WorkflowDetail() {
               <Pager page={page} pageSize={PAGE_SIZE} total={runs.data.total} onChange={(next) => setFilters({ page: next })} />
             </>
           ) : (
-            <p className='text-muted-foreground text-sm'>还没有运行过。</p>
+            <p className='text-muted-foreground text-sm'>{t('workflows.neverRunYet')}</p>
           )}
         </CardContent>
       </Card>

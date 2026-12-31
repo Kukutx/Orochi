@@ -2,6 +2,7 @@
 
 import { Suspense } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { t } from '@ainative/i18n';
 import { EmptyState } from '@/components/app/empty-state';
 import { PageHeader } from '@/components/app/page-header';
 import { Pager } from '@/components/app/pager';
@@ -38,18 +39,18 @@ function Runs() {
   return (
     <div className='space-y-6 p-6'>
       <PageHeader
-        title='执行记录'
-        description='智能体每次被唤醒都会留下一条完整的执行记录：思考、调用了哪些动作、花了多少钱。'
+        title={t('nouns.runs')}
+        description={t('runs.intro')}
         actions={
           <Select
             value={agent || ALL}
             onValueChange={(value) => setFilters({ agent: value === ALL ? '' : value, page: 1 })}
           >
-            <SelectTrigger className='w-48' aria-label='按智能体筛选'>
+            <SelectTrigger className='min-w-48' aria-label={t('runs.filterByAgent')}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={ALL}>全部智能体</SelectItem>
+              <SelectItem value={ALL}>{t('runs.allAgents')}</SelectItem>
               {agents.data?.map((a) => (
                 <SelectItem key={a.id} value={a.id}>
                   {a.name}
@@ -71,7 +72,7 @@ function Runs() {
           </CardContent>
         </Card>
       ) : (
-        <EmptyState title='还没有执行记录' description='给智能体指派任务或手动唤醒后，这里会出现它的执行过程。' />
+        <EmptyState title={t('agents.noRuns')} description={t('runs.noneHint')} />
       )}
     </div>
   );

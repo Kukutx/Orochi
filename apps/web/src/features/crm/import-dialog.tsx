@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import type { CrmImportDuplicateMode, CrmImportPreviewDto, CrmImportResultDto } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { Icons } from '@/components/icons';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -14,7 +15,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { api } from '@/lib/api';
-import { crmImportDuplicateMode, crmRecordType } from '@/lib/labels';
+import { crmImportDuplicateMode, crmRecordPlural } from '@/lib/labels';
 
 type ImportType = 'company' | 'contact';
 
@@ -42,7 +43,7 @@ function Importer({ recordType, onClose }: { recordType: ImportType; onClose: ()
   const [duplicates, setDuplicates] = useState<CrmImportDuplicateMode>('skip');
   const [createMissingCompanies, setCreateMissingCompanies] = useState(false);
   const [result, setResult] = useState<CrmImportResultDto | null>(null);
-  const label = crmRecordType[recordType];
+  const label = crmRecordPlural[recordType];
 
   const read = useMutation({
     mutationFn: (picked: File) => api.crm.import.preview({ data: picked, fileName: picked.name }, recordType),
@@ -72,7 +73,7 @@ function Importer({ recordType, onClose }: { recordType: ImportType; onClose: ()
     if (picked.size > MAX_BYTES) {
       read.reset();
       setPreview(null);
-      toast.error('文件超过 10 MB，请拆分后再导入。');
+      toast.error(t('crm.importTooLarge'));
       return;
     }
 
@@ -91,21 +92,21 @@ function Importer({ recordType, onClose }: { recordType: ImportType; onClose: ()
   return (
     <div className='grid gap-4'>
       <DialogHeader>
-        <DialogTitle>导入{label}</DialogTitle>
+        <DialogTitle>{t('crm.importTitle', { label })}</DialogTitle>
         <DialogDescription>
-          支持 .csv 和 .xlsx（Excel 读取第一个有内容的工作表），第一行为表头，最多 5000 行、10 MB。
-          {recordType === 'company' ? '按客户名称判断是否已存在。' : '按邮箱判断联系人是否已存在，所属客户按名称匹配。'}
+          {t('crm.importFormats')}
+          {recordType === 'company' ? t('crm.importMatchCompany') : t('crm.importMatchContact')}
         </DialogDescription>
       </DialogHeader>
-      <input ref={input} type='file' accept={ACCEPTED} className='hidden' aria-label='选择要导入的文件' onChange={(e) => pick(e.target.files?.[0])} />
+      <input ref={input} type='file' accept={ACCEPTED} className='hidden' aria-label={t('crm.importPick')} onChange={(e) => pick(e.target.files?.[0])} />
       <div className='flex flex-wrap items-center gap-3'>
         <Button type='button' variant='outline' onClick={() => input.current?.click()} disabled={read.isPending || run.isPending}>
           {read.isPending ? <Spinner /> : <Icons.upload />}
-          {read.isPending ? '正在读取文件…' : preview ? '重新选择文件' : '选择文件'}
+          {read.isPending ? t('crm.importReading') : preview ? t('crm.importPickOther') : t('crm.importPickButton')}
         </Button>
         {preview ? (
           <span className='text-muted-foreground text-sm'>
-            {preview.fileName} · {preview.rowCount} 行数据
+            {t('crm.importFile', { file: preview.fileName, rows: preview.rowCount })}
           </span>
         ) : null}
       </div>
@@ -116,9 +117,9 @@ function Importer({ recordType, onClose }: { recordType: ImportType; onClose: ()
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>表格里的列</TableHead>
-                  <TableHead>示例</TableHead>
-                  <TableHead className='w-56'>导入到</TableHead>
+                  <TableHead>{t('crm.importColumn')}</TableHead>
+                  <TableHead>{t('crm.importExample')}</TableHead>
+                  <TableHead className='w-56'>{t('crm.importInto')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -128,19 +129,19 @@ function Importer({ recordType, onClose }: { recordType: ImportType; onClose: ()
                     <TableRow key={column.index}>
                       <TableCell className='font-medium'>{column.header}</TableCell>
                       <TableCell className='text-muted-foreground max-w-56 truncate text-xs' title={column.samples.join('\n')}>
-                        {column.samples.join(' / ') || '（空）'}
+                        {column.samples.join(' / ') || t('common.emptyValue')}
                       </TableCell>
                       <TableCell>
                         <Select value={mapping[index] || SKIP} onValueChange={(v) => choose(index, v === SKIP ? '' : v)}>
-                          <SelectTrigger className='w-full' aria-label={`「${column.header}」导入到`}>
+                          <SelectTrigger className='w-full' aria-label={t('crm.importColumnInto', { header: column.header })}>
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value={SKIP}>不导入</SelectItem>
-                            {preview.targets.map((t) => (
-                              <SelectItem key={t.key} value={t.key}>
-                                {t.label}
-                                {t.required ? <span className='text-destructive'>*</span> : null}
+                            <SelectItem value={SKIP}>{t('crm.importSkipColumn')}</SelectItem>
+                            {preview.targets.map((option) => (
+                              <SelectItem key={option.key} value={option.key}>
+                                {option.label}
+                                {option.required ? <span className='text-destructive'>*</span> : null}
                               </SelectItem>
                             ))}
                           </SelectContent>
@@ -155,7 +156,7 @@ function Importer({ recordType, onClose }: { recordType: ImportType; onClose: ()
           </div>
           <div className='grid gap-4 sm:grid-cols-2'>
             <div className='grid gap-2'>
-              <Label htmlFor='import-duplicates'>已经存在的{label}</Label>
+              <Label htmlFor='import-duplicates'>{t('crm.importExisting', { label })}</Label>
               <Select
                 value={duplicates}
                 onValueChange={(v) => {
@@ -178,7 +179,7 @@ function Importer({ recordType, onClose }: { recordType: ImportType; onClose: ()
             </div>
             {recordType === 'contact' ? (
               <div className='flex items-center justify-between gap-3 self-end rounded-md border px-3 py-2'>
-                <Label htmlFor='import-create-companies'>自动新建不存在的客户</Label>
+                <Label htmlFor='import-create-companies'>{t('crm.importCreateCompanies')}</Label>
                 <Switch
                   id='import-create-companies'
                   checked={createMissingCompanies}
@@ -192,12 +193,12 @@ function Importer({ recordType, onClose }: { recordType: ImportType; onClose: ()
           </div>
           {missingRequired.length ? (
             <p className='text-destructive text-sm'>
-              {mapping.includes('name') ? '' : `请指定哪一列是${nameTarget?.label ?? '名称'}。`}
-              {missingRequired.some((t) => t.key !== 'name')
-                ? `必填字段${missingRequired
-                    .filter((t) => t.key !== 'name')
-                    .map((t) => `「${t.label}」`)
-                    .join('')}没有对应的列，新建的${label}会因此失败。`
+              {mapping.includes('name') ? '' : t('crm.importNameMissing', { label: nameTarget?.label ?? t('common.name') })}
+              {missingRequired.some((target) => target.key !== 'name')
+                ? t('crm.importRequiredMissing', { fields: missingRequired
+                    .filter((target) => target.key !== 'name')
+                    .map((target) => t('common.quoted', { value: target.label }))
+                    .join(t('common.listSeparator')), label })
                 : null}
             </p>
           ) : null}
@@ -209,20 +210,20 @@ function Importer({ recordType, onClose }: { recordType: ImportType; onClose: ()
       <DialogFooter>
         {imported ? (
           <Button type='button' onClick={onClose}>
-            完成
+            {t('common.done')}
           </Button>
         ) : (
           <>
             <Button type='button' variant='outline' onClick={onClose}>
-              取消
+              {t('common.cancel')}
             </Button>
             <Button type='button' variant='outline' disabled={!preview || !mapping.includes('name') || run.isPending} onClick={() => run.mutate(true)}>
               {run.isPending && run.variables ? <Spinner /> : <Icons.checks />}
-              检查
+              {t('crm.importCheck')}
             </Button>
             <Button type='button' disabled={!preview || !mapping.includes('name') || run.isPending} onClick={() => run.mutate(false)}>
               {run.isPending && !run.variables ? <Spinner /> : <Icons.download />}
-              {result?.dryRun && result.failed ? '导入没有问题的行' : '导入'}
+              {result?.dryRun && result.failed ? t('crm.importValidRows') : t('crm.import')}
             </Button>
           </>
         )}
@@ -233,30 +234,30 @@ function Importer({ recordType, onClose }: { recordType: ImportType; onClose: ()
 
 function ImportSummary({ result, label }: { result: CrmImportResultDto; label: string }) {
   const parts = [
-    `新建${label} ${result.created} 个`,
-    result.updated ? `更新 ${result.updated} 个` : null,
-    result.skipped ? `跳过 ${result.skipped} 行` : null,
-    result.companiesCreated ? `自动新建客户 ${result.companiesCreated} 个` : null,
-    result.failed ? `${result.failed} 行有问题` : null,
+    t('crm.importCreated', { label, count: result.created }),
+    result.updated ? t('crm.importUpdated', { count: result.updated }) : null,
+    result.skipped ? t('crm.importSkipped', { count: result.skipped }) : null,
+    result.companiesCreated ? t('crm.importCompaniesCreated', { count: result.companiesCreated }) : null,
+    result.failed ? t('crm.importFailed', { count: result.failed }) : null,
   ].filter(Boolean);
 
   return (
     <Alert variant={result.failed ? 'destructive' : 'default'}>
       {result.failed ? <Icons.warning /> : <Icons.circleCheck />}
       <AlertTitle className='line-clamp-none'>
-        {result.dryRun ? `检查完成，共 ${result.total} 行：将${parts.join('、')}。` : `导入完成，共 ${result.total} 行：已${parts.join('、')}。`}
+        {result.dryRun ? t('crm.importChecked', { total: result.total, result: parts.join(t('common.listSeparator')) }) : t('crm.importDone', { total: result.total, result: parts.join(t('common.listSeparator')) })}
       </AlertTitle>
       {result.errors.length ? (
         <AlertDescription>
           <ul className='mt-1 max-h-48 w-full space-y-1 overflow-y-auto text-xs'>
             {result.errors.map((e) => (
               <li key={e.row}>
-                第 {e.row} 行：{e.message}
+                {t('crm.importRowError', { row: e.row, message: e.message })}
               </li>
             ))}
           </ul>
-          {result.failed > result.errors.length ? <p className='text-xs'>只列出前 {result.errors.length} 行。</p> : null}
-          {result.dryRun ? <p className='text-xs'>有问题的行不会导入，可以修改表格后重新选择文件，也可以直接导入其余的行。</p> : null}
+          {result.failed > result.errors.length ? <p className='text-xs'>{t('crm.importFirstErrors', { count: result.errors.length })}</p> : null}
+          {result.dryRun ? <p className='text-xs'>{t('crm.importProblemHint')}</p> : null}
         </AlertDescription>
       ) : null}
     </Alert>

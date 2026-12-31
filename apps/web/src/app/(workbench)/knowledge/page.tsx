@@ -2,6 +2,7 @@
 
 import { Suspense } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { t } from '@ainative/i18n';
 import { PageHeader } from '@/components/app/page-header';
 import { useSession } from '@/components/app/session-provider';
 import { Icons } from '@/components/icons';
@@ -33,14 +34,14 @@ function Knowledge() {
   return (
     <div className='space-y-6 p-6'>
       <PageHeader
-        title='知识库'
-        description='团队文档和长期记忆。对话、智能体和外部 MCP 客户端检索的是同一份知识。'
+        title={t('nouns.knowledgeBase')}
+        description={t('knowledge.intro')}
         actions={
           status.data ? (
             <span className='text-muted-foreground text-xs'>
-              向量模型 {status.data.embeddingModel}
-              {status.data.isDemoEmbedding ? '（离线演示，只看字面相似）' : null}
-              {status.data.pendingEmbeddings > 0 ? ` · ${status.data.pendingEmbeddings} 个片段向量化中` : null}
+              {t('knowledge.embeddingModel', { model: status.data.embeddingModel })}
+              {status.data.isDemoEmbedding ? t('knowledge.offlineDemo') : null}
+              {status.data.pendingEmbeddings > 0 ? t('knowledge.pendingEmbeddings', { count: status.data.pendingEmbeddings }) : null}
             </span>
           ) : null
         }
@@ -50,8 +51,8 @@ function Knowledge() {
         <Input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder='用自然语言检索文档和记忆，例如：出差住宿每晚能报多少？'
-          aria-label='检索知识库'
+          placeholder={t('knowledge.searchHint')}
+          aria-label={t('knowledge.search')}
           className='h-11 pl-9'
         />
       </div>
@@ -60,8 +61,8 @@ function Knowledge() {
       ) : (
         <Tabs value={tab} onValueChange={(next) => setFilters({ tab: next })}>
           <TabsList>
-            <TabsTrigger value='documents'>文档{status.data ? ` ${status.data.documents}` : ''}</TabsTrigger>
-            {can('memory.use') ? <TabsTrigger value='memories'>记忆{status.data ? ` ${status.data.memories}` : ''}</TabsTrigger> : null}
+            <TabsTrigger value='documents'>{t('nouns.documents')}{status.data ? ` ${status.data.documents}` : ''}</TabsTrigger>
+            {can('memory.use') ? <TabsTrigger value='memories'>{t('nouns.memories')}{status.data ? ` ${status.data.memories}` : ''}</TabsTrigger> : null}
           </TabsList>
           <TabsContent value='documents' className='pt-4'>
             <DocumentsTab />

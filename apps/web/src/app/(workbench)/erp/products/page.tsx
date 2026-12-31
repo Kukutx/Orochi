@@ -4,6 +4,7 @@ import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { t } from '@ainative/i18n';
 import { EmptyState } from '@/components/app/empty-state';
 import { PageHeader } from '@/components/app/page-header';
 import { Pager } from '@/components/app/pager';
@@ -55,15 +56,15 @@ function ErpProducts() {
   return (
     <div className='space-y-6 p-6'>
       <PageHeader
-        title='产品'
-        description='卖出和采购的商品与服务。库存数量为全部仓库合计，可用 = 现有 − 已预留给订单的数量。'
+        title={t('nouns.products')}
+        description={t('erp.productsIntro')}
         actions={
           <>
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder='搜索名称或编码'
-              aria-label='搜索产品'
+              placeholder={t('erp.productSearchShort')}
+              aria-label={t('erp.searchProducts')}
               className='w-48'
             />
             {categories.data?.length ? (
@@ -71,11 +72,11 @@ function ErpProducts() {
                 value={category ?? ALL}
                 onValueChange={(v) => setFilters({ category: v === ALL ? '' : v, page: 1 })}
               >
-                <SelectTrigger className='w-32'>
+                <SelectTrigger className='min-w-32'>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={ALL}>全部分类</SelectItem>
+                  <SelectItem value={ALL}>{t('erp.allCategories')}</SelectItem>
                   {categories.data.map((c) => (
                     <SelectItem key={c} value={c}>
                       {c}
@@ -88,18 +89,18 @@ function ErpProducts() {
               value={includeInactive ? 'all' : 'active'}
               onValueChange={(v) => setFilters({ inactive: v === 'all', page: 1 })}
             >
-              <SelectTrigger className='w-28'>
+              <SelectTrigger className='min-w-28'>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value='active'>在售</SelectItem>
-                <SelectItem value='all'>含停售</SelectItem>
+                <SelectItem value='active'>{t('erp.active')}</SelectItem>
+                <SelectItem value='all'>{t('erp.inclInactive')}</SelectItem>
               </SelectContent>
             </Select>
             {can('erp.inventory') ? (
               <Button onClick={() => setCreating(true)}>
                 <Icons.add />
-                新建产品
+                {t('erp.newProduct')}
               </Button>
             ) : null}
           </>
@@ -116,12 +117,12 @@ function ErpProducts() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>编码</TableHead>
-                  <TableHead>名称</TableHead>
-                  <TableHead className='text-right'>售价</TableHead>
-                  <TableHead className='text-right'>现有</TableHead>
-                  <TableHead className='text-right'>已预留</TableHead>
-                  <TableHead className='text-right'>可用</TableHead>
+                  <TableHead>{t('erp.sku')}</TableHead>
+                  <TableHead>{t('common.name')}</TableHead>
+                  <TableHead className='text-right'>{t('erp.price')}</TableHead>
+                  <TableHead className='text-right'>{t('erp.onHand')}</TableHead>
+                  <TableHead className='text-right'>{t('erp.reserved')}</TableHead>
+                  <TableHead className='text-right'>{t('common.availableStock')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -140,7 +141,7 @@ function ErpProducts() {
                         ) : null}
                         {p.isActive ? null : (
                           <Badge variant='outline' className='text-xs font-normal'>
-                            停售
+                            {t('erp.inactive')}
                           </Badge>
                         )}
                       </div>
@@ -156,7 +157,7 @@ function ErpProducts() {
                       </>
                     ) : (
                       <TableCell colSpan={3} className='text-muted-foreground text-right text-xs'>
-                        不管理库存
+                        {t('erp.notStocked')}
                       </TableCell>
                     )}
                   </TableRow>
@@ -168,8 +169,8 @@ function ErpProducts() {
         </Card>
       ) : (
         <EmptyState
-          title={filtered ? '没有找到产品' : '还没有产品'}
-          description={filtered ? '换个关键字或分类试试。' : '先建好产品，再录入期初库存，就可以开销售和采购订单了。'}
+          title={filtered ? t('erp.noProductFound') : t('erp.noProducts')}
+          description={filtered ? t('erp.noProductFoundHint') : t('erp.noProductsHint')}
         />
       )}
       <ProductFormDialog open={creating} onOpenChange={setCreating} onSaved={(p) => router.push(`/erp/products/view?id=${p.id}`)} />

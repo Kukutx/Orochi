@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import type { WorkItemDto } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { StatusBadge } from '@/components/app/status-badge';
 import { Icons } from '@/components/icons';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -23,14 +24,14 @@ export function TaskList({
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead className='w-20'>编号</TableHead>
-          <TableHead>标题</TableHead>
-          <TableHead>状态</TableHead>
-          <TableHead>优先级</TableHead>
-          <TableHead>负责人</TableHead>
-          <TableHead>项目</TableHead>
-          <TableHead>截止日期</TableHead>
-          <TableHead>更新时间</TableHead>
+          <TableHead className='w-20'>{t('tasks.number')}</TableHead>
+          <TableHead>{t('common.title')}</TableHead>
+          <TableHead>{t('common.status')}</TableHead>
+          <TableHead>{t('common.priority')}</TableHead>
+          <TableHead>{t('common.owner')}</TableHead>
+          <TableHead>{t('nouns.project')}</TableHead>
+          <TableHead>{t('common.dueDate')}</TableHead>
+          <TableHead>{t('common.updatedAt')}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -41,7 +42,7 @@ export function TaskList({
               <Link href={`/tasks/view?id=${task.id}`} className='line-clamp-2 font-medium whitespace-normal hover:underline'>
                 {task.title}
               </Link>
-              {task.checkoutRunId ? <span className='text-muted-foreground text-xs'>智能体执行中</span> : null}
+              {task.checkoutRunId ? <span className='text-muted-foreground text-xs'>{t('tasks.agentRunning')}</span> : null}
             </TableCell>
             <TableCell>
               <StatusBadge meta={workItemStatus[task.status]} />
@@ -50,7 +51,7 @@ export function TaskList({
             <TableCell className='text-muted-foreground'>
               <span className='flex items-center gap-1'>
                 {task.assigneeAgentId ? <Icons.agent className='size-3.5 shrink-0' /> : task.assigneeUserId ? <Icons.user className='size-3.5 shrink-0' /> : null}
-                {assigneeName(task) ?? '未指派'}
+                {assigneeName(task) ?? t('tasks.unassigned')}
               </span>
             </TableCell>
             <TableCell className='text-muted-foreground max-w-40 truncate'>{task.projectId ? (projectName(task.projectId) ?? '—') : '—'}</TableCell>

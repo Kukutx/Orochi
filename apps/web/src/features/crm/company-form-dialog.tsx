@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { CrmCompanyDto } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { EditConflictAlert, isEditConflict, ReloadableForm, useEditVersion } from '@/components/app/edit-conflict';
 import { useSession } from '@/components/app/session-provider';
 import { Button } from '@/components/ui/button';
@@ -66,7 +67,7 @@ function CompanyForm({
     website: company?.website ?? '',
     address: company?.address ?? '',
     description: company?.description ?? '',
-    tags: company?.tags.join('，') ?? '',
+    tags: company?.tags.join(t('common.tagSeparator')) ?? '',
     owner: company ? ownerUserId(company.owner) : session?.user.id,
   });
   const custom = useCustomFieldForm('company', company?.customFields);
@@ -107,47 +108,47 @@ function CompanyForm({
       }}
     >
       <DialogHeader>
-        <DialogTitle>{company ? '编辑客户' : '新建客户'}</DialogTitle>
+        <DialogTitle>{company ? t('crm.editCompany') : t('crm.newCompany')}</DialogTitle>
       </DialogHeader>
       <div className='grid gap-2'>
-        <Label htmlFor='company-name'>名称</Label>
-        <Input id='company-name' {...field('name')} required maxLength={200} placeholder='公司或组织全称' />
+        <Label htmlFor='company-name'>{t('common.name')}</Label>
+        <Input id='company-name' {...field('name')} required maxLength={200} placeholder={t('crm.companyNameHint')} />
       </div>
       <div className='grid gap-4 sm:grid-cols-2'>
         <div className='grid gap-2'>
-          <Label htmlFor='company-industry'>行业</Label>
+          <Label htmlFor='company-industry'>{t('crm.industry')}</Label>
           <Input id='company-industry' {...field('industry')} maxLength={100} />
         </div>
         <div className='grid gap-2'>
-          <Label htmlFor='company-phone'>电话</Label>
+          <Label htmlFor='company-phone'>{t('common.phone')}</Label>
           <Input id='company-phone' {...field('phone')} maxLength={50} />
         </div>
         <div className='grid gap-2'>
-          <Label htmlFor='company-website'>官网</Label>
+          <Label htmlFor='company-website'>{t('crm.website')}</Label>
           <Input id='company-website' {...field('website')} maxLength={300} placeholder='https://' />
         </div>
         <OwnerSelect value={form.owner} onChange={(owner) => setForm({ ...form, owner })} allowNone={!!company} />
       </div>
       <div className='grid gap-2'>
-        <Label htmlFor='company-address'>地址</Label>
+        <Label htmlFor='company-address'>{t('crm.address')}</Label>
         <Input id='company-address' {...field('address')} maxLength={500} />
       </div>
       <div className='grid gap-2'>
-        <Label htmlFor='company-tags'>标签</Label>
-        <Input id='company-tags' {...field('tags')} placeholder='用逗号分隔，例如：重点客户，华东' />
+        <Label htmlFor='company-tags'>{t('nouns.tag')}</Label>
+        <Input id='company-tags' {...field('tags')} placeholder={t('crm.companyTagsHint')} />
       </div>
       <div className='grid gap-2'>
-        <Label htmlFor='company-description'>简介</Label>
-        <Textarea id='company-description' {...field('description')} rows={4} placeholder='业务、规模、合作背景等' />
+        <Label htmlFor='company-description'>{t('crm.about')}</Label>
+        <Textarea id='company-description' {...field('description')} rows={4} placeholder={t('crm.companyAboutHint')} />
       </div>
       <CustomFieldInputs fields={custom.fields} values={custom.values} onChange={custom.onChange} />
-      <EditConflictAlert edit={edit} subject='客户' onLoadLatest={onReload} onOverwrite={() => save.mutate()} disabled={save.isPending} />
+      <EditConflictAlert edit={edit} subject={t('nouns.customer')} onLoadLatest={onReload} onOverwrite={() => save.mutate()} disabled={save.isPending} />
       <DialogFooter>
         <Button type='button' variant='outline' onClick={onClose}>
-          取消
+          {t('common.cancel')}
         </Button>
         <Button type='submit' disabled={save.isPending || edit.conflict}>
-          保存
+          {t('common.save')}
         </Button>
       </DialogFooter>
     </form>

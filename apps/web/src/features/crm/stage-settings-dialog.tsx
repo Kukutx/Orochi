@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { CrmStageDto, CrmStageKind } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { Icons } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -54,28 +55,28 @@ function StageSettings({ stages, onClose }: { stages: CrmStageDto[]; onClose: ()
       }}
     >
       <DialogHeader>
-        <DialogTitle>销售阶段</DialogTitle>
+        <DialogTitle>{t('crm.salesStages')}</DialogTitle>
         <DialogDescription>
-          看板按这里的顺序分列。概率用于计算加权预测金额；类型为赢单或输单的阶段表示商机已结束。还有商机的阶段不能删除，先把商机移走。
+          {t('crm.stagesHint')}
         </DialogDescription>
       </DialogHeader>
       <div className='grid gap-2'>
         <div className='text-muted-foreground grid grid-cols-[1fr_5.5rem_6.5rem_5.5rem] gap-2 px-1 text-xs'>
-          <span>名称</span>
-          <span>概率 %</span>
-          <span>类型</span>
+          <span>{t('common.name')}</span>
+          <span>{t('crm.probabilityPercent')}</span>
+          <span>{t('common.type')}</span>
           <span />
         </div>
         {rows.map((row, index) => (
           <div key={row.key} className='grid grid-cols-[1fr_5.5rem_6.5rem_5.5rem] items-center gap-2'>
-            <Input value={row.name} onChange={(e) => update(index, { name: e.target.value })} required maxLength={50} aria-label='阶段名称' />
+            <Input value={row.name} onChange={(e) => update(index, { name: e.target.value })} required maxLength={50} aria-label={t('crm.stageName')} />
             <Input
               type='number'
               min={0}
               max={100}
               value={row.probability}
               onChange={(e) => update(index, { probability: Math.min(100, Math.max(0, Number(e.target.value) || 0)) })}
-              aria-label='成交概率'
+              aria-label={t('crm.winProbability')}
             />
             <Select value={row.kind} onValueChange={(v) => update(index, { kind: v as CrmStageKind })}>
               <SelectTrigger className='w-full'>
@@ -90,7 +91,7 @@ function StageSettings({ stages, onClose }: { stages: CrmStageDto[]; onClose: ()
               </SelectContent>
             </Select>
             <div className='flex'>
-              <Button type='button' size='icon' variant='ghost' className='size-8' disabled={index === 0} onClick={() => move(index, -1)} aria-label='上移'>
+              <Button type='button' size='icon' variant='ghost' className='size-8' disabled={index === 0} onClick={() => move(index, -1)} aria-label={t('common.moveUp')}>
                 <Icons.arrowUp className='size-4' />
               </Button>
               <Button
@@ -100,7 +101,7 @@ function StageSettings({ stages, onClose }: { stages: CrmStageDto[]; onClose: ()
                 className='size-8'
                 disabled={index === rows.length - 1}
                 onClick={() => move(index, 1)}
-                aria-label='下移'
+                aria-label={t('common.moveDown')}
               >
                 <Icons.arrowDown className='size-4' />
               </Button>
@@ -111,7 +112,7 @@ function StageSettings({ stages, onClose }: { stages: CrmStageDto[]; onClose: ()
                 className='size-8'
                 disabled={rows.length === 1}
                 onClick={() => setRows(rows.filter((_, i) => i !== index))}
-                aria-label='删除'
+                aria-label={t('common.delete')}
               >
                 <Icons.trash className='size-4' />
               </Button>
@@ -132,15 +133,15 @@ function StageSettings({ stages, onClose }: { stages: CrmStageDto[]; onClose: ()
           }}
         >
           <Icons.add />
-          添加阶段
+          {t('crm.addStage')}
         </Button>
       </div>
       <DialogFooter>
         <Button type='button' variant='outline' onClick={onClose}>
-          取消
+          {t('common.cancel')}
         </Button>
         <Button type='submit' disabled={save.isPending}>
-          保存
+          {t('common.save')}
         </Button>
       </DialogFooter>
     </form>

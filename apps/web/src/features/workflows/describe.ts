@@ -1,29 +1,30 @@
 import type { ActionDescriptorDto, AgentDto, WorkflowEventDto, WorkflowStep, WorkflowTriggerDto } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 
 /** 编辑器里常用的定时规则，选中后直接填入 cron。 */
 export const cronPresets = [
-  { cron: '0 9 * * *', label: '每天 9:00' },
-  { cron: '0 9 * * MON-FRI', label: '工作日 9:00' },
-  { cron: '0 9 * * MON', label: '每周一 9:00' },
-  { cron: '0 9 1 * *', label: '每月 1 日 9:00' },
-  { cron: '0 * * * *', label: '每小时整点' },
-  { cron: '*/15 * * * *', label: '每 15 分钟' },
+  { cron: '0 9 * * *', get label() { return t('workflows.daily9'); } },
+  { cron: '0 9 * * MON-FRI', get label() { return t('workflows.weekdays9'); } },
+  { cron: '0 9 * * MON', get label() { return t('workflows.mondays9'); } },
+  { cron: '0 9 1 * *', get label() { return t('workflows.monthly9'); } },
+  { cron: '0 * * * *', get label() { return t('workflows.hourly'); } },
+  { cron: '*/15 * * * *', get label() { return t('workflows.every15'); } },
 ];
 
 export function describeTrigger(trigger: WorkflowTriggerDto, events?: WorkflowEventDto[]) {
   switch (trigger.kind ?? 'manual') {
     case 'event': {
-      const name = events?.find((e) => e.key === trigger.eventType)?.name ?? trigger.eventType ?? '未选择事件';
-      return trigger.filter ? `${name}（${trigger.filter}）` : name;
+      const name = events?.find((e) => e.key === trigger.eventType)?.name ?? trigger.eventType ?? t('workflows.noEvent');
+      return trigger.filter ? t('workflows.nameAndFilter', { name, filter: trigger.filter }) : name;
     }
     case 'schedule': {
       const preset = cronPresets.find((p) => p.cron === trigger.cron)?.label ?? trigger.cron ?? '';
       return `${preset} · ${trigger.timeZone || 'UTC'}`;
     }
     case 'webhook':
-      return trigger.filter ? `外部请求（${trigger.filter}）` : '外部请求';
+      return trigger.filter ? t('workflows.webhookFiltered', { filter: trigger.filter }) : t('workflows.webhook');
     default:
-      return '手动运行';
+      return t('workflows.byHand');
   }
 }
 
@@ -32,18 +33,18 @@ export function describeStep(step: WorkflowStep, actions?: ActionDescriptorDto[]
   switch (step.kind ?? 'action') {
     case 'agent_task': {
       const agent = agents?.find((a) => a.id === step.agentId);
-      return `${agent?.name ?? '智能体'}：${step.title ?? ''}${step.waitForCompletion ? '（等待完成）' : ''}`;
+      return t('workflows.agentTask', { name: agent?.name ?? t('nouns.agent'), title: step.title ?? '', suffix: step.waitForCompletion ? t('workflows.waitsForIt') : '' });
     }
     case 'llm':
       return step.prompt ?? '';
     case 'delay':
-      return `${step.delaySeconds ?? 0} 秒`;
+      return t('workflows.seconds', { seconds: step.delaySeconds ?? 0 });
     case 'http':
       return `${step.method ?? 'GET'} ${step.url ?? ''}`;
     case 'branch':
-      return `${step.branches?.length ?? 0} 个分支`;
+      return t('workflows.branchCount', { count: step.branches?.length ?? 0 });
     case 'for_each':
-      return `遍历 ${step.items ?? ''}`;
+      return t('workflows.loopOver', { items: step.items ?? '' });
     default:
       return actions?.find((a) => a.key === step.actionKey)?.title ?? step.actionKey ?? '';
   }
@@ -67,65 +68,65 @@ export function referencesFor(
 ): Reference[] {
   const refs: Reference[] = [];
   if (loop) {
-    refs.push({ expr: 'item', hint: '遍历的当前项' }, { expr: 'item.字段名', hint: '当前项是对象时取字段' }, { expr: 'index', hint: '当前项的序号，从 0 开始' });
+    refs.push({ expr: 'item', hint: t('workflows.refItem') }, { expr: t('workflows.exprItemField'), hint: t('workflows.refItemField') }, { expr: 'index', hint: t('workflows.refIndex') });
   }
 
-  refs.push({ expr: 'input.字段名', hint: '手动运行时填写的参数' });
+  refs.push({ expr: t('workflows.exprInputField'), hint: t('workflows.refInput') });
   switch (trigger.kind ?? 'manual') {
     case 'event': {
       const event = events?.find((e) => e.key === trigger.eventType);
-      refs.push({ expr: 'trigger.actor.name', hint: '引发事件的成员或智能体' });
+      refs.push({ expr: 'trigger.actor.name', hint: t('workflows.refActor') });
       if (event) {
         refs.push({ expr: 'trigger.…', hint: event.description });
       }
       break;
     }
     case 'schedule':
-      refs.push({ expr: 'trigger.scheduledAt', hint: '本次计划运行的时间' });
+      refs.push({ expr: 'trigger.scheduledAt', hint: t('workflows.refScheduledAt') });
       break;
     case 'webhook':
       refs.push(
-        { expr: 'trigger.body.字段名', hint: '请求体（JSON 或表单）里的字段' },
-        { expr: 'trigger.query.参数名', hint: '地址里的查询参数' },
-        { expr: "trigger.headers['x-请求头']", hint: '请求头，名称一律小写' },
-        { expr: 'trigger.receivedAt', hint: '收到请求的时间' },
+        { expr: t('workflows.exprBodyField'), hint: t('workflows.refBody') },
+        { expr: t('workflows.exprQuery'), hint: t('workflows.refQuery') },
+        { expr: t('workflows.exprHeader'), hint: t('workflows.refHeader') },
+        { expr: 'trigger.receivedAt', hint: t('workflows.refReceivedAt') },
       );
       break;
     default:
-      refs.push({ expr: 'trigger.actor.name', hint: '点击运行的人' });
+      refs.push({ expr: 'trigger.actor.name', hint: t('workflows.refStartedBy') });
   }
 
   for (const step of preceding) {
     const base = `steps.${step.key}`;
-    refs.push({ expr: `${base}.status`, hint: `「${step.name}」的结果：succeeded / failed / skipped` });
+    refs.push({ expr: `${base}.status`, hint: t('workflows.refStatus', { name: step.name }) });
     switch (step.kind ?? 'action') {
       case 'llm':
-        refs.push({ expr: `${base}.output.text`, hint: `「${step.name}」生成的文本` });
-        refs.push({ expr: `${base}.output.json.字段名`, hint: '模型输出是 JSON 时可直接取字段' });
+        refs.push({ expr: `${base}.output.text`, hint: t('workflows.refText', { name: step.name }) });
+        refs.push({ expr: t('workflows.exprJsonField', { base }), hint: t('workflows.refJson') });
         break;
       case 'agent_task':
-        refs.push({ expr: `${base}.output.taskId`, hint: `「${step.name}」创建的任务 ID` });
+        refs.push({ expr: `${base}.output.taskId`, hint: t('workflows.refTaskId', { name: step.name }) });
         if (step.waitForCompletion) {
-          refs.push({ expr: `${base}.output.result`, hint: '智能体写在评论里的结论' });
+          refs.push({ expr: `${base}.output.result`, hint: t('workflows.refConclusion') });
         }
         break;
       case 'delay':
-        refs.push({ expr: `${base}.output.waitedSeconds`, hint: '等待的秒数' });
+        refs.push({ expr: `${base}.output.waitedSeconds`, hint: t('workflows.refWaited') });
         break;
       case 'http':
-        refs.push({ expr: `${base}.output.status`, hint: `「${step.name}」的 HTTP 状态码` });
-        refs.push({ expr: `${base}.output.body.字段名`, hint: '返回 JSON 时直接取字段，否则 body 是原文' });
+        refs.push({ expr: `${base}.output.status`, hint: t('workflows.refHttpStatus', { name: step.name }) });
+        refs.push({ expr: t('workflows.exprHttpBody', { base }), hint: t('workflows.refHttpBody') });
         break;
       case 'branch':
-        refs.push({ expr: `${base}.output.branch`, hint: `「${step.name}」走了哪个分支（分支名称）` });
+        refs.push({ expr: `${base}.output.branch`, hint: t('workflows.refBranch', { name: step.name }) });
         break;
       case 'for_each':
-        refs.push({ expr: `${base}.output.count`, hint: `「${step.name}」处理的项数` });
-        refs.push({ expr: `${base}.output.results`, hint: '每一项最后一个子步骤的输出组成的列表' });
+        refs.push({ expr: `${base}.output.count`, hint: t('workflows.refLoopCount', { name: step.name }) });
+        refs.push({ expr: `${base}.output.results`, hint: t('workflows.refLoopOutputs') });
         break;
       default: {
         const action = actions?.find((a) => a.key === step.actionKey);
-        refs.push({ expr: `${base}.output.字段名`, hint: action ? `「${action.title}」返回的数据，例如创建任务后的 id` : '动作返回的数据' });
+        refs.push({ expr: t('workflows.exprOutputField', { base }), hint: action ? t('workflows.refActionOutput', { title: action.title }) : t('workflows.refAnyOutput') });
       }
     }
   }

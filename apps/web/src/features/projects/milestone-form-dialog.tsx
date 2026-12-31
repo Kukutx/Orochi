@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { ProjectMilestoneDto } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -58,26 +59,26 @@ function MilestoneForm({ projectId, milestone, onClose }: { projectId: string; m
       }}
     >
       <DialogHeader>
-        <DialogTitle>{milestone ? '编辑里程碑' : '添加里程碑'}</DialogTitle>
+        <DialogTitle>{milestone ? t('projects.editMilestone') : t('projects.addMilestone')}</DialogTitle>
       </DialogHeader>
       <div className='grid gap-2'>
-        <Label htmlFor='milestone-name'>名称</Label>
-        <Input id='milestone-name' value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} placeholder='例如：完成设计稿' />
+        <Label htmlFor='milestone-name'>{t('common.name')}</Label>
+        <Input id='milestone-name' value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} placeholder={t('projects.milestoneExample')} />
       </div>
       <div className='grid gap-2'>
-        <Label htmlFor='milestone-due'>截止日期</Label>
+        <Label htmlFor='milestone-due'>{t('common.dueDate')}</Label>
         <Input id='milestone-due' type='date' value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
       </div>
       <div className='grid gap-2'>
-        <Label htmlFor='milestone-description'>完成标准</Label>
+        <Label htmlFor='milestone-description'>{t('projects.doneWhen')}</Label>
         <Textarea id='milestone-description' value={description} onChange={(e) => setDescription(e.target.value)} rows={3} maxLength={2000} />
       </div>
       <DialogFooter>
         <Button type='button' variant='outline' onClick={onClose}>
-          取消
+          {t('common.cancel')}
         </Button>
         <Button type='submit' disabled={save.isPending}>
-          保存
+          {t('common.save')}
         </Button>
       </DialogFooter>
     </form>

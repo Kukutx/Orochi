@@ -1,4 +1,5 @@
 import type { WorkflowStep, WorkflowStepKind } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 
 export type FieldErrors = Record<string, string[] | undefined>;
 
@@ -63,8 +64,8 @@ export function withDefaultBranches(draft: DraftStep): DraftStep {
     : {
         ...draft,
         branches: [
-          { uid: nextUid(), name: '分支 1', when: '', steps: [] },
-          { uid: nextUid(), name: '其他情况', when: '', steps: [] },
+          { uid: nextUid(), name: t('workflows.branchOne'), when: '', steps: [] },
+          { uid: nextUid(), name: t('workflows.otherwise'), when: '', steps: [] },
         ],
       };
 }
@@ -89,7 +90,7 @@ function parse(text: string, path: string, errors: FieldErrors) {
   try {
     return JSON.parse(text) as unknown;
   } catch {
-    errors[path] = ['不是合法的 JSON。'];
+    errors[path] = [t('workflows.badJson')];
     return undefined;
   }
 }

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ErpWarehouseDto, SaveErpWarehouseRequest } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { useConfirm } from '@/components/app/confirm-provider';
 import { Icons } from '@/components/icons';
 import { Badge } from '@/components/ui/badge';
@@ -18,8 +19,8 @@ export function WarehousesDialog({ open, onOpenChange, canManage }: { open: bool
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className='sm:max-w-lg'>
         <DialogHeader>
-          <DialogTitle>仓库</DialogTitle>
-          <DialogDescription>订单不指定仓库时使用默认仓库。</DialogDescription>
+          <DialogTitle>{t('nouns.warehouses')}</DialogTitle>
+          <DialogDescription>{t('erp.warehousesHint')}</DialogDescription>
         </DialogHeader>
         {open ? <WarehouseList canManage={canManage} /> : null}
       </DialogContent>
@@ -61,7 +62,7 @@ function WarehouseList({ canManage }: { canManage: boolean }) {
               <div className='min-w-0 flex-1'>
                 <p className='flex items-center gap-2 font-medium'>
                   {w.name}
-                  {w.isDefault ? <Badge variant='secondary'>默认</Badge> : null}
+                  {w.isDefault ? <Badge variant='secondary'>{t('erp.default')}</Badge> : null}
                 </p>
                 {w.address ? <p className='text-muted-foreground truncate text-xs'>{w.address}</p> : null}
               </div>
@@ -74,10 +75,10 @@ function WarehouseList({ canManage }: { canManage: boolean }) {
                       disabled={save.isPending}
                       onClick={() => save.mutate({ id: w.id, request: { name: w.name, address: w.address, isDefault: true } })}
                     >
-                      设为默认
+                      {t('erp.makeDefault')}
                     </Button>
                   )}
-                  <Button size='icon' variant='ghost' className='size-8' onClick={() => setEditing(w.id)} aria-label='编辑'>
+                  <Button size='icon' variant='ghost' className='size-8' onClick={() => setEditing(w.id)} aria-label={t('common.edit')}>
                     <Icons.edit className='size-4' />
                   </Button>
                   {w.isDefault ? null : (
@@ -86,8 +87,8 @@ function WarehouseList({ canManage }: { canManage: boolean }) {
                       variant='ghost'
                       className='size-8'
                       disabled={remove.isPending}
-                      onClick={() => void confirm({ title: `删除仓库「${w.name}」？`, confirmLabel: '删除' }).then((ok) => ok && remove.mutate(w.id))}
-                      aria-label='删除'
+                      onClick={() => void confirm({ title: t('erp.deleteWarehouse', { name: w.name }), confirmLabel: t('common.delete') }).then((ok) => ok && remove.mutate(w.id))}
+                      aria-label={t('common.delete')}
                     >
                       <Icons.trash className='size-4' />
                     </Button>
@@ -106,7 +107,7 @@ function WarehouseList({ canManage }: { canManage: boolean }) {
         ) : (
           <Button variant='outline' className='w-fit' onClick={() => setEditing('new')}>
             <Icons.add />
-            新增仓库
+            {t('erp.newWarehouse')}
           </Button>
         )
       ) : null}
@@ -135,14 +136,14 @@ function WarehouseForm({
         onSubmit({ name, address });
       }}
     >
-      <Input value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} placeholder='仓库名称' autoFocus />
-      <Input value={address} onChange={(e) => setAddress(e.target.value)} maxLength={500} placeholder='地址（可选）' />
+      <Input value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} placeholder={t('erp.warehouseName')} autoFocus />
+      <Input value={address} onChange={(e) => setAddress(e.target.value)} maxLength={500} placeholder={t('erp.addressOptional')} />
       <div className='flex justify-end gap-2'>
         <Button type='button' size='sm' variant='outline' onClick={onCancel}>
-          取消
+          {t('common.cancel')}
         </Button>
         <Button type='submit' size='sm' disabled={pending}>
-          保存
+          {t('common.save')}
         </Button>
       </div>
     </form>

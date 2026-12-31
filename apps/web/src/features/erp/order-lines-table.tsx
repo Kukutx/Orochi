@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { ErpOrderLineDto } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { formatAmount, formatQuantity } from '@/lib/labels';
 
@@ -24,12 +25,12 @@ export function OrderLinesTable({
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>产品</TableHead>
-          <TableHead className='text-right'>数量</TableHead>
+          <TableHead>{t('nouns.product')}</TableHead>
+          <TableHead className='text-right'>{t('common.quantity')}</TableHead>
           {deliveredLabel ? <TableHead className='text-right'>{deliveredLabel}</TableHead> : null}
-          {showReturned ? <TableHead className='text-right'>已退</TableHead> : null}
-          <TableHead className='text-right'>单价</TableHead>
-          <TableHead className='text-right'>金额</TableHead>
+          {showReturned ? <TableHead className='text-right'>{t('erp.returnedQuantity')}</TableHead> : null}
+          <TableHead className='text-right'>{t('erp.unitPrice')}</TableHead>
+          <TableHead className='text-right'>{t('common.amount')}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -55,7 +56,7 @@ export function OrderLinesTable({
       </TableBody>
       <TableFooter>
         <TableRow>
-          <TableCell colSpan={3 + extra}>合计</TableCell>
+          <TableCell colSpan={3 + extra}>{t('common.total')}</TableCell>
           <TableCell className='text-right font-semibold tabular-nums'>{formatAmount(total, currency)}</TableCell>
         </TableRow>
       </TableFooter>

@@ -4,6 +4,8 @@ import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { formatNumber } from '@ainative/i18n';
+import { t } from '@ainative/i18n';
 import { DetailState } from '@/components/app/query-state';
 import { useConfirm } from '@/components/app/confirm-provider';
 import { useSession } from '@/components/app/session-provider';
@@ -44,10 +46,10 @@ function SalesOrderDetail() {
     },
   });
 
-  useDocumentTitle(detail.data ? `销售订单 ${detail.data.number}` : '销售订单');
+  useDocumentTitle(detail.data ? t('erp.salesTitle', { number: detail.data.number }) : t('nouns.salesOrder'));
 
   if (!detail.data) {
-    return <DetailState id={id} query={detail} subject='销售订单' back={{ href: '/erp/sales-orders', label: '销售订单' }} />;
+    return <DetailState id={id} query={detail} subject={t('nouns.salesOrder')} back={{ href: '/erp/sales-orders', label: t('nouns.salesOrders') }} />;
   }
 
   const order = detail.data;
@@ -60,7 +62,7 @@ function SalesOrderDetail() {
     <div className='space-y-6 p-6'>
       <Link href='/erp/sales-orders' className='text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm'>
         <Icons.chevronLeft className='size-4' />
-        销售订单
+        {t('nouns.salesOrders')}
       </Link>
       <div className='flex flex-wrap items-start justify-between gap-4'>
         <div className='space-y-2'>
@@ -75,7 +77,7 @@ function SalesOrderDetail() {
                 {order.companyName}
               </Link>
             ) : (
-              <span>未指定客户</span>
+              <span>{t('erp.noCustomer')}</span>
             )}
             {order.contactId ? (
               <Link href={`/crm/contacts/view?id=${order.contactId}`} className='text-foreground inline-flex items-center gap-1 hover:underline'>
@@ -97,18 +99,18 @@ function SalesOrderDetail() {
               <>
                 <Button variant='outline' onClick={() => setEditing(true)} disabled={busy}>
                   <Icons.edit />
-                  编辑
+                  {t('common.edit')}
                 </Button>
-                <Button onClick={() => transition.mutate('confirm')} disabled={busy} title='按明细预留库存，库存不够时不会确认'>
+                <Button onClick={() => transition.mutate('confirm')} disabled={busy} title={t('erp.confirmHint')}>
                   <Icons.check />
-                  确认订单
+                  {t('erp.confirmOrder')}
                 </Button>
               </>
             ) : null}
             {order.status === 'confirmed' || order.status === 'partially_shipped' ? (
-              <Button onClick={() => setDelivery('ship')} disabled={busy} title='可以分批发货'>
+              <Button onClick={() => setDelivery('ship')} disabled={busy} title={t('erp.shipInParts')}>
                 <Icons.truck />
-                发货
+                {t('erp.ship')}
               </Button>
             ) : null}
             {order.status === 'partially_shipped' ? (
@@ -116,22 +118,22 @@ function SalesOrderDetail() {
                 variant='outline'
                 onClick={() =>
                   void confirm({
-                    title: '结束发货？',
-                    description: '剩下没发的不再发货，释放预留的库存，订单记为已发货。',
-                    confirmLabel: '结束发货',
+                    title: t('erp.finishShipping'),
+                    description: t('erp.finishShippingHint'),
+                    confirmLabel: t('erp.finishShippingButton'),
                     destructive: false,
                   }).then((ok) => ok && transition.mutate('close'))
                 }
                 disabled={busy}
               >
                 <Icons.circleCheck />
-                结束发货
+                {t('erp.finishShippingButton')}
               </Button>
             ) : null}
             {started ? (
               <Button variant='outline' onClick={() => setDelivery('sales_return')} disabled={busy}>
                 <Icons.undo />
-                退货
+                {t('erp.return')}
               </Button>
             ) : null}
             {order.status === 'draft' || order.status === 'confirmed' ? (
@@ -139,34 +141,34 @@ function SalesOrderDetail() {
                 variant='ghost'
                 onClick={() =>
                   void confirm({
-                    title: order.status === 'confirmed' ? '取消订单并释放预留的库存？' : '取消这张订单？',
-                    confirmLabel: '取消订单',
-                    cancelLabel: '不取消',
+                    title: order.status === 'confirmed' ? t('erp.cancelAndRelease') : t('erp.cancelOrder'),
+                    confirmLabel: t('erp.cancelOrderButton'),
+                    cancelLabel: t('erp.keepOrder'),
                   }).then((ok) => ok && transition.mutate('cancel'))
                 }
                 disabled={busy}
               >
                 <Icons.circleX />
-                取消订单
+                {t('erp.cancelOrderButton')}
               </Button>
             ) : null}
             {order.status === 'draft' || order.status === 'cancelled' ? (
-              <Button variant='ghost' onClick={() => void confirm({ title: `删除订单 ${order.number}？`, confirmLabel: '删除' }).then((ok) => ok && remove.mutate())} disabled={busy}>
+              <Button variant='ghost' onClick={() => void confirm({ title: t('erp.deleteOrder', { number: order.number }), confirmLabel: t('common.delete') }).then((ok) => ok && remove.mutate())} disabled={busy}>
                 <Icons.trash />
-                删除
+                {t('common.delete')}
               </Button>
             ) : null}
           </div>
         ) : null}
       </div>
       <div className='grid gap-6 lg:grid-cols-3'>
-        <div className='space-y-6 lg:col-span-2'>
+        <div className='min-w-0 space-y-6 lg:col-span-2'>
           <Card>
             <CardHeader>
-              <CardTitle>明细</CardTitle>
+              <CardTitle>{t('erp.lines')}</CardTitle>
             </CardHeader>
             <CardContent>
-              <OrderLinesTable lines={order.lines} currency={order.currency} total={order.total} deliveredLabel={started ? '已发' : undefined} />
+              <OrderLinesTable lines={order.lines} currency={order.currency} total={order.total} deliveredLabel={started ? t('erp.shippedQuantity') : undefined} />
             </CardContent>
           </Card>
           {started ? <StockDocumentList salesOrderId={order.id} /> : null}
@@ -178,45 +180,45 @@ function SalesOrderDetail() {
         </div>
         <Card className='h-fit'>
           <CardHeader>
-            <CardTitle>详情</CardTitle>
+            <CardTitle>{t('common.information')}</CardTitle>
           </CardHeader>
           <CardContent className='space-y-3 text-sm'>
-            <InfoRow icon={Icons.building} label='仓库'>
+            <InfoRow icon={Icons.building} label={t('nouns.warehouse')}>
               {order.warehouseName}
             </InfoRow>
-            <InfoRow icon={Icons.calendar} label='下单'>
+            <InfoRow icon={Icons.calendar} label={t('erp.orderedOn')}>
               {formatDate(order.orderDate)}
             </InfoRow>
-            <InfoRow icon={Icons.user} label='负责人'>
+            <InfoRow icon={Icons.user} label={t('common.owner')}>
               {order.owner?.name ?? null}
             </InfoRow>
             {started ? (
               <div className='space-y-3 border-t pt-3'>
-                <InfoRow icon={Icons.truck} label='已发货'>
+                <InfoRow icon={Icons.truck} label={t('erp.shipped')}>
                   <span className='tabular-nums'>{formatAmount(order.shippedAmount, order.currency)}</span>
                 </InfoRow>
-                <InfoRow icon={Icons.product} label='成本'>
+                <InfoRow icon={Icons.product} label={t('erp.costOfGoods')}>
                   {order.costOfGoods !== undefined ? <span className='tabular-nums'>{formatAmount(order.costOfGoods, order.currency)}</span> : null}
                 </InfoRow>
-                <InfoRow icon={Icons.trendingUp} label='毛利'>
+                <InfoRow icon={Icons.trendingUp} label={t('erp.margin')}>
                   {order.grossProfit !== undefined ? (
                     <span className='tabular-nums'>
                       {formatAmount(order.grossProfit, order.currency)}
-                      {margin !== undefined ? <span className='text-muted-foreground'> · {(margin * 100).toFixed(1)}%</span> : null}
+                      {margin !== undefined ? <span className='text-muted-foreground'> · {formatNumber(margin * 100, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%</span> : null}
                     </span>
                   ) : (
-                    <span className='text-muted-foreground text-xs'>有产品的货币与订单不同，暂不计算</span>
+                    <span className='text-muted-foreground text-xs'>{t('erp.marginMixedCurrency')}</span>
                   )}
                 </InfoRow>
               </div>
             ) : null}
             <div className='text-muted-foreground space-y-1 border-t pt-3 text-xs'>
               <p>
-                {order.createdBy.name ?? '系统'} 创建于 {formatTime(order.createdAt)}
+                {t('common.createdBy', { name: order.createdBy.name ?? t('common.system'), createdAt: formatTime(order.createdAt) })}
               </p>
-              {order.confirmedAt ? <p>确认于 {formatTime(order.confirmedAt)}</p> : null}
-              {order.shippedAt ? <p>发货于 {formatTime(order.shippedAt)}</p> : null}
-              {order.cancelledAt ? <p>取消于 {formatTime(order.cancelledAt)}</p> : null}
+              {order.confirmedAt ? <p>{t('erp.confirmedAt', { confirmedAt: formatTime(order.confirmedAt) })}</p> : null}
+              {order.shippedAt ? <p>{t('erp.shippedAt', { shippedAt: formatTime(order.shippedAt) })}</p> : null}
+              {order.cancelledAt ? <p>{t('erp.cancelledAt', { cancelledAt: formatTime(order.cancelledAt) })}</p> : null}
             </div>
           </CardContent>
         </Card>

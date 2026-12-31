@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { CrmContactDto } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { EditConflictAlert, isEditConflict, ReloadableForm, useEditVersion } from '@/components/app/edit-conflict';
 import { useSession } from '@/components/app/session-provider';
 import { Button } from '@/components/ui/button';
@@ -72,11 +73,11 @@ function ContactForm({
     email: contact?.email ?? '',
     phone: contact?.phone ?? '',
     description: contact?.description ?? '',
-    tags: contact?.tags.join('，') ?? '',
+    tags: contact?.tags.join(t('common.tagSeparator')) ?? '',
   });
   const [owner, setOwner] = useState(contact ? ownerUserId(contact.owner) : session?.user.id);
   const [picked, setPicked] = useState<PickedRecord | null>(
-    contact?.companyId ? { id: contact.companyId, name: contact.companyName ?? '客户' } : company,
+    contact?.companyId ? { id: contact.companyId, name: contact.companyName ?? t('nouns.customer') } : company,
   );
   const custom = useCustomFieldForm('contact', contact?.customFields);
   const save = useMutation({
@@ -117,49 +118,49 @@ function ContactForm({
       }}
     >
       <DialogHeader>
-        <DialogTitle>{contact ? '编辑联系人' : '新建联系人'}</DialogTitle>
+        <DialogTitle>{contact ? t('crm.editContact') : t('crm.newContact')}</DialogTitle>
       </DialogHeader>
       <div className='grid gap-4 sm:grid-cols-2'>
         <div className='grid gap-2'>
-          <Label htmlFor='contact-name'>姓名</Label>
+          <Label htmlFor='contact-name'>{t('crm.personName')}</Label>
           <Input id='contact-name' {...field('name')} required maxLength={100} />
         </div>
         <div className='grid gap-2'>
-          <Label htmlFor='contact-title'>职位</Label>
+          <Label htmlFor='contact-title'>{t('crm.jobTitle')}</Label>
           <Input id='contact-title' {...field('title')} maxLength={100} />
         </div>
       </div>
       <div className='grid gap-2'>
-        <Label>所属客户</Label>
-        <RecordPicker kind='company' value={picked} onChange={setPicked} placeholder='搜索客户；个人客户可以不选' />
+        <Label>{t('crm.contactCompany')}</Label>
+        <RecordPicker kind='company' value={picked} onChange={setPicked} placeholder={t('crm.contactCompanyHint')} />
       </div>
       <div className='grid gap-4 sm:grid-cols-2'>
         <div className='grid gap-2'>
-          <Label htmlFor='contact-email'>邮箱</Label>
+          <Label htmlFor='contact-email'>{t('common.email')}</Label>
           <Input id='contact-email' type='email' {...field('email')} maxLength={254} />
         </div>
         <div className='grid gap-2'>
-          <Label htmlFor='contact-phone'>电话</Label>
+          <Label htmlFor='contact-phone'>{t('common.phone')}</Label>
           <Input id='contact-phone' {...field('phone')} maxLength={50} />
         </div>
         <div className='grid gap-2'>
-          <Label htmlFor='contact-tags'>标签</Label>
-          <Input id='contact-tags' {...field('tags')} placeholder='用逗号分隔' />
+          <Label htmlFor='contact-tags'>{t('nouns.tag')}</Label>
+          <Input id='contact-tags' {...field('tags')} placeholder={t('crm.tagsHint')} />
         </div>
         <OwnerSelect value={owner} onChange={setOwner} allowNone={!!contact} />
       </div>
       <div className='grid gap-2'>
-        <Label htmlFor='contact-description'>备注</Label>
-        <Textarea id='contact-description' {...field('description')} rows={3} placeholder='负责什么、偏好、关系背景等' />
+        <Label htmlFor='contact-description'>{t('common.note')}</Label>
+        <Textarea id='contact-description' {...field('description')} rows={3} placeholder={t('crm.contactNoteHint')} />
       </div>
       <CustomFieldInputs fields={custom.fields} values={custom.values} onChange={custom.onChange} />
-      <EditConflictAlert edit={edit} subject='联系人' onLoadLatest={onReload} onOverwrite={() => save.mutate()} disabled={save.isPending} />
+      <EditConflictAlert edit={edit} subject={t('nouns.contact')} onLoadLatest={onReload} onOverwrite={() => save.mutate()} disabled={save.isPending} />
       <DialogFooter>
         <Button type='button' variant='outline' onClick={onClose}>
-          取消
+          {t('common.cancel')}
         </Button>
         <Button type='submit' disabled={save.isPending || edit.conflict}>
-          保存
+          {t('common.save')}
         </Button>
       </DialogFooter>
     </form>

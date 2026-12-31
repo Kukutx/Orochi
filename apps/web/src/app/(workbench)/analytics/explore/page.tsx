@@ -4,6 +4,7 @@ import { Suspense, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import type { AnalyticsChart, AnalyticsInterval, AnalyticsRange, AnalyticsReportDto, MetricDefinitionDto } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { EmptyState } from '@/components/app/empty-state';
 import { PageHeader } from '@/components/app/page-header';
 import { DetailState, ErrorState } from '@/components/app/query-state';
@@ -61,13 +62,13 @@ function ExploreLoader() {
   const [revision, setRevision] = useState(0);
 
   if (reportId && report.isError) {
-    return <DetailState id={reportId} query={report} subject='报表' back={{ href: '/analytics/reports', label: '报表' }} />;
+    return <DetailState id={reportId} query={report} subject={t('nouns.report')} back={{ href: '/analytics/reports', label: t('nouns.reports') }} />;
   }
 
   if (catalog.isError) {
     return (
       <div className='space-y-6 p-6'>
-        <PageHeader title='自由分析' />
+        <PageHeader title={t('analytics.explore')} />
         <AnalyticsNav />
         <ErrorState query={catalog} />
       </div>
@@ -87,9 +88,9 @@ function ExploreLoader() {
   if (!metrics.length) {
     return (
       <div className='space-y-6 p-6'>
-        <PageHeader title='自由分析' />
+        <PageHeader title={t('analytics.explore')} />
         <AnalyticsNav />
-        <EmptyState title='没有可查看的指标' description='相关模块没有启用，或你的角色没有对应的查看权限。' />
+        <EmptyState title={t('analytics.noMetrics')} description={t('analytics.noMetricsHint')} />
       </div>
     );
   }
@@ -171,27 +172,27 @@ function Explorer({
   return (
     <div className='space-y-6 p-6'>
       <PageHeader
-        title={report ? report.name : '自由分析'}
-        description={report?.description || '选一个指标，按时间看趋势，按负责人、客户、产品等维度拆开比较，可以导出或保存成报表。'}
+        title={report ? report.name : t('analytics.explore')}
+        description={report?.description || t('analytics.exploreHint')}
         actions={
           <>
             <Button variant='outline' disabled={!result} onClick={() => result && downloadCsv(result)}>
               <Icons.download />
-              导出 CSV
+              {t('analytics.exportCsv')}
             </Button>
             {manage ? (
               report ? (
                 <>
                   <Button variant='outline' disabled={custom} onClick={() => setSaving('create')}>
-                    另存为
+                    {t('analytics.saveAs')}
                   </Button>
                   <Button disabled={custom} onClick={() => setSaving('update')}>
-                    保存
+                    {t('common.save')}
                   </Button>
                 </>
               ) : (
-                <Button disabled={custom} onClick={() => setSaving('create')} title={custom ? '报表按快捷区间滚动计算，自定义区间不能保存' : undefined}>
-                  保存为报表
+                <Button disabled={custom} onClick={() => setSaving('create')} title={custom ? t('analytics.customRangeNotSavable') : undefined}>
+                  {t('analytics.saveAsReport')}
                 </Button>
               )
             ) : null}
@@ -202,20 +203,20 @@ function Explorer({
       {outdated ? (
         <Alert>
           <Icons.info />
-          <AlertTitle>这张报表刚被其他人修改过</AlertTitle>
+          <AlertTitle>{t('analytics.reportChanged')}</AlertTitle>
           <AlertDescription className='flex flex-wrap items-center gap-x-4 gap-y-2'>
-            <span>当前显示的是你打开时的设置，载入最新会放弃你在这里的调整。</span>
+            <span>{t('analytics.reportChangedHint')}</span>
             <Button size='sm' variant='outline' onClick={onReload}>
               <Icons.refresh />
-              载入最新
+              {t('app.loadLatest')}
             </Button>
           </AlertDescription>
         </Alert>
       ) : null}
       <Card>
         <CardContent className='grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
-          <div className='grid gap-2'>
-            <Label>指标</Label>
+          <div className='grid min-w-0 grid-cols-1 gap-2'>
+            <Label>{t('nouns.metric')}</Label>
             <Select
               value={metric.key}
               onValueChange={(key) => {
@@ -244,24 +245,24 @@ function Explorer({
               </SelectContent>
             </Select>
           </div>
-          <div className='grid gap-2'>
-            <Label>拆分</Label>
+          <div className='grid min-w-0 grid-cols-1 gap-2'>
+            <Label>{t('analytics.splitBy')}</Label>
             <Select value={state.breakdown} onValueChange={(breakdown) => update({ breakdown })} disabled={!metric.dimensions.length}>
               <SelectTrigger className='w-full'>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={NONE}>不拆分</SelectItem>
+                <SelectItem value={NONE}>{t('analytics.noSplit')}</SelectItem>
                 {metric.dimensions.map((d) => (
                   <SelectItem key={d.key} value={d.key}>
-                    按{d.name}
+                    {t('analytics.splitName', { name: d.name })}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
-          <div className='grid gap-2'>
-            <Label>区间</Label>
+          <div className='grid min-w-0 grid-cols-1 gap-2'>
+            <Label>{t('analytics.range')}</Label>
             <Select
               value={state.range}
               onValueChange={(value) =>
@@ -279,12 +280,12 @@ function Explorer({
                     {rangeLabels[r]}
                   </SelectItem>
                 ))}
-                <SelectItem value={CUSTOM}>自定义…</SelectItem>
+                <SelectItem value={CUSTOM}>{t('analytics.customRange')}</SelectItem>
               </SelectContent>
             </Select>
           </div>
-          <div className='grid gap-2'>
-            <Label>粒度与图表</Label>
+          <div className='grid min-w-0 grid-cols-1 gap-2'>
+            <Label>{t('analytics.granularityAndChart')}</Label>
             <div className='flex gap-2'>
               <Select value={state.interval} onValueChange={(interval) => update({ interval: interval as AnalyticsInterval })}>
                 <SelectTrigger className='flex-1'>
@@ -306,7 +307,7 @@ function Explorer({
                     size='icon'
                     variant='ghost'
                     className={cn('size-8', state.chart === chart && 'bg-muted')}
-                    aria-label={chart === 'line' ? '折线图' : '柱状图'}
+                    aria-label={chart === 'line' ? t('analytics.lineChart') : t('analytics.barChart')}
                     aria-pressed={state.chart === chart}
                     onClick={() => update({ chart })}
                   >
@@ -318,25 +319,25 @@ function Explorer({
           </div>
           {custom ? (
             <div className='grid grid-cols-2 gap-2 sm:col-span-2'>
-              <div className='grid gap-2'>
-                <Label htmlFor='explore-from'>开始日期</Label>
+              <div className='grid min-w-0 grid-cols-1 gap-2'>
+                <Label htmlFor='explore-from'>{t('common.startDate')}</Label>
                 <Input id='explore-from' type='date' value={state.from} max={state.to || undefined} onChange={(e) => update({ from: e.target.value })} />
               </div>
-              <div className='grid gap-2'>
-                <Label htmlFor='explore-to'>结束日期</Label>
+              <div className='grid min-w-0 grid-cols-1 gap-2'>
+                <Label htmlFor='explore-to'>{t('analytics.endDate')}</Label>
                 <Input id='explore-to' type='date' value={state.to} min={state.from || undefined} onChange={(e) => update({ to: e.target.value })} />
               </div>
             </div>
           ) : null}
           {result && (result.currencies.length > 1 || state.currency !== AUTO) ? (
-            <div className='grid gap-2'>
-              <Label>货币</Label>
+            <div className='grid min-w-0 grid-cols-1 gap-2'>
+              <Label>{t('common.currency')}</Label>
               <Select value={state.currency} onValueChange={(currency) => update({ currency })}>
                 <SelectTrigger className='w-full'>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={AUTO}>自动（默认货币优先）</SelectItem>
+                  <SelectItem value={AUTO}>{t('analytics.autoCurrency')}</SelectItem>
                   {result.currencies.map((c) => (
                     <SelectItem key={c} value={c}>
                       {c}
@@ -351,9 +352,9 @@ function Explorer({
       </Card>
 
       {!request ? (
-        <EmptyState title='请选择开始和结束日期' />
+        <EmptyState title={t('analytics.pickDates')} />
       ) : query.isError && !result ? (
-        <ErrorState query={query} title='查询失败' />
+        <ErrorState query={query} title={t('analytics.queryFailed')} />
       ) : !result ? (
         <Skeleton className='h-96' />
       ) : (
@@ -371,7 +372,7 @@ function Explorer({
                 value={result.total}
                 previous={result.previousTotal}
                 isRatio={result.isRatio}
-                label={custom ? '较前一段' : comparisonLabels[state.range as AnalyticsRange]}
+                label={custom ? t('analytics.compare') : comparisonLabels[state.range as AnalyticsRange]}
               />
             </CardHeader>
             <CardContent>
@@ -379,7 +380,7 @@ function Explorer({
             </CardContent>
           </Card>
           <MetricTable result={result} />
-          <p className='text-muted-foreground text-xs'>按空间时区 {result.timeZone} 统计；金额不同货币分开统计，不做汇率换算。</p>
+          <p className='text-muted-foreground text-xs'>{t('analytics.basis', { timeZone: result.timeZone })}</p>
         </>
       )}
 
@@ -387,7 +388,7 @@ function Explorer({
         open={saving !== null}
         report={saving === 'update' ? report : null}
         baseVersion={baseVersion}
-        defaultName={report ? `${report.name}（副本）` : `${metric.name}${state.breakdown === NONE ? '' : `（按${metric.dimensions.find((d) => d.key === state.breakdown)?.name ?? ''}）`}`}
+        defaultName={report ? t('analytics.copyOf', { name: report.name }) : `${metric.name}${state.breakdown === NONE ? '' : t('analytics.splitSuffix', { name: metric.dimensions.find((d) => d.key === state.breakdown)?.name ?? '' })}`}
         config={{
           metric: metric.key,
           breakdown: state.breakdown === NONE ? undefined : state.breakdown,

@@ -2,6 +2,7 @@
 
 import { toast } from 'sonner';
 import type { ActionDescriptorDto, AgentDto, WorkflowEventDto, WorkflowStep, WorkflowStepKind, WorkflowTriggerDto } from '@ainative/api-client';
+import { formatNumber, rich, t } from '@ainative/i18n';
 import { Icons } from '@/components/icons';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -138,7 +139,7 @@ function StepCard({
         <Badge variant='outline' className='font-mono'>
           {number}
         </Badge>
-        <Input aria-label='步骤名称' className='max-w-xs min-w-0 flex-1' value={step.name} maxLength={100} placeholder='这一步做什么' onChange={(e) => set({ name: e.target.value })} />
+        <Input aria-label={t('workflows.stepName')} className='max-w-xs min-w-0 flex-1' value={step.name} maxLength={100} placeholder={t('workflows.stepNameHint')} onChange={(e) => set({ name: e.target.value })} />
         <Select
           value={kind}
           onValueChange={(value) => {
@@ -146,7 +147,7 @@ function StepCard({
             onChange(value === 'branch' ? withDefaultBranches(next) : next);
           }}
         >
-          <SelectTrigger className='w-36' aria-label='步骤类型'>
+          <SelectTrigger className='min-w-36' aria-label={t('workflows.stepType')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -158,13 +159,13 @@ function StepCard({
           </SelectContent>
         </Select>
         <div className='ml-auto flex items-center gap-1'>
-          <Button type='button' size='icon' variant='ghost' aria-label='上移' disabled={number === 1} onClick={() => onMove(-1)}>
+          <Button type='button' size='icon' variant='ghost' aria-label={t('common.moveUp')} disabled={number === 1} onClick={() => onMove(-1)}>
             <Icons.arrowUp className='size-4' />
           </Button>
-          <Button type='button' size='icon' variant='ghost' aria-label='下移' disabled={number === count} onClick={() => onMove(1)}>
+          <Button type='button' size='icon' variant='ghost' aria-label={t('common.moveDown')} disabled={number === count} onClick={() => onMove(1)}>
             <Icons.arrowDown className='size-4' />
           </Button>
-          <Button type='button' size='icon' variant='ghost' aria-label='删除步骤' onClick={onRemove}>
+          <Button type='button' size='icon' variant='ghost' aria-label={t('workflows.deleteStep')} onClick={onRemove}>
             <Icons.trash className='size-4' />
           </Button>
         </div>
@@ -177,7 +178,7 @@ function StepCard({
         {kind === 'action' ? (
           <>
             <div className='grid gap-2'>
-              <Label>动作</Label>
+              <Label>{t('workflows.action')}</Label>
               <Select
                 value={step.actionKey ?? ''}
                 onValueChange={(value) => {
@@ -191,7 +192,7 @@ function StepCard({
                 }}
               >
                 <SelectTrigger className='w-full'>
-                  <SelectValue placeholder='选择要执行的动作' />
+                  <SelectValue placeholder={t('workflows.chooseAction')} />
                 </SelectTrigger>
                 <SelectContent>
                   {actions?.map((a) => (
@@ -205,7 +206,7 @@ function StepCard({
               <FieldError errors={errors} path={`${path}.actionKey`} />
             </div>
             <div className='grid gap-2'>
-              <Label htmlFor={id('input')}>输入（JSON）</Label>
+              <Label htmlFor={id('input')}>{t('workflows.inputJson')}</Label>
               <JsonTextarea id={id('input')} value={draft.inputText} invalid={!!errors[`${path}.input`]} onChange={(inputText) => onChange({ ...draft, inputText })} />
               <FieldError errors={errors} path={`${path}.input`} />
               {action ? (
@@ -214,7 +215,7 @@ function StepCard({
                     <li key={p.name}>
                       <code className='text-foreground'>{p.name}</code>
                       <span className='font-mono'> · {p.type}</span>
-                      {p.required ? <span className='text-destructive'> · 必填</span> : null}
+                      {p.required ? <span className='text-destructive'> {t('workflows.requiredMark')}</span> : null}
                       {p.description ? ` · ${p.description}` : null}
                     </li>
                   ))}
@@ -228,10 +229,10 @@ function StepCard({
           <>
             <div className='grid gap-4 sm:grid-cols-2'>
               <div className='grid gap-2'>
-                <Label>智能体</Label>
+                <Label>{t('nouns.agent')}</Label>
                 <Select value={step.agentId ?? ''} onValueChange={(value) => set({ agentId: value })}>
                   <SelectTrigger className='w-full'>
-                    <SelectValue placeholder='交给谁' />
+                    <SelectValue placeholder={t('workflows.assignTo')} />
                   </SelectTrigger>
                   <SelectContent>
                     {agents
@@ -246,24 +247,24 @@ function StepCard({
                 <FieldError errors={errors} path={`${path}.agentId`} />
               </div>
               <div className='grid gap-2'>
-                <Label htmlFor={id('title')}>任务标题</Label>
-                <Input id={id('title')} value={step.title ?? ''} maxLength={300} onChange={(e) => set({ title: e.target.value })} placeholder='例如：调研 {{ input.topic }}' />
+                <Label htmlFor={id('title')}>{t('workflows.taskTitle')}</Label>
+                <Input id={id('title')} value={step.title ?? ''} maxLength={300} onChange={(e) => set({ title: e.target.value })} placeholder={t('workflows.taskTitleExample')} />
                 <FieldError errors={errors} path={`${path}.title`} />
               </div>
             </div>
             <div className='grid gap-2'>
-              <Label htmlFor={id('instructions')}>任务说明</Label>
+              <Label htmlFor={id('instructions')}>{t('workflows.taskInstructions')}</Label>
               <Textarea id={id('instructions')} rows={4} value={step.instructions ?? ''} onChange={(e) => set({ instructions: e.target.value })} />
               <FieldError errors={errors} path={`${path}.instructions`} />
             </div>
             <div className='flex flex-wrap items-center gap-4'>
               <label className='flex items-center gap-2 text-sm'>
                 <input type='checkbox' className='accent-primary size-4' checked={step.waitForCompletion ?? false} onChange={(e) => set({ waitForCompletion: e.target.checked })} />
-                等它完成后再继续
+                {t('workflows.waitForIt')}
               </label>
               {step.waitForCompletion ? (
                 <div className='flex items-center gap-2 text-sm'>
-                  <Label htmlFor={id('timeout')}>最多等</Label>
+                  <Label htmlFor={id('timeout')}>{t('workflows.waitAtMost')}</Label>
                   <Input
                     id={id('timeout')}
                     type='number'
@@ -271,10 +272,10 @@ function StepCard({
                     max={43200}
                     className='w-24'
                     value={step.timeoutMinutes ?? ''}
-                    placeholder='不限'
+                    placeholder={t('settings.unlimited')}
                     onChange={(e) => set({ timeoutMinutes: e.target.value ? Number(e.target.value) : undefined })}
                   />
-                  分钟
+                  {t('workflows.minutesUnit')}
                 </div>
               ) : null}
             </div>
@@ -284,13 +285,13 @@ function StepCard({
 
         {kind === 'llm' ? (
           <div className='grid gap-2'>
-            <Label htmlFor={id('prompt')}>提示词</Label>
+            <Label htmlFor={id('prompt')}>{t('workflows.prompt')}</Label>
             <Textarea
               id={id('prompt')}
               rows={5}
               value={step.prompt ?? ''}
               onChange={(e) => set({ prompt: e.target.value })}
-              placeholder='例如：把下面的客户反馈分类为 bug / 需求 / 咨询，只输出 JSON {"type": "..."}：{{ trigger.task.description }}'
+              placeholder={t('workflows.promptExample')}
             />
             <FieldError errors={errors} path={`${path}.prompt`} />
           </div>
@@ -298,7 +299,7 @@ function StepCard({
 
         {kind === 'delay' ? (
           <div className='grid gap-2'>
-            <Label htmlFor={id('delay')}>等待时长（秒）</Label>
+            <Label htmlFor={id('delay')}>{t('workflows.delaySeconds')}</Label>
             <Input
               id={id('delay')}
               type='number'
@@ -307,7 +308,7 @@ function StepCard({
               value={step.delaySeconds ?? ''}
               onChange={(e) => set({ delaySeconds: e.target.value ? Number(e.target.value) : undefined })}
             />
-            {step.delaySeconds && step.delaySeconds >= 60 ? <p className='text-muted-foreground text-xs'>约 {formatDuration(step.delaySeconds)}</p> : null}
+            {step.delaySeconds && step.delaySeconds >= 60 ? <p className='text-muted-foreground text-xs'>{t('workflows.about', { time: formatDuration(step.delaySeconds) })}</p> : null}
             <FieldError errors={errors} path={`${path}.delaySeconds`} />
           </div>
         ) : null}
@@ -315,10 +316,10 @@ function StepCard({
         {kind === 'http' ? (
           <>
             <div className='grid gap-2'>
-              <Label htmlFor={id('url')}>请求地址</Label>
+              <Label htmlFor={id('url')}>{t('workflows.url')}</Label>
               <div className='flex gap-2'>
                 <Select value={step.method ?? 'GET'} onValueChange={(value) => set({ method: value })}>
-                  <SelectTrigger className='w-28 shrink-0' aria-label='请求方法'>
+                  <SelectTrigger className='min-w-28 shrink-0' aria-label={t('workflows.method')}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -335,24 +336,24 @@ function StepCard({
               <FieldError errors={errors} path={`${path}.url`} />
             </div>
             <div className='grid gap-2'>
-              <Label>请求头</Label>
+              <Label>{t('integrations.headers')}</Label>
               {draft.headers.map((header) => (
                 <div key={header.uid} className='flex gap-2'>
                   <Input
-                    aria-label='请求头名称'
+                    aria-label={t('integrations.headerName')}
                     className='w-40 shrink-0 font-mono sm:w-48'
                     value={header.name}
                     placeholder='Authorization'
                     onChange={(e) => onChange({ ...draft, headers: draft.headers.map((h) => (h.uid === header.uid ? { ...h, name: e.target.value } : h)) })}
                   />
                   <Input
-                    aria-label='请求头的值'
+                    aria-label={t('integrations.headerValue')}
                     className='min-w-0 font-mono'
                     value={header.value}
                     placeholder='Bearer {{ secrets.API_TOKEN }}'
                     onChange={(e) => onChange({ ...draft, headers: draft.headers.map((h) => (h.uid === header.uid ? { ...h, value: e.target.value } : h)) })}
                   />
-                  <Button type='button' size='icon' variant='ghost' aria-label='删除请求头' onClick={() => onChange({ ...draft, headers: draft.headers.filter((h) => h.uid !== header.uid) })}>
+                  <Button type='button' size='icon' variant='ghost' aria-label={t('integrations.removeHeader')} onClick={() => onChange({ ...draft, headers: draft.headers.filter((h) => h.uid !== header.uid) })}>
                     <Icons.close className='size-4' />
                   </Button>
                 </div>
@@ -360,24 +361,24 @@ function StepCard({
               <div>
                 <Button type='button' variant='ghost' size='sm' className='-ml-2' onClick={() => onChange({ ...draft, headers: [...draft.headers, { uid: nextUid(), name: '', value: '' }] })}>
                   <Icons.add className='size-4' />
-                  添加请求头
+                  {t('integrations.addHeader')}
                 </Button>
               </div>
               <p className='text-muted-foreground text-xs'>
-                令牌等敏感值请先存进「集成 → 密钥」，再在值里写 <code className='font-mono whitespace-nowrap'>{'Bearer {{ secrets.名称 }}'}</code>：密钥只在发送时解密，工作流和运行记录里都看不到明文。直接写在这里的值对能查看工作流的成员可见。
+                {rich('workflows.headerHint', { code: (text) => <code key='code' className='font-mono whitespace-nowrap'>{text}</code> }, { reference: `Bearer {{ secrets.${t('integrations.sampleName')} }}` })}
               </p>
               <FieldError errors={errors} path={`${path}.headers`} />
             </div>
             {['GET', 'DELETE'].includes(step.method ?? 'GET') ? null : (
               <div className='grid gap-2'>
-                <Label htmlFor={id('body')}>请求体（JSON）</Label>
+                <Label htmlFor={id('body')}>{t('workflows.bodyJson')}</Label>
                 <JsonTextarea id={id('body')} value={draft.bodyText} invalid={!!errors[`${path}.body`]} placeholder='{ "title": "{{ trigger.task.title }}" }' onChange={(bodyText) => onChange({ ...draft, bodyText })} />
-                <p className='text-muted-foreground text-xs'>对象和数组按 JSON 发送；要发送纯文本时写成带引号的字符串。</p>
+                <p className='text-muted-foreground text-xs'>{t('workflows.bodyHint')}</p>
                 <FieldError errors={errors} path={`${path}.body`} />
               </div>
             )}
             <div className='flex items-center gap-2 text-sm'>
-              <Label htmlFor={id('http-timeout')}>超时</Label>
+              <Label htmlFor={id('http-timeout')}>{t('workflows.timeout')}</Label>
               <Input
                 id={id('http-timeout')}
                 type='number'
@@ -388,7 +389,7 @@ function StepCard({
                 placeholder='30'
                 onChange={(e) => set({ timeoutSeconds: e.target.value ? Number(e.target.value) : undefined })}
               />
-              秒
+              {t('workflows.secondsUnit')}
             </div>
             <FieldError errors={errors} path={`${path}.timeoutSeconds`} />
           </>
@@ -402,19 +403,19 @@ function StepCard({
               return (
                 <div key={branch.uid} className='grid gap-3 rounded-md border p-3'>
                   <div className='flex flex-wrap items-center gap-2'>
-                    <Input aria-label='分支名称' className='w-32' value={branch.name} maxLength={50} onChange={(e) => setBranch(branch.uid, { name: e.target.value })} />
+                    <Input aria-label={t('workflows.branchName')} className='w-32' value={branch.name} maxLength={50} onChange={(e) => setBranch(branch.uid, { name: e.target.value })} />
                     <Input
-                      aria-label='分支条件'
+                      aria-label={t('workflows.branchCondition')}
                       className='min-w-48 flex-1 font-mono'
                       value={branch.when}
-                      placeholder={last ? '留空表示其他情况' : '条件，例如 input.amount >= 10000'}
+                      placeholder={last ? t('workflows.emptyIsOtherwise') : t('workflows.conditionExample')}
                       onChange={(e) => setBranch(branch.uid, { when: e.target.value })}
                     />
                     <Button
                       type='button'
                       size='icon'
                       variant='ghost'
-                      aria-label='删除分支'
+                      aria-label={t('workflows.deleteBranch')}
                       disabled={draft.branches.length === 1}
                       onClick={() => onChange({ ...draft, branches: draft.branches.filter((x) => x.uid !== branch.uid) })}
                     >
@@ -445,13 +446,13 @@ function StepCard({
                 onClick={() => {
                   // 新分支插在兜底分支前面。
                   const fallback = draft.branches.at(-1);
-                  const fresh = { uid: nextUid(), name: `分支 ${draft.branches.length}`, when: '', steps: [] };
+                  const fresh = { uid: nextUid(), name: t('workflows.branchNumber', { count: draft.branches.length }), when: '', steps: [] };
                   const branches = fallback && !fallback.when.trim() ? [...draft.branches.slice(0, -1), fresh, fallback] : [...draft.branches, fresh];
                   onChange({ ...draft, branches });
                 }}
               >
                 <Icons.add className='size-4' />
-                添加分支
+                {t('workflows.addBranch')}
               </Button>
             </div>
             <FieldError errors={errors} path={`${path}.branches`} />
@@ -461,9 +462,9 @@ function StepCard({
         {kind === 'for_each' ? (
           <div className='grid gap-3'>
             <div className='grid gap-2'>
-              <Label htmlFor={id('items')}>要遍历的列表</Label>
-              <Input id={id('items')} className='font-mono' value={step.items ?? ''} placeholder='例如 steps.find.output.items 或 input.customers' onChange={(e) => set({ items: e.target.value })} />
-              <p className='text-muted-foreground text-xs'>写一个结果为列表的表达式。下面的步骤对每一项执行一次，用 item 引用当前项、index 引用序号（从 0 开始）。</p>
+              <Label htmlFor={id('items')}>{t('workflows.loopList')}</Label>
+              <Input id={id('items')} className='font-mono' value={step.items ?? ''} placeholder={t('workflows.loopListExample')} onChange={(e) => set({ items: e.target.value })} />
+              <p className='text-muted-foreground text-xs'>{t('workflows.loopHint')}</p>
               <FieldError errors={errors} path={`${path}.items`} />
             </div>
             <StepList drafts={draft.children} path={`${path}.steps`} depth={depth + 1} before={preceding} loop ctx={ctx} onChange={(children) => onChange({ ...draft, children })} />
@@ -475,24 +476,24 @@ function StepCard({
           <CollapsibleTrigger asChild>
             <Button type='button' variant='ghost' size='sm' className='text-muted-foreground -ml-2'>
               <Icons.chevronRight className='size-4' />
-              条件、标识与可用变量
+              {t('workflows.advanced')}
             </Button>
           </CollapsibleTrigger>
           <CollapsibleContent className='grid gap-4 pt-2'>
             <div className='grid gap-4 sm:grid-cols-2'>
               <div className='grid gap-2'>
-                <Label htmlFor={id('key')}>标识</Label>
+                <Label htmlFor={id('key')}>{t('common.key')}</Label>
                 <Input id={id('key')} className='font-mono' value={step.key} maxLength={40} onChange={(e) => set({ key: e.target.value })} aria-invalid={!!errors[`${path}.key`]} />
-                <p className='text-muted-foreground text-xs'>后面的步骤用 steps.{step.key || '标识'}.output 引用本步结果。</p>
+                <p className='text-muted-foreground text-xs'>{t('workflows.stepKeyHint', { key: step.key || t('integrations.sampleKey') })}</p>
                 <FieldError errors={errors} path={`${path}.key`} />
               </div>
               <div className='grid gap-2'>
-                <Label htmlFor={id('when')}>执行条件</Label>
+                <Label htmlFor={id('when')}>{t('workflows.when')}</Label>
                 <Input
                   id={id('when')}
                   className='font-mono'
                   value={step.when ?? ''}
-                  placeholder='留空表示总是执行，例如 input.amount > 1000'
+                  placeholder={t('workflows.whenHint')}
                   onChange={(e) => set({ when: e.target.value || undefined })}
                 />
                 <FieldError errors={errors} path={`${path}.when`} />
@@ -500,11 +501,11 @@ function StepCard({
             </div>
             <label className='flex items-center gap-2 text-sm'>
               <input type='checkbox' className='accent-primary size-4' checked={step.continueOnError ?? false} onChange={(e) => set({ continueOnError: e.target.checked })} />
-              这一步失败时继续执行后面的步骤
+              {t('workflows.continueOnError')}
             </label>
             <div className='grid gap-1'>
-              <p className='text-sm font-medium'>可用变量</p>
-              <p className='text-muted-foreground text-xs'>文本里写 {'{{ 变量 }}'}，执行条件里直接写变量。点击复制。</p>
+              <p className='text-sm font-medium'>{t('workflows.variables')}</p>
+              <p className='text-muted-foreground text-xs'>{t('workflows.variablesHint')}</p>
               <ul className='grid gap-1 text-xs'>
                 {references.map((ref) => (
                   <li key={ref.expr} className='flex flex-wrap items-baseline gap-2'>
@@ -512,7 +513,7 @@ function StepCard({
                       type='button'
                       className='bg-muted hover:bg-accent rounded px-1.5 py-0.5 font-mono'
                       onClick={() => {
-                        void navigator.clipboard.writeText(`{{ ${ref.expr} }}`).then(() => toast.success('已复制'));
+                        void navigator.clipboard.writeText(`{{ ${ref.expr} }}`).then(() => toast.success(t('settings.copied')));
                       }}
                     >
                       {ref.expr}
@@ -545,12 +546,12 @@ function JsonTextarea({ id, value, invalid, placeholder, onChange }: { id: strin
 
 function formatDuration(seconds: number) {
   if (seconds >= 86400) {
-    return `${(seconds / 86400).toFixed(1).replace(/\.0$/, '')} 天`;
+    return t('workflows.daysAbout', { days: formatNumber(seconds / 86400, { maximumFractionDigits: 1 }) });
   }
 
   if (seconds >= 3600) {
-    return `${(seconds / 3600).toFixed(1).replace(/\.0$/, '')} 小时`;
+    return t('workflows.hoursAbout', { hours: formatNumber(seconds / 3600, { maximumFractionDigits: 1 }) });
   }
 
-  return `${Math.round(seconds / 60)} 分钟`;
+  return t('workflows.minutesAbout', { minutes: Math.round(seconds / 60) });
 }

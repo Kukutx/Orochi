@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { ErpSalesOrderStatus } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { EmptyState } from '@/components/app/empty-state';
 import { PageHeader } from '@/components/app/page-header';
 import { Pager } from '@/components/app/pager';
@@ -57,27 +58,27 @@ function SalesOrders() {
   return (
     <div className='space-y-6 p-6'>
       <PageHeader
-        title='销售订单'
-        description='确认时预留库存，可以分批发货、登记客户退货；可以从商机直接生成。'
+        title={t('nouns.salesOrders')}
+        description={t('erp.salesIntro')}
         actions={
           <>
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              aria-label='搜索销售订单'
-              placeholder='搜索单号或客户'
+              aria-label={t('erp.searchSales')}
+              placeholder={t('erp.salesSearchHint')}
               className='w-48'
             />
             <Select
               value={status ?? ALL}
               onValueChange={(v) => setFilters({ status: v === ALL ? '' : v, page: 1 })}
             >
-              <SelectTrigger className='w-28'>
+              <SelectTrigger className='min-w-28'>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={ALL}>全部状态</SelectItem>
-                <SelectItem value={PENDING}>未发完</SelectItem>
+                <SelectItem value={ALL}>{t('common.anyStatus')}</SelectItem>
+                <SelectItem value={PENDING}>{t('erp.notShipped')}</SelectItem>
                 {Object.entries(erpSalesOrderStatus).map(([key, meta]) => (
                   <SelectItem key={key} value={key}>
                     {meta.label}
@@ -89,18 +90,18 @@ function SalesOrders() {
               value={mine ? 'mine' : 'all'}
               onValueChange={(v) => setFilters({ mine: v === 'mine', page: 1 })}
             >
-              <SelectTrigger className='w-28'>
+              <SelectTrigger className='min-w-28'>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value='all'>全部订单</SelectItem>
-                <SelectItem value='mine'>我负责的</SelectItem>
+                <SelectItem value='all'>{t('erp.allOrders')}</SelectItem>
+                <SelectItem value='mine'>{t('erp.mine')}</SelectItem>
               </SelectContent>
             </Select>
             {can('erp.sales') ? (
               <Button onClick={() => setCreating(true)}>
                 <Icons.add />
-                新建订单
+                {t('erp.newOrder')}
               </Button>
             ) : null}
           </>
@@ -117,12 +118,12 @@ function SalesOrders() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>单号</TableHead>
-                  <TableHead>客户</TableHead>
-                  <TableHead>下单日期</TableHead>
-                  <TableHead>状态</TableHead>
-                  <TableHead className='text-right'>金额</TableHead>
-                  <TableHead>负责人</TableHead>
+                  <TableHead>{t('erp.orderNumber')}</TableHead>
+                  <TableHead>{t('nouns.customer')}</TableHead>
+                  <TableHead>{t('erp.orderDate')}</TableHead>
+                  <TableHead>{t('common.status')}</TableHead>
+                  <TableHead className='text-right'>{t('common.amount')}</TableHead>
+                  <TableHead>{t('common.owner')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -135,7 +136,7 @@ function SalesOrders() {
                     </TableCell>
                     <TableCell className='max-w-xs'>
                       <span className='block truncate'>{o.companyName ?? '—'}</span>
-                      {o.dealTitle ? <span className='text-muted-foreground block truncate text-xs'>商机：{o.dealTitle}</span> : null}
+                      {o.dealTitle ? <span className='text-muted-foreground block truncate text-xs'>{t('erp.dealLine', { title: o.dealTitle })}</span> : null}
                     </TableCell>
                     <TableCell className='text-muted-foreground'>{formatDate(o.orderDate)}</TableCell>
                     <TableCell>
@@ -152,8 +153,8 @@ function SalesOrders() {
         </Card>
       ) : (
         <EmptyState
-          title={filtered ? '没有符合条件的订单' : '还没有销售订单'}
-          description={filtered ? '换个条件试试。' : '新建订单，或者在商机详情里点“生成销售订单”。'}
+          title={filtered ? t('erp.noOrderMatches') : t('erp.noSales')}
+          description={filtered ? t('common.tryOtherFilters') : t('erp.noSalesHint')}
         />
       )}
       <SalesOrderFormDialog open={creating} onOpenChange={setCreating} onSaved={(o) => router.push(`/erp/sales-orders/view?id=${o.id}`)} />

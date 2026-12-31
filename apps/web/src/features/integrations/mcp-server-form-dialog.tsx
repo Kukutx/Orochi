@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import type { McpApprovalMode, McpServerDto, SaveMcpServerRequest } from '@ainative/api-client';
+import { rich, t } from '@ainative/i18n';
 import { Icons } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -77,11 +78,11 @@ function McpServerForm({ server, onClose, onSaved }: { server?: McpServerDto; on
       await queryClient.invalidateQueries({ queryKey: ['integrations'] });
       await queryClient.invalidateQueries({ queryKey: queryKeys.actions });
       if (saved.lastError && !saved.toolsRefreshedAt) {
-        toast.warning(`已保存，但暂时连不上服务：${saved.lastError}`);
+        toast.warning(t('integrations.savedUnreachable', { error: saved.lastError }));
       } else if (saved.lastError) {
-        toast.warning(`已保存，但刷新工具失败，沿用上次的工具列表：${saved.lastError}`);
+        toast.warning(t('integrations.savedNotRefreshed', { error: saved.lastError }));
       } else {
-        toast.success(`已保存，读取到 ${saved.tools.length} 个工具`);
+        toast.success(t('integrations.savedWithTools', { count: saved.tools.length }));
       }
 
       onSaved?.(saved);
@@ -100,17 +101,17 @@ function McpServerForm({ server, onClose, onSaved }: { server?: McpServerDto; on
       }}
     >
       <DialogHeader>
-        <DialogTitle>{server ? `编辑「${server.name}」` : '接入外部服务'}</DialogTitle>
-        <DialogDescription>填写支持 MCP（Streamable HTTP）的服务地址。保存时会连接服务读取工具列表，之后智能体、对话和工作流都能使用这些工具。</DialogDescription>
+        <DialogTitle>{server ? t('workflows.editTitle', { name: server.name }) : t('integrations.connectService')}</DialogTitle>
+        <DialogDescription>{t('integrations.connectHint')}</DialogDescription>
       </DialogHeader>
       <div className='grid items-start gap-4 sm:grid-cols-2'>
         <div className='grid gap-2'>
-          <Label htmlFor='mcp-name'>名称</Label>
-          <Input id='mcp-name' value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} placeholder='例如 GitHub' />
+          <Label htmlFor='mcp-name'>{t('common.name')}</Label>
+          <Input id='mcp-name' value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} placeholder={t('integrations.nameExample')} />
           <FieldMessage message={fieldError(errors, 'name')} />
         </div>
         <div className='grid gap-2'>
-          <Label htmlFor='mcp-key'>标识</Label>
+          <Label htmlFor='mcp-key'>{t('common.key')}</Label>
           <Input
             id='mcp-key'
             className='font-mono'
@@ -119,41 +120,41 @@ function McpServerForm({ server, onClose, onSaved }: { server?: McpServerDto; on
             required
             maxLength={20}
             pattern='[a-z][a-z0-9]{1,19}'
-            title='2 到 20 个小写字母或数字，以字母开头'
+            title={t('integrations.keyRule')}
             placeholder='github'
           />
           <FieldMessage message={fieldError(errors, 'key')} />
           {fieldError(errors, 'key') ? null : (
             <p className='text-muted-foreground text-xs'>
-              工具的动作标识是 <code className='font-mono whitespace-nowrap'>mcp.{key || '标识'}.工具名</code>，工作流按它引用。
+              {rich('integrations.keyHint', { code: (text) => <code key='code' className='font-mono whitespace-nowrap'>{text}</code> }, { key: key || t('integrations.sampleKey') })}
             </p>
           )}
         </div>
       </div>
       <div className='grid gap-2'>
-        <Label htmlFor='mcp-url'>服务地址</Label>
+        <Label htmlFor='mcp-url'>{t('integrations.address')}</Label>
         <Input id='mcp-url' className='font-mono' type='url' value={url} onChange={(e) => setUrl(e.target.value)} required maxLength={2000} placeholder='https://example.com/mcp' />
         <FieldMessage message={fieldError(errors, 'url')} />
       </div>
       <div className='grid gap-2'>
-        <Label>请求头</Label>
+        <Label>{t('integrations.headers')}</Label>
         {headers.map((header) => (
           <div key={header.uid} className='flex gap-2'>
             <Input
-              aria-label='请求头名称'
+              aria-label={t('integrations.headerName')}
               className='w-40 shrink-0 font-mono sm:w-48'
               value={header.name}
               placeholder='Authorization'
               onChange={(e) => updateHeader(header.uid, { name: e.target.value })}
             />
             <Input
-              aria-label='请求头的值'
+              aria-label={t('integrations.headerValue')}
               className='min-w-0 font-mono'
               value={header.value}
               placeholder='Bearer {{ secrets.GITHUB_TOKEN }}'
               onChange={(e) => updateHeader(header.uid, { value: e.target.value })}
             />
-            <Button type='button' size='icon' variant='ghost' aria-label='删除请求头' onClick={() => setHeaders((list) => list.filter((h) => h.uid !== header.uid))}>
+            <Button type='button' size='icon' variant='ghost' aria-label={t('integrations.removeHeader')} onClick={() => setHeaders((list) => list.filter((h) => h.uid !== header.uid))}>
               <Icons.close className='size-4' />
             </Button>
           </div>
@@ -161,16 +162,16 @@ function McpServerForm({ server, onClose, onSaved }: { server?: McpServerDto; on
         <div>
           <Button type='button' variant='ghost' size='sm' className='-ml-2' onClick={() => setHeaders((list) => [...list, { uid: nextUid(), name: '', value: '' }])}>
             <Icons.add className='size-4' />
-            添加请求头
+            {t('integrations.addHeader')}
           </Button>
         </div>
         <p className='text-muted-foreground text-xs'>
-          令牌请先存进「密钥」，再写成 <code className='font-mono whitespace-nowrap'>{'Bearer {{ secrets.名称 }}'}</code>。密钥只在连接服务时解密，页面上和返回结果里都看不到明文。
+          {rich('integrations.headerHint', { code: (text) => <code key='code' className='font-mono whitespace-nowrap'>{text}</code> }, { reference: `Bearer {{ secrets.${t('integrations.sampleName')} }}` })}
         </p>
         <FieldMessage message={fieldError(errors, 'headers')} />
       </div>
       <div className='grid gap-2'>
-        <Label>智能体调用时</Label>
+        <Label>{t('integrations.whenAgentsUse')}</Label>
         <Select value={approval} onValueChange={(v) => setApproval(v as McpApprovalMode)}>
           <SelectTrigger className='w-full'>
             <SelectValue />
@@ -183,27 +184,27 @@ function McpServerForm({ server, onClose, onSaved }: { server?: McpServerDto; on
             ))}
           </SelectContent>
         </Select>
-        <p className='text-muted-foreground text-xs'>{mcpApprovalMode[approval].hint}成员在界面和对话里调用时不需要审批。</p>
+        <p className='text-muted-foreground text-xs'>{t('integrations.approvalHint', { hint: mcpApprovalMode[approval].hint })}</p>
       </div>
       <div className='grid gap-2'>
-        <Label htmlFor='mcp-description'>说明</Label>
-        <Textarea id='mcp-description' value={description} onChange={(e) => setDescription(e.target.value)} rows={2} maxLength={1000} placeholder='这个服务用来做什么（可选）' />
+        <Label htmlFor='mcp-description'>{t('common.description')}</Label>
+        <Textarea id='mcp-description' value={description} onChange={(e) => setDescription(e.target.value)} rows={2} maxLength={1000} placeholder={t('integrations.purposeHint')} />
         <FieldMessage message={fieldError(errors, 'description')} />
       </div>
       <label className='flex items-center justify-between gap-4 rounded-md border p-3 text-sm'>
         <span>
-          <span className='font-medium'>启用</span>
-          <span className='text-muted-foreground block text-xs'>停用后它的工具不再出现在动作列表里，引用它的工作流步骤会失败。</span>
+          <span className='font-medium'>{t('common.enable')}</span>
+          <span className='text-muted-foreground block text-xs'>{t('integrations.disableHint')}</span>
         </span>
         <Switch checked={enabled} onCheckedChange={setEnabled} />
       </label>
       <DialogFooter>
         <Button type='button' variant='outline' onClick={onClose}>
-          取消
+          {t('common.cancel')}
         </Button>
         <Button type='submit' disabled={save.isPending}>
           {save.isPending ? <Icons.spinner className='animate-spin' /> : null}
-          {save.isPending ? '正在连接…' : server ? '保存' : '接入'}
+          {save.isPending ? t('integrations.connecting') : server ? t('common.save') : t('integrations.connect')}
         </Button>
       </DialogFooter>
     </form>
