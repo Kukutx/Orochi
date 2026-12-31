@@ -196,6 +196,43 @@ public sealed class ClusterTests(PostgresFixture postgres) : IntegrationTest(pos
     }
 
     [Fact]
+    public async Task Exhausted_workflow_run_found_in_the_middle_of_a_recovery_is_not_resumed()
+    {
+        var auth = await RegisterAsync();
+        using var client = Client(auth.AccessToken);
+        var workflow = await PostAsync<WorkflowDto>(client, "/api/workflows", new SaveWorkflowRequest
+        {
+            Name = "扫描途中失联",
+            Trigger = new WorkflowTriggerDto { Kind = WorkflowTriggerKind.Manual },
+            Steps = [new WorkflowStep { Key = "a", Name = "建任务", Kind = WorkflowStepKind.Action, ActionKey = "tasks.create", Input = Json("""{ "title": "不该执行" }""") }],
+        });
+        var peerId = await FakeInstanceAsync();
+        var locked = await InsertWorkflowRunAsync(auth, workflow, peerId, WorkflowRunRecovery.MaxInterruptions - 1);
+
+        // 锁住第一条运行再让它的实例失联：恢复扫描停在“判失败”那条语句上，此时插入的运行只有后面的“放回队列”看得到。
+        var late = await WithDbAsync(async db =>
+        {
+            await using var transaction = await db.Database.BeginTransactionAsync(Ct);
+            await db.Database.ExecuteSqlAsync($"SELECT 1 FROM workflow_runs WHERE id = {locked} FOR UPDATE", Ct);
+            await ExpireInstanceAsync(peerId);
+            await EventuallyAsync(
+                () => WithDbAsync(other => other.Database.SqlQuery<int>($"""
+                    SELECT count(*)::int AS "Value" FROM pg_stat_activity
+                    WHERE datname = current_database() AND wait_event_type = 'Lock' AND query LIKE '%UPDATE workflow_runs%Failed%'
+                    """).SingleAsync(Ct)),
+                waiting => waiting > 0);
+            var id = await InsertWorkflowRunAsync(auth, workflow, Guid.NewGuid(), WorkflowRunRecovery.MaxInterruptions - 1);
+            await transaction.RollbackAsync(Ct);
+            return id;
+        });
+
+        var run = await EventuallyAsync(() => WorkflowRunAsync(late), r => r.IsFinished);
+        run.Status.Should().Be(WorkflowRunStatus.Failed);
+        run.InterruptionCount.Should().Be(WorkflowRunRecovery.MaxInterruptions);
+        (await GetAsync<PagedResult<WorkItemDto>>(client, "/api/work-items")).Items.Should().NotContain(t => t.Title == "不该执行");
+    }
+
+    [Fact]
     public async Task Approval_executed_by_a_lost_instance_is_flagged_without_waiting_for_the_grace_period()
     {
         var auth = await RegisterAsync();
