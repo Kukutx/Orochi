@@ -46,7 +46,7 @@
     "unknownPermissions": "以下权限不在当前的功能目录里，会原样保留：",
     "removePermission": "移除权限 {feature}",
     "shownOf": "只显示前 {shown} 个，共 {total} 个。",
-    "image": "图片：",
+    "image": "图片：{name}",
     "pageOf": "第 {page} / {pages} 页，共 {total} 条",
     "previousPage": "上一页",
     "nextPage": "下一页",
@@ -383,6 +383,6 @@
     "missingKey": "缺少密钥",
     "kind": "类型 {kind}",
     "language": "语言",
-    "languageHint": "没有自己选语言的成员看到的界面语言，自动化和智能体写下的提示也用它。成员在账号菜单里选自己的语言。已有的内容不会翻译。"
+    "languageHint": "没有自己选语言的成员看到的界面语言。成员在账号菜单里选自己的语言。已有的内容不会翻译。"
   }
 }

@@ -60,7 +60,7 @@ export interface MessageParams {
   'app.unknownPermissions': undefined;
   'app.removePermission': { feature: string | number };
   'app.shownOf': { shown: string | number; total: string | number };
-  'app.image': undefined;
+  'app.image': { name: string | number };
   'app.pageOf': { page: string | number; pages: string | number; total: string | number };
   'app.previousPage': undefined;
   'app.nextPage': undefined;

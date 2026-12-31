@@ -35,6 +35,8 @@ test('numbers and dates take the region of the device when it speaks the languag
   assert.equal(formatNumber(1234.5), (1234.5).toLocaleString('it-CH'));
   applyMessages('en', texts({}, 'en-GB'), ['it-CH']);
   assert.equal(formatDay(day), '04/03/2026');
+  applyMessages('en', texts({}, 'en-GB'), ['zh-CN', 'zh', 'en']);
+  assert.equal(formatDay(day), '04/03/2026', 'a tag without a region does not stand for the USA');
 });
 
 test('a wanted language finds the file that speaks it', () => {
@@ -53,7 +55,7 @@ test('every text of every language can be formatted', () => {
         for (const name of Object.keys(group)) {
           const any = new Proxy({}, { get: (_, name) => (typeof name === 'string' ? 2 : undefined), has: () => true, getOwnPropertyDescriptor: () => ({ configurable: true, enumerable: true, value: 2 }) });
           const text = group[name].includes('<') ? '' : say(`${area}.${name}` as MessageKey, any as Record<string, number>);
-          assert.ok(!text.includes('{'), `${file} ${area}.${name}: ${text}`);
+          assert.ok(!text.includes('{') || group[name].includes("'{"), `${file} ${area}.${name}: ${text}`);
         }
       }
     }

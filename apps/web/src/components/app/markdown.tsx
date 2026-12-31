@@ -99,7 +99,7 @@ const components: Components = {
   img: ({ src, alt }) =>
     typeof src === 'string' && src ? (
       <a href={src} target='_blank' rel='noreferrer' className='text-primary underline underline-offset-4'>
-        {t('app.image')}{alt || src}
+        {t('app.image', { name: alt || String(src) })}
       </a>
     ) : null,
 };

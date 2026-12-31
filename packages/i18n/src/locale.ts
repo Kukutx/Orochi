@@ -52,18 +52,32 @@ export function subscribeLocale(onChange: () => void) {
 /** Puts texts that are already loaded in use. Apps call `loadLocale`. */
 export function applyMessages(locale: Locale, messages: Messages, deviceLanguages: readonly string[] = []) {
   wanted = locale;
-  current = { locale, messages, formats: deviceLanguages.find((tag) => sameLanguage(tag, locale)) ?? messages.meta.formats };
+  current = { locale, messages, formats: deviceLanguages.find((tag) => sameLanguage(tag, locale) && hasRegion(tag)) ?? messages.meta.formats };
   listeners.forEach((listener) => listener());
 }
 
-/** Loads a language and switches to it. When a later call asks for another one meanwhile, the later one wins. */
+/**
+ * Loads a language and switches to it. When a later call asks for another one meanwhile, the later one wins.
+ * When its file does not arrive, the language in use stays: a sign-in or a change of workspace does not fail because of it.
+ * It fails only while no language has loaded at all.
+ */
 export async function loadLocale(locale: Locale, deviceLanguages: readonly string[] = []) {
   wanted = locale;
   if (current?.locale === locale) {
     return;
   }
 
-  const messages = (await loaders[locale]()).default as unknown as Messages;
+  let messages: Messages;
+  try {
+    messages = (await loaders[locale]().catch(loaders[locale])).default as unknown as Messages;
+  } catch (error) {
+    if (current) {
+      return;
+    }
+
+    throw error;
+  }
+
   if (wanted === locale) {
     applyMessages(locale, messages, deviceLanguages);
   }
@@ -83,6 +97,11 @@ export function matchLocale(tags: readonly (string | null | undefined)[]): Local
 
 /** What a language calls itself, for the menus: these names are not translated. */
 export { names as localeNames } from './generated';
+
+/** `en` alone would mean the formats of the USA. */
+function hasRegion(tag: string) {
+  return tag.split('-').slice(1).some((part) => /^([a-z]{2}|\d{3})$/i.test(part));
+}
 
 function sameLanguage(a: string, b: string) {
   return a.split('-')[0].toLowerCase() === b.split('-')[0].toLowerCase();

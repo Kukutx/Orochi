@@ -33,7 +33,7 @@
     "me": "Io",
     "lightMode": "Tema chiaro",
     "darkMode": "Tema scuro",
-    "notSelected": "Nessuna scelta",
+    "notSelected": "Nessuna selezione",
     "latestFailed": "Impossibile caricare la versione più recente: {error}",
     "editConflict": "Qualcun altro ha apportato modifiche mentre lavoravi, quindi il salvataggio non è avvenuto ({subject})",
     "editConflictHint": "Puoi caricare la versione più recente, perdendo le tue modifiche, oppure sovrascrivere quelle dell’altra persona con le tue.",
@@ -46,7 +46,7 @@
     "unknownPermissions": "Questi permessi non sono nell’elenco attuale e vengono mantenuti così come sono:",
     "removePermission": "Rimuovi il permesso {feature}",
     "shownOf": "Vengono mostrati i primi {shown} di {total}.",
-    "image": "Immagine: ",
+    "image": "Immagine: {name}",
     "pageOf": "Pagina {page} di {pages}, {total} in totale",
     "previousPage": "Pagina precedente",
     "nextPage": "Pagina successiva",
@@ -81,9 +81,9 @@
     "register": "Registrati",
     "registrationClosed": "Registrazione chiusa",
     "registrationClosedHint": "Su questo sito non è possibile creare nuovi spazi. Chiedi a un amministratore di aggiungerti a uno spazio esistente, poi accedi con l’email e la password che ti comunica.",
-    "goToLogin": "Vai all’accesso",
+    "goToLogin": "Vai alla pagina di accesso",
     "createWorkspace": "Crea uno spazio di lavoro",
-    "createWorkspaceHint": "Lo spazio viene creato subito, con un assistente capo AI già pronto.",
+    "createWorkspaceHint": "Lo spazio viene creato subito, con un assistente AI principale già pronto.",
     "registerSubmit": "Crea lo spazio",
     "yourName": "Il tuo nome",
     "namePlaceholder": "Maria Rossi",
@@ -139,11 +139,11 @@
     "request": "La richiesta non è riuscita ({status}). Riprova più tardi."
   },
   "labels": {
-    "agentStatus.idle": "In attesa",
+    "agentStatus.idle": "Libero",
     "agentStatus.running": "Al lavoro",
     "agentStatus.paused": "In pausa",
     "agentStatus.error": "Errore",
-    "agentStatus.terminated": "Dismesso",
+    "agentStatus.terminated": "Terminato",
     "workItemStatus.backlog": "Da pianificare",
     "workItemStatus.todo": "Da fare",
     "workItemStatus.in_progress": "In corso",
@@ -227,7 +227,7 @@
     "customFieldType.long_text": "Testo lungo",
     "customFieldType.long_text.hint": "Più righe, fino a 20.000 caratteri",
     "customFieldType.number": "Numero",
-    "customFieldType.number.hint": "Anche con decimali e negativo",
+    "customFieldType.number.hint": "Sono ammessi decimali e numeri negativi",
     "customFieldType.date": "Data",
     "customFieldType.date.hint": "Giorno, mese e anno",
     "customFieldType.select": "Scelta singola",
@@ -383,6 +383,6 @@
     "missingKey": "Chiave mancante",
     "kind": "Tipo: {kind}",
     "language": "Lingua",
-    "languageHint": "È la lingua di chi non ne ha scelta una propria e degli avvisi scritti da agenti e automazioni. Ognuno sceglie la propria nel menu dell’account. I contenuti esistenti non vengono tradotti."
+    "languageHint": "È la lingua di chi non ne ha scelta una propria. Ognuno sceglie la propria nel menu dell’account. I contenuti esistenti non vengono tradotti."
   }
 }

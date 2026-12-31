@@ -46,7 +46,7 @@
     "unknownPermissions": "These permissions are not in the current list and are kept as they are:",
     "removePermission": "Remove permission {feature}",
     "shownOf": "Showing the first {shown} of {total}.",
-    "image": "Image: ",
+    "image": "Image: {name}",
     "pageOf": "Page {page} of {pages}, {total} in total",
     "previousPage": "Previous page",
     "nextPage": "Next page",
@@ -83,7 +83,7 @@
     "registrationClosedHint": "New workspaces cannot be created on this site. Ask an administrator to add you to an existing one, then sign in with the email and password they give you.",
     "goToLogin": "Go to sign-in",
     "createWorkspace": "Create a workspace",
-    "createWorkspaceHint": "Your workspace is set up right away, with an AI chief assistant ready to help.",
+    "createWorkspaceHint": "Your workspace is set up right away, with a lead AI assistant ready to help.",
     "registerSubmit": "Create workspace",
     "yourName": "Your name",
     "namePlaceholder": "Alex Smith",
@@ -383,6 +383,6 @@
     "missingKey": "Key missing",
     "kind": "Type: {kind}",
     "language": "Language",
-    "languageHint": "What members see who have not chosen a language of their own, and what agents and automations write their notices in. Members choose theirs in the account menu. Existing content is not translated."
+    "languageHint": "What members see who have not chosen a language of their own. Members choose theirs in the account menu. Existing content is not translated."
   }
 }

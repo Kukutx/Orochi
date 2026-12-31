@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { sessionCan, type AuthResponse, type SessionDto } from '@ainative/api-client';
+import { getLocale, matchLocale } from '@ainative/i18n';
 import { api } from '@/lib/api';
 import { adoptLocale } from '@/lib/locale';
 import type { IdentityStore } from '@/lib/identity';
@@ -23,6 +24,8 @@ interface SessionContextValue {
   signOut: () => void;
   /** The language this member wants; null follows the workspace. */
   setLanguage: (language: string | null) => Promise<void>;
+  /** Draws the page in a language that has been saved, for example by whoever changed that of the workspace. */
+  showLanguage: (language: string) => Promise<void>;
   /** 切换空间；等待期间已经退出或换人登录时不切换，返回 false。 */
   switchTenant: (tenantId: string) => Promise<boolean>;
   can: (feature: string) => boolean;
@@ -87,16 +90,28 @@ export function SessionProvider({ token, identities, children }: SessionProvider
     [identities],
   );
 
-  const setLanguage = useCallback(
-    async (language: string | null) => {
-      const saved = await api.auth.setLanguage({ language: language ?? undefined });
+  const showLanguage = useCallback(
+    async (language: string) => {
+      if (matchLocale([language]) === getLocale()) {
+        // For example "same as the workspace" when that is the same language: nothing on the page changes.
+        return;
+      }
+
       // Titles of modules and actions, stage names and the like came from the server in the old language.
       await whenSubmitted(queryClient);
       queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== queryKeys.session[0] });
-      queryClient.setQueryData(queryKeys.session, saved);
-      await adoptLocale(saved.language);
+      await adoptLocale(language);
     },
     [queryClient],
+  );
+
+  const setLanguage = useCallback(
+    async (language: string | null) => {
+      const saved = await api.auth.setLanguage({ language: language ?? undefined });
+      queryClient.setQueryData(queryKeys.session, saved);
+      await showLanguage(saved.language);
+    },
+    [queryClient, showLanguage],
   );
 
   const switchTenant = useCallback(
@@ -129,10 +144,11 @@ export function SessionProvider({ token, identities, children }: SessionProvider
       signIn,
       signOut: signOutToken,
       setLanguage,
+      showLanguage,
       switchTenant,
       can: (feature) => sessionCan(session, feature),
     }),
-    [token, session, isPending, error, refetch, retrying, hydrated, signIn, setLanguage, switchTenant],
+    [token, session, isPending, error, refetch, retrying, hydrated, signIn, setLanguage, showLanguage, switchTenant],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
