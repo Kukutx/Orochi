@@ -215,7 +215,7 @@ function Explorer({
       ) : null}
       <Card>
         <CardContent className='grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
-          <div className='grid gap-2'>
+          <div className='grid min-w-0 grid-cols-1 gap-2'>
             <Label>{t('nouns.metric')}</Label>
             <Select
               value={metric.key}
@@ -245,7 +245,7 @@ function Explorer({
               </SelectContent>
             </Select>
           </div>
-          <div className='grid gap-2'>
+          <div className='grid min-w-0 grid-cols-1 gap-2'>
             <Label>{t('analytics.splitBy')}</Label>
             <Select value={state.breakdown} onValueChange={(breakdown) => update({ breakdown })} disabled={!metric.dimensions.length}>
               <SelectTrigger className='w-full'>
@@ -261,7 +261,7 @@ function Explorer({
               </SelectContent>
             </Select>
           </div>
-          <div className='grid gap-2'>
+          <div className='grid min-w-0 grid-cols-1 gap-2'>
             <Label>{t('analytics.range')}</Label>
             <Select
               value={state.range}
@@ -284,7 +284,7 @@ function Explorer({
               </SelectContent>
             </Select>
           </div>
-          <div className='grid gap-2'>
+          <div className='grid min-w-0 grid-cols-1 gap-2'>
             <Label>{t('analytics.granularityAndChart')}</Label>
             <div className='flex gap-2'>
               <Select value={state.interval} onValueChange={(interval) => update({ interval: interval as AnalyticsInterval })}>
@@ -319,18 +319,18 @@ function Explorer({
           </div>
           {custom ? (
             <div className='grid grid-cols-2 gap-2 sm:col-span-2'>
-              <div className='grid gap-2'>
+              <div className='grid min-w-0 grid-cols-1 gap-2'>
                 <Label htmlFor='explore-from'>{t('common.startDate')}</Label>
                 <Input id='explore-from' type='date' value={state.from} max={state.to || undefined} onChange={(e) => update({ from: e.target.value })} />
               </div>
-              <div className='grid gap-2'>
+              <div className='grid min-w-0 grid-cols-1 gap-2'>
                 <Label htmlFor='explore-to'>{t('analytics.endDate')}</Label>
                 <Input id='explore-to' type='date' value={state.to} min={state.from || undefined} onChange={(e) => update({ to: e.target.value })} />
               </div>
             </div>
           ) : null}
           {result && (result.currencies.length > 1 || state.currency !== AUTO) ? (
-            <div className='grid gap-2'>
+            <div className='grid min-w-0 grid-cols-1 gap-2'>
               <Label>{t('common.currency')}</Label>
               <Select value={state.currency} onValueChange={(currency) => update({ currency })}>
                 <SelectTrigger className='w-full'>
