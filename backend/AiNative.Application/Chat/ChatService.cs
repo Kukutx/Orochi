@@ -338,7 +338,7 @@ internal sealed class ChatTurnRunner(
     private static string GeneralAssistantPrompt(string userName)
     {
         var sb = new StringBuilder();
-        sb.AppendLine($"你是 AI Native 平台的工作台助手，正在与成员 {userName} 对话。");
+        sb.AppendLine($"你是 {PlatformInfo.Name} 平台的工作台助手，正在与成员 {userName} 对话。");
         sb.AppendLine("""
             - 你可以通过工具查询和操作平台数据（任务、智能体团队等），权限与该成员在界面上的权限完全一致。
             - 需要动手时直接调用工具，完成后用简短的话说明结果；涉及多步操作先说明计划。

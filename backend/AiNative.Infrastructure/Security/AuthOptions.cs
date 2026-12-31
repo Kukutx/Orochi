@@ -7,6 +7,7 @@ public sealed class AuthOptions
 {
     public const string SectionName = "Auth";
 
+    /// <summary>Not the product name: changing the issuer or the audience signs everyone out.</summary>
     public string Issuer { get; set; } = "ai-native-platform";
 
     public string Audience { get; set; } = "ai-native-platform";
