@@ -62,7 +62,7 @@
     "approvalActionsHint": "招聘智能体始终需要审批；这里可以额外要求其他动作也先经过你同意。",
     "hireButton": "招聘",
     "emptyHintMobile": "在网页端招聘智能体，或者在对话里让首席助理帮你招一位。",
-    "everyHours": "每 {hours} 小时",
+    "everyHours": "每 {hours, plural, other {#}} 小时",
     "everyMinutes": "每 {minutes} 分钟",
     "everySeconds": "每 {seconds} 秒",
     "latestError": "最近一次出错：{error}",
@@ -77,7 +77,8 @@
     "approvalActionsLine": "需要审批的动作：{actions}",
     "joinedAt": "加入于 {date}",
     "noRunsHint": "还没有执行记录。给它指派任务后，它会醒来工作并在这里留下记录。",
-    "allRuns": "查看全部 {total} 条"
+    "allRuns": "查看全部 {total} 条",
+    "modelAndBudget": "{model} · 本月 {spent} / {budget}"
   },
   "analytics": {
     "percentagePoints": "{change} 个百分点",
@@ -841,7 +842,6 @@
     "orderedOnDate": "下单 {date}",
     "statusAndDate": "{status} · 下单 {date}",
     "onHandAndReserved": "现有 {onHand} · 已预留 {reserved}",
-    "reorder": "需补货",
     "allProducts": "全部产品",
     "emptyMobileHint": "在网页端新建，或者在对话里让智能体帮你下单、录入。",
     "priceAndCost": "售价 {price} · 采购价 {cost}",
@@ -1195,7 +1195,20 @@
     "toolStatus.needs_confirmation": "等你确认",
     "toolStatus.expired": "没有确认，已作废",
     "toolStatus.declined": "未执行",
-    "toolStatus.unknown": "已确认，还没有结果"
+    "toolStatus.unknown": "已确认，还没有结果",
+    "crmDealFilter.open": "进行中",
+    "crmDealFilter.won": "赢单",
+    "crmDealFilter.lost": "输单",
+    "erpSalesOrderFilter.draft": "草稿",
+    "erpSalesOrderFilter.confirmed": "待发货",
+    "erpSalesOrderFilter.partially_shipped": "部分发货",
+    "erpSalesOrderFilter.shipped": "已发货",
+    "erpSalesOrderFilter.cancelled": "已取消",
+    "erpPurchaseOrderFilter.draft": "草稿",
+    "erpPurchaseOrderFilter.ordered": "待收货",
+    "erpPurchaseOrderFilter.partially_received": "部分到货",
+    "erpPurchaseOrderFilter.received": "已入库",
+    "erpPurchaseOrderFilter.cancelled": "已取消"
   },
   "mobile": {
     "agentsHint": "你的 AI 员工：状态、岗位职责和本月花费",

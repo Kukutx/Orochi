@@ -82,7 +82,7 @@ export default function WorkflowRunScreen() {
               title: t('workflows.cancelRunTitle'),
               message: t('workflows.cancelRunHint'),
               confirmText: t('workflows.cancelRun'),
-              cancelText: t('erp.keepOrder'),
+              cancelText: t('workflows.keepRunning'),
               destructive: true,
               onConfirm: () => cancel.mutate(),
             })

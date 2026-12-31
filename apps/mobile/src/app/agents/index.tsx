@@ -53,8 +53,9 @@ export default function AgentsScreen() {
                 </Text>
               ) : null}
               <Muted>
-                {t('agents.modelAndSpend', { model: item.model, spent: formatUsd(item.spentThisMonthUsd) })}
-                {item.monthlyBudgetUsd > 0 ? ` / ${formatUsd(item.monthlyBudgetUsd)}` : ''}
+                {item.monthlyBudgetUsd > 0
+                  ? t('agents.modelAndBudget', { model: item.model, spent: formatUsd(item.spentThisMonthUsd), budget: formatUsd(item.monthlyBudgetUsd) })
+                  : t('agents.modelAndSpend', { model: item.model, spent: formatUsd(item.spentThisMonthUsd) })}
               </Muted>
             </Pressable>
           );

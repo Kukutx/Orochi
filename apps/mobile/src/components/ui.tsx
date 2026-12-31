@@ -98,8 +98,8 @@ export function Empty({ title, hint }: { title: string; hint?: string }) {
 }
 
 const styles = StyleSheet.create({
-  button: { height: 46, borderRadius: 10, borderWidth: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
-  buttonText: { fontSize: 15, fontWeight: '600' },
+  button: { height: 46, borderRadius: 10, borderWidth: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
+  buttonText: { fontSize: 15, fontWeight: '600', textAlign: 'center' },
   field: { gap: 6 },
   label: { fontSize: 14, fontWeight: '500' },
   input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15 },

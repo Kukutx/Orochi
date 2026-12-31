@@ -111,7 +111,7 @@ export const wakeupSource: Record<WakeupSource, string> = {
 /** 美元金额（模型花费）：不足 1 美元时保留 4 位小数。 */
 export function formatUsd(value: number) {
   const digits = value >= 1 || value === 0 ? 2 : 4;
-  return `$${formatNumber(value, { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
+  return formatNumber(value, { style: 'currency', currency: 'USD', currencyDisplay: 'narrowSymbol', minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 
 export const approvalStatus: Record<ApprovalStatus, string> = {
@@ -173,6 +173,13 @@ export const crmDealStatus: Record<CrmDealStatus, string> = {
   get lost() { return t('labels.crmDealStatus.lost'); },
 };
 
+/** The status as a filter: it stands for many, which is another word in some languages. */
+export const crmDealFilter: Record<CrmDealStatus, string> = {
+  get open() { return t('labels.crmDealFilter.open'); },
+  get won() { return t('labels.crmDealFilter.won'); },
+  get lost() { return t('labels.crmDealFilter.lost'); },
+};
+
 export const crmActivityKind: Record<CrmActivityKind, string> = {
   get note() { return t('labels.crmActivityKind.note'); },
   get call() { return t('labels.crmActivityKind.call'); },
@@ -195,6 +202,22 @@ export const erpPurchaseOrderStatus: Record<ErpPurchaseOrderStatus, string> = {
   get partially_received() { return t('labels.erpPurchaseOrderStatus.partially_received'); },
   get received() { return t('labels.erpPurchaseOrderStatus.received'); },
   get cancelled() { return t('labels.erpPurchaseOrderStatus.cancelled'); },
+};
+
+export const erpSalesOrderFilter: Record<ErpSalesOrderStatus, string> = {
+  get draft() { return t('labels.erpSalesOrderFilter.draft'); },
+  get confirmed() { return t('labels.erpSalesOrderFilter.confirmed'); },
+  get partially_shipped() { return t('labels.erpSalesOrderFilter.partially_shipped'); },
+  get shipped() { return t('labels.erpSalesOrderFilter.shipped'); },
+  get cancelled() { return t('labels.erpSalesOrderFilter.cancelled'); },
+};
+
+export const erpPurchaseOrderFilter: Record<ErpPurchaseOrderStatus, string> = {
+  get draft() { return t('labels.erpPurchaseOrderFilter.draft'); },
+  get ordered() { return t('labels.erpPurchaseOrderFilter.ordered'); },
+  get partially_received() { return t('labels.erpPurchaseOrderFilter.partially_received'); },
+  get received() { return t('labels.erpPurchaseOrderFilter.received'); },
+  get cancelled() { return t('labels.erpPurchaseOrderFilter.cancelled'); },
 };
 
 export const erpMovementKind: Record<ErpStockMovementKind, string> = {

@@ -69,7 +69,7 @@ function KnowledgeScreen() {
                 <Text style={{ color: p.text, fontWeight: '600', flexShrink: 1 }} numberOfLines={1}>
                   {item.sourceKind === 'document' ? t('knowledge.quotedTitle', { title: item.title }) : item.title}
                 </Text>
-                <Muted>{[item.semanticMatch ? t('knowledge.byMeaning') : null, item.keywordMatch ? t('knowledge.byWords') : null].filter(Boolean).join('+')}</Muted>
+                <Muted>{t('knowledge.matchedBy', { ways: [item.semanticMatch ? t('knowledge.byMeaning') : null, item.keywordMatch ? t('knowledge.byWords') : null].filter(Boolean).join(' + ') })}</Muted>
               </View>
               <Text style={{ color: p.text, fontSize: 14, lineHeight: 20 }} numberOfLines={4}>
                 {item.content}

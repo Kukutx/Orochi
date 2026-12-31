@@ -32,7 +32,7 @@ export default function SalesOrderScreen() {
   const manage = sessionCan(session.data, 'erp.sales');
   const started = order.status === 'partially_shipped' || order.status === 'shipped';
   const ask = (title: string, message: string, action: Transition) =>
-    confirm({ title, message, cancelText: t('common.notYet'), onConfirm: () => transition.mutate(action) });
+    confirm({ title, message, confirmText: title, cancelText: t('common.notYet'), onConfirm: () => transition.mutate(action) });
 
   return (
     <ScrollView style={{ backgroundColor: p.background }} contentContainerStyle={styles.container}>

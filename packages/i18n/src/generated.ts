@@ -76,7 +76,7 @@ export interface MessageParams {
   'agents.approvalActionsHint': undefined;
   'agents.hireButton': undefined;
   'agents.emptyHintMobile': undefined;
-  'agents.everyHours': { hours: string | number };
+  'agents.everyHours': { hours: number };
   'agents.everyMinutes': { minutes: string | number };
   'agents.everySeconds': { seconds: string | number };
   'agents.latestError': { error: string | number };
@@ -92,6 +92,7 @@ export interface MessageParams {
   'agents.joinedAt': { date: string | number };
   'agents.noRunsHint': undefined;
   'agents.allRuns': { total: string | number };
+  'agents.modelAndBudget': { model: string | number; spent: string | number; budget: string | number };
   'analytics.percentagePoints': { change: string | number };
   'analytics.weekFrom': { day: string | number };
   'analytics.explore': undefined;
@@ -839,7 +840,6 @@ export interface MessageParams {
   'erp.orderedOnDate': { date: string | number };
   'erp.statusAndDate': { status: string | number; date: string | number };
   'erp.onHandAndReserved': { onHand: string | number; reserved: string | number };
-  'erp.reorder': undefined;
   'erp.allProducts': undefined;
   'erp.emptyMobileHint': undefined;
   'erp.priceAndCost': { price: string | number; cost: string | number };
@@ -1186,6 +1186,19 @@ export interface MessageParams {
   'labels.toolStatus.expired': undefined;
   'labels.toolStatus.declined': undefined;
   'labels.toolStatus.unknown': undefined;
+  'labels.crmDealFilter.open': undefined;
+  'labels.crmDealFilter.won': undefined;
+  'labels.crmDealFilter.lost': undefined;
+  'labels.erpSalesOrderFilter.draft': undefined;
+  'labels.erpSalesOrderFilter.confirmed': undefined;
+  'labels.erpSalesOrderFilter.partially_shipped': undefined;
+  'labels.erpSalesOrderFilter.shipped': undefined;
+  'labels.erpSalesOrderFilter.cancelled': undefined;
+  'labels.erpPurchaseOrderFilter.draft': undefined;
+  'labels.erpPurchaseOrderFilter.ordered': undefined;
+  'labels.erpPurchaseOrderFilter.partially_received': undefined;
+  'labels.erpPurchaseOrderFilter.received': undefined;
+  'labels.erpPurchaseOrderFilter.cancelled': undefined;
   'mobile.agentsHint': undefined;
   'mobile.runsHint': undefined;
   'mobile.projectsHint': undefined;

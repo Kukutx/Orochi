@@ -8,7 +8,7 @@ import { t } from '@ainative/i18n';
 import { TabGuard } from '@/components/tab-guard';
 import { Card, Chip, Empty, Muted } from '@/components/ui';
 import { getApi } from '@/lib/api';
-import { crmDealStatus, formatAmount, formatDate, formatTime, formatTotals } from '@/lib/labels';
+import { crmDealFilter, crmDealStatus, formatAmount, formatDate, formatTime, formatTotals } from '@/lib/labels';
 import { usePalette } from '@/lib/theme';
 
 type Segment = 'deals' | 'companies' | 'contacts';
@@ -149,7 +149,7 @@ function CrmScreen() {
                 ) : null}
                 <View style={styles.chips}>
                   {(Object.keys(crmDealStatus) as CrmDealStatus[]).map((s) => (
-                    <Chip key={s} label={crmDealStatus[s]} active={status === s} onPress={() => setStatus(s)} />
+                    <Chip key={s} label={crmDealFilter[s]} active={status === s} onPress={() => setStatus(s)} />
                   ))}
                 </View>
               </>

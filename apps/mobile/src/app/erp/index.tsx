@@ -6,7 +6,7 @@ import type { ErpPurchaseOrderStatus, ErpSalesOrderStatus } from '@ainative/api-
 import { t } from '@ainative/i18n';
 import { Card, Chip, Empty, Muted } from '@/components/ui';
 import { getApi } from '@/lib/api';
-import { erpPurchaseOrderStatus, erpSalesOrderStatus, formatAmount, formatDate, formatQuantity, formatTotals } from '@/lib/labels';
+import { erpPurchaseOrderFilter, erpPurchaseOrderStatus, erpSalesOrderFilter, erpSalesOrderStatus, formatAmount, formatDate, formatQuantity, formatTotals } from '@/lib/labels';
 import { usePalette } from '@/lib/theme';
 
 type Segment = 'sales' | 'purchase' | 'stock';
@@ -60,7 +60,7 @@ export default function ErpScreen() {
         return page.items.map((o) => ({
           id: o.id,
           title: `${o.number} · ${o.supplierName ?? t('nouns.supplier')}`,
-          lines: [`${erpPurchaseOrderStatus[o.status]} · ${o.expectedDate ? t('erp.expectedOn', { date: formatDate(o.expectedDate) }) : t('erp.orderedOnDate', { date: formatDate(o.orderDate) })}`],
+          lines: [`${erpPurchaseOrderStatus[o.status]} · ${o.expectedDate ? t('erp.expectedOn', { date: formatDate(o.expectedDate) }) : t('erp.orderedOnDate', { date: formatDate(o.orderDate) }).toLocaleLowerCase()}`],
           right: formatAmount(o.total, o.currency),
           href: { pathname: '/erp/purchase-orders/[id]', params: { id: o.id } },
         }));
@@ -113,7 +113,7 @@ export default function ErpScreen() {
                     <Text style={[styles.amount, { color: p.text }]}>{t('erp.orderCount', { count: summary.data.toShipSalesOrders })}</Text>
                   </View>
                   <View style={styles.summaryItem}>
-                    <Muted>{t('erp.reorder')}</Muted>
+                    <Muted>{t('erp.toReorder')}</Muted>
                     <Text style={[styles.amount, { color: summary.data.lowStockProducts ? p.warning : p.text }]}>{summary.data.lowStockProducts}</Text>
                   </View>
                 </View>
@@ -138,7 +138,7 @@ export default function ErpScreen() {
                   <Chip label={t('erp.notShipped')} active={salesStatus === 'pending'} onPress={() => setSalesStatus('pending')} />
                   <Chip label={t('common.all')} active={!salesStatus} onPress={() => setSalesStatus(undefined)} />
                   {(Object.keys(erpSalesOrderStatus) as ErpSalesOrderStatus[]).map((s) => (
-                    <Chip key={s} label={erpSalesOrderStatus[s]} active={salesStatus === s} onPress={() => setSalesStatus(s)} />
+                    <Chip key={s} label={erpSalesOrderFilter[s]} active={salesStatus === s} onPress={() => setSalesStatus(s)} />
                   ))}
                 </>
               ) : null}
@@ -147,7 +147,7 @@ export default function ErpScreen() {
                   <Chip label={t('erp.notReceived')} active={purchaseStatus === 'pending'} onPress={() => setPurchaseStatus('pending')} />
                   <Chip label={t('common.all')} active={!purchaseStatus} onPress={() => setPurchaseStatus(undefined)} />
                   {(Object.keys(erpPurchaseOrderStatus) as ErpPurchaseOrderStatus[]).map((s) => (
-                    <Chip key={s} label={erpPurchaseOrderStatus[s]} active={purchaseStatus === s} onPress={() => setPurchaseStatus(s)} />
+                    <Chip key={s} label={erpPurchaseOrderFilter[s]} active={purchaseStatus === s} onPress={() => setPurchaseStatus(s)} />
                   ))}
                 </>
               ) : null}

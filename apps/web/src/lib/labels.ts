@@ -291,6 +291,10 @@ export function formatTime(value?: string | null) {
   return formatDateTime(new Date(value));
 }
 
+/** What models cost is counted in US dollars, whatever the workspace's currency. */
+export const US_DOLLARS = { style: 'currency', currency: 'USD', currencyDisplay: 'narrowSymbol' } as const;
+
 export function formatUsd(value: number) {
-  return `$${value.toFixed(value < 1 ? 4 : 2)}`;
+  const digits = value < 1 ? 4 : 2;
+  return formatNumber(value, { ...US_DOLLARS, minimumFractionDigits: digits, maximumFractionDigits: digits });
 }

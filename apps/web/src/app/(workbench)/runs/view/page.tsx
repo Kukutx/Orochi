@@ -112,7 +112,7 @@ function RunDetail() {
           <Link href={`/agents/view?id=${run.agentId}`} className='hover:underline'>
             {run.agentName}
           </Link>
-          <span className='text-muted-foreground'> {t('runs.runTail')}</span>
+          <span className='text-muted-foreground'>{t('runs.runTail')}</span>
         </h1>
         <StatusBadge meta={runStatus[run.status]} />
       </div>

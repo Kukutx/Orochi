@@ -93,7 +93,7 @@ export default function RunScreen() {
           ) : (
             run.agentName
           )}
-          <Text style={{ color: p.muted }}> {t('runs.runTail')}</Text>
+          <Text style={{ color: p.muted }}>{t('runs.runTail')}</Text>
         </Text>
         <Status label={status.label} tone={status.tone} />
       </View>

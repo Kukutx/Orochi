@@ -1,6 +1,6 @@
 import type { AnalyticsInterval, AnalyticsRange, MetricUnit } from '@ainative/api-client';
 import { formatDay, formatNumber, t } from '@ainative/i18n';
-import { formatAmount } from '@/lib/labels';
+import { formatAmount, US_DOLLARS } from '@/lib/labels';
 
 export const rangeLabels: Record<AnalyticsRange, string> = {
   get last7_days() { return t('labels.rangeLabels.last7_days'); },
@@ -55,7 +55,7 @@ export function formatMetric(value: number | null | undefined, unit: MetricUnit,
     case 'percent':
       return `${formatNumber(value, { maximumFractionDigits: 1 })}%`;
     case 'usd':
-      return compact || value >= 1 || value === 0 ? `$${formatNumber(value, { maximumFractionDigits: 2 })}` : `$${formatNumber(value, { minimumFractionDigits: 4, maximumFractionDigits: 4 })}`;
+      return compact || value >= 1 || value === 0 ? formatNumber(value, { ...US_DOLLARS, minimumFractionDigits: 0, maximumFractionDigits: 2 }) : formatNumber(value, { ...US_DOLLARS, minimumFractionDigits: 4, maximumFractionDigits: 4 });
     case 'tokens':
       return formatNumber(value, { notation: 'compact', maximumFractionDigits: 1 });
     default:
