@@ -1,3 +1,4 @@
+using System.Globalization;
 using AiNative.Api.Hosting;
 using AiNative.Application;
 using AiNative.Infrastructure;
@@ -10,7 +11,8 @@ builder.Host.UseSerilog((context, services, logger) => logger
     .ReadFrom.Configuration(context.Configuration)
     .ReadFrom.Services(services)
     .Enrich.FromLogContext()
-    .WriteTo.Console());
+    .Enrich.With<SingleLineLogEnricher>()
+    .WriteTo.Console(outputTemplate: SingleLineLogEnricher.ConsoleTemplate, formatProvider: CultureInfo.InvariantCulture));
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
