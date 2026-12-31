@@ -11,7 +11,6 @@
     "emptyHint": "招聘第一位 AI 员工，开始分配工作。",
     "noInstructionsInList": "（未填写岗位职责）",
     "modelAndSpend": "{model} · 本月 {spent}",
-    "wokenByHand": "手动唤醒",
     "woken": "已唤醒，稍后可在执行记录里看到过程",
     "paused": "已暂停",
     "resumed": "已恢复",
@@ -119,7 +118,7 @@
     "loadFailed": "加载失败。",
     "unchanged": "持平",
     "previousZero": "上期为 0",
-    "nothingToCompareFor": "{label}：无可比数据",
+    "nothingToCompareFor": "无可比数据（{label}）",
     "nothingToCompare": "无可比数据",
     "period": "统计区间",
     "time": "时间",
@@ -131,7 +130,8 @@
     "saveReport": "保存报表",
     "saveReportHint": "报表保存的是指标、拆分方式和区间设置，每次打开都按最新数据计算，空间里有查看权限的人都能看到。",
     "reportQuestion": "这张报表回答什么问题（选填）",
-    "changeAgainst": "{label} {change}"
+    "changeAgainst": "{label} {change}",
+    "failedRuns": "失败"
   },
   "app": {
     "pageError": "这个页面出错了",
@@ -221,7 +221,8 @@
     "reject": "驳回",
     "decidedAt": "处理于 {time}",
     "noteLine": "意见：{note}",
-    "failedLine": "执行失败：{error}"
+    "failedLine": "执行失败：{error}",
+    "all": "全部"
   },
   "auth": {
     "login": "登录",
@@ -277,7 +278,8 @@
     "toolWaiting": "等你确认：{title}",
     "toolHint": "还没有执行。核对下面的内容，没问题再点「执行」。",
     "runTool": "执行",
-    "toolReject": "不执行"
+    "toolReject": "不执行",
+    "withDefault": "与默认助理对话"
   },
   "common": {
     "email": "邮箱",
@@ -337,7 +339,6 @@
     "createdBy": "{name} 创建于 {createdAt}",
     "information": "详情",
     "amount": "金额",
-    "mine": "我负责的",
     "open": "进行中",
     "allTypes": "全部类型",
     "viewAll": "查看全部",
@@ -543,7 +544,9 @@
     "stageName": "阶段名称",
     "winProbability": "成交概率",
     "addStage": "添加阶段",
-    "newInStage": "新建"
+    "newInStage": "新建",
+    "openTotals": "进行中",
+    "mine": "我负责的"
   },
   "erp": {
     "inventoryIntro": "各仓库的现有、已预留和可用数量与库存金额（移动加权平均成本），以及每一笔出入库流水。",
@@ -768,7 +771,8 @@
     "addressOptional": "地址（可选）",
     "newPurchaseOrder": "采购订单",
     "newSalesOrder": "销售订单",
-    "orderedOnDate": "下单 {date}"
+    "orderedOnDate": "下单 {date}",
+    "value": "金额"
   },
   "errors": {
     "unreachable": "无法连接服务器，请检查网络后重试。",
@@ -1341,7 +1345,8 @@
     "nameExample": "例如：官网改版",
     "goal": "目标与说明",
     "goalHint": "要达成什么、范围和验收标准。智能体负责人会据此规划任务。",
-    "agentLeadHint": "智能体负责人会被唤醒，按目标规划里程碑和任务；任务受阻或里程碑完成时也会通知它。"
+    "agentLeadHint": "智能体负责人会被唤醒，按目标规划里程碑和任务；任务受阻或里程碑完成时也会通知它。",
+    "thisMember": "该成员"
   },
   "runs": {
     "intro": "智能体每次被唤醒都会留下一条完整的执行记录：思考、调用了哪些动作、花了多少钱。",
@@ -1522,7 +1527,8 @@
     "agentRunning": "智能体执行中",
     "searchTitle": "搜索任务标题",
     "noneFound": "没有找到任务",
-    "descriptionHint": "要做什么、验收标准、相关链接。支持 Markdown。"
+    "descriptionHint": "要做什么、验收标准、相关链接。支持 Markdown。",
+    "mine": "我负责的"
   },
   "templates": {
     "rentalPrefix": "ZL",
@@ -1765,6 +1771,7 @@
     "manualHint": "在列表或详情页点击“运行”启动，也可以让智能体在对话里运行它。",
     "runsAsOther": "这个工作流目前以「{name}」的身份运行，保存后改为以你的身份和权限运行。",
     "someoneElse": "其他身份",
-    "viewDetails": "查看详情"
+    "viewDetails": "查看详情",
+    "createdAt": "创建时间"
   }
 }

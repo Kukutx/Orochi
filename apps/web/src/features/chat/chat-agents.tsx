@@ -39,7 +39,7 @@ export function ChatAgentSelect({ value, onChange, agents }: { value?: string; o
 
   return (
     <Select value={current} onValueChange={(v) => onChange(v === DEFAULT ? undefined : v)}>
-      <SelectTrigger size='sm' className='min-w-44 max-w-[50vw]' aria-label={t('chat.partner')}>
+      <SelectTrigger size='sm' className='max-w-[55vw] min-w-44' aria-label={t('chat.partner')}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent align='end'>

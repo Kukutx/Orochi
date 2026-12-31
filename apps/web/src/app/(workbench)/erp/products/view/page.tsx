@@ -98,8 +98,8 @@ function ProductDetail() {
           </div>
         ) : null}
       </div>
-      <div className='grid gap-6 lg:grid-cols-3'>
-        <div className='min-w-0 space-y-6 lg:col-span-2'>
+      <div className='grid gap-6 lg:grid-cols-[minmax(0,1fr)_17rem]'>
+        <div className='min-w-0 space-y-6'>
           {product.trackInventory ? (
             <Card>
               <CardHeader>
@@ -117,7 +117,7 @@ function ProductDetail() {
                         <TableHead className='text-right'>{t('erp.reserved')}</TableHead>
                         <TableHead className='text-right'>{t('common.availableStock')}</TableHead>
                         <TableHead className='text-right'>{t('erp.averageCost')}</TableHead>
-                        <TableHead className='text-right'>{t('erp.stockValue')}</TableHead>
+                        <TableHead className='text-right'>{t('erp.value')}</TableHead>
                         {manage ? <TableHead className='w-24' /> : null}
                       </TableRow>
                     </TableHeader>

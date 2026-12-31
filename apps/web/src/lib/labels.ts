@@ -250,7 +250,8 @@ export function formatAmount(amount: number | null | undefined, currency: string
       style: 'currency',
       currency,
       notation: shorten ? 'compact' : 'standard',
-      minimumFractionDigits: 0,
+      // €12.50, not €12.5; a whole amount stays €12.
+      minimumFractionDigits: compact || Number.isInteger(amount) ? 0 : 2,
       maximumFractionDigits: shorten ? 1 : compact ? 0 : 2,
     }).format(amount);
   } catch {

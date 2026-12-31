@@ -25,7 +25,6 @@ export interface MessageParams {
   'agents.emptyHint': undefined;
   'agents.noInstructionsInList': undefined;
   'agents.modelAndSpend': { model: string | number; spent: string | number };
-  'agents.wokenByHand': undefined;
   'agents.woken': undefined;
   'agents.paused': undefined;
   'agents.resumed': undefined;
@@ -144,6 +143,7 @@ export interface MessageParams {
   'analytics.saveReportHint': undefined;
   'analytics.reportQuestion': undefined;
   'analytics.changeAgainst': { change: string | number; label: string | number };
+  'analytics.failedRuns': undefined;
   'app.pageError': undefined;
   'app.pageErrorHint': undefined;
   'app.retry': undefined;
@@ -230,6 +230,7 @@ export interface MessageParams {
   'approvals.decidedAt': { time: string | number };
   'approvals.noteLine': { note: string | number };
   'approvals.failedLine': { error: string | number };
+  'approvals.all': undefined;
   'auth.login': undefined;
   'auth.welcomeBack': undefined;
   'auth.loginHint': undefined;
@@ -282,6 +283,7 @@ export interface MessageParams {
   'chat.toolHint': undefined;
   'chat.runTool': undefined;
   'chat.toolReject': undefined;
+  'chat.withDefault': undefined;
   'common.email': undefined;
   'common.workspaceName': undefined;
   'common.settings': undefined;
@@ -339,7 +341,6 @@ export interface MessageParams {
   'common.createdBy': { name: string | number; createdAt: string | number };
   'common.information': undefined;
   'common.amount': undefined;
-  'common.mine': undefined;
   'common.open': undefined;
   'common.allTypes': undefined;
   'common.viewAll': undefined;
@@ -544,6 +545,8 @@ export interface MessageParams {
   'crm.winProbability': undefined;
   'crm.addStage': undefined;
   'crm.newInStage': undefined;
+  'crm.openTotals': undefined;
+  'crm.mine': undefined;
   'erp.inventoryIntro': undefined;
   'erp.transfer': undefined;
   'erp.adjustStock': undefined;
@@ -767,6 +770,7 @@ export interface MessageParams {
   'erp.newPurchaseOrder': undefined;
   'erp.newSalesOrder': undefined;
   'erp.orderedOnDate': { date: string | number };
+  'erp.value': undefined;
   'errors.unreachable': undefined;
   'errors.forbidden': undefined;
   'errors.notFound': undefined;
@@ -1326,6 +1330,7 @@ export interface MessageParams {
   'projects.goal': undefined;
   'projects.goalHint': undefined;
   'projects.agentLeadHint': undefined;
+  'projects.thisMember': undefined;
   'runs.intro': undefined;
   'runs.filterByAgent': undefined;
   'runs.allAgents': undefined;
@@ -1501,6 +1506,7 @@ export interface MessageParams {
   'tasks.searchTitle': undefined;
   'tasks.noneFound': undefined;
   'tasks.descriptionHint': undefined;
+  'tasks.mine': undefined;
   'templates.rentalPrefix': undefined;
   'templates.bookingPrefix': undefined;
   'templates.serviceTicketPrefix': undefined;
@@ -1740,6 +1746,7 @@ export interface MessageParams {
   'workflows.runsAsOther': { name: string | number };
   'workflows.someoneElse': undefined;
   'workflows.viewDetails': undefined;
+  'workflows.createdAt': undefined;
 }
 
 export type MessageKey = keyof MessageParams;

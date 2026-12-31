@@ -111,7 +111,7 @@ function CrmDeals() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value='all'>{t('crm.allDeals')}</SelectItem>
-                <SelectItem value='mine'>{t('common.mine')}</SelectItem>
+                <SelectItem value='mine'>{t('crm.mine')}</SelectItem>
               </SelectContent>
             </Select>
             {can('crm.configure') ? (
@@ -145,7 +145,7 @@ function CrmDeals() {
       ) : board ? (
         <>
           <div className='grid gap-4 sm:grid-cols-3'>
-            <StatCard label={t('common.open')} value={formatTotals(board.openTotals, currency)} />
+            <StatCard label={t('crm.openTotals')} value={formatTotals(board.openTotals, currency)} />
             <StatCard label={t('crm.weightedForecast')} hint={t('crm.weightedForecastHint')} value={formatTotals(board.weightedTotals, currency)} />
             <StatCard label={t('crm.wonThisMonth')} value={formatTotals(board.wonThisMonth, currency)} />
           </div>

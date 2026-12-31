@@ -127,7 +127,7 @@ function PurchaseOrderDetail() {
                 disabled={busy}
               >
                 <Icons.circleX />
-                {t('common.cancel')}
+                {t('erp.cancelOrderButton')}
               </Button>
             ) : null}
             {order.status === 'draft' || order.status === 'cancelled' ? (

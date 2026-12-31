@@ -189,7 +189,7 @@ function Sections({ overview }: { overview: AnalyticsOverviewDto }) {
                   <TableHead>{t('nouns.agent')}</TableHead>
                   <TableHead className='text-right'>{t('analytics.toDo')}</TableHead>
                   <TableHead className='text-right'>{t('analytics.runs')}</TableHead>
-                  <TableHead className='text-right'>{t('common.failed')}</TableHead>
+                  <TableHead className='text-right'>{t('analytics.failedRuns')}</TableHead>
                   <TableHead className='text-right'>{t('common.cost')}</TableHead>
                 </TableRow>
               </TableHeader>
