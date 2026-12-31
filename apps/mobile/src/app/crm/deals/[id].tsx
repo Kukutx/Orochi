@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } fr
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { sessionCan, type CrmStageDto } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { ActivitySection, LinkRow } from '@/components/crm';
 import { DealOrders } from '@/components/erp';
 import { Card, Chip, Field, Muted } from '@/components/ui';
@@ -42,15 +43,15 @@ export default function DealDetailScreen() {
     }
 
     confirm({
-      title: `${stage.kind === 'won' ? '赢单' : '输单'}：${deal.title}`,
-      message: note.trim() ? `说明：${note.trim()}` : '可以先在上面写下原因，会记入跟进记录。',
+      title: t('crm.stageAndDeal', { stage: stage.kind === 'won' ? t('crm.won') : t('crm.lost'), title: deal.title }),
+      message: note.trim() ? t('crm.noteLine', { note: note.trim() }) : t('crm.reasonFirst'),
       onConfirm: () => move.mutate(stage),
     });
   };
 
   return (
     <KeyboardAvoidingView style={[styles.flex, { backgroundColor: p.background }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Stack.Screen options={{ title: '商机' }} />
+      <Stack.Screen options={{ title: t('nouns.deal') }} />
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps='handled'>
         <Text style={[styles.title, { color: p.text }]}>{deal.title}</Text>
         <Muted>
@@ -59,17 +60,17 @@ export default function DealDetailScreen() {
         </Muted>
         <Card>
           <Text style={[styles.amount, { color: p.text }]}>{formatAmount(deal.amount, deal.currency)}</Text>
-          <Muted>预计成交：{formatDate(deal.expectedCloseDate)}</Muted>
-          <Muted>负责人：{deal.owner?.name ?? '—'}</Muted>
-          {deal.closedAt ? <Muted>结束于：{formatTime(deal.closedAt)}</Muted> : null}
-          {deal.companyId ? <LinkRow title={deal.companyName ?? '客户'} subtitle='客户' href={{ pathname: '/crm/companies/[id]', params: { id: deal.companyId } }} /> : null}
-          {deal.contactId ? <LinkRow title={deal.contactName ?? '联系人'} subtitle='联系人' href={{ pathname: '/crm/contacts/[id]', params: { id: deal.contactId } }} /> : null}
+          <Muted>{t('crm.expectedCloseLine', { date: formatDate(deal.expectedCloseDate) })}</Muted>
+          <Muted>{t('crm.ownerLine', { name: deal.owner?.name ?? '—' })}</Muted>
+          {deal.closedAt ? <Muted>{t('crm.closedAtLine', { time: formatTime(deal.closedAt) })}</Muted> : null}
+          {deal.companyId ? <LinkRow title={deal.companyName ?? t('nouns.customer')} subtitle={t('nouns.customer')} href={{ pathname: '/crm/companies/[id]', params: { id: deal.companyId } }} /> : null}
+          {deal.contactId ? <LinkRow title={deal.contactName ?? t('nouns.contact')} subtitle={t('nouns.contact')} href={{ pathname: '/crm/contacts/[id]', params: { id: deal.contactId } }} /> : null}
         </Card>
         {deal.description ? <Text style={{ color: p.text, fontSize: 15, lineHeight: 22 }}>{deal.description}</Text> : null}
         {manage && stages.data ? (
           <View style={styles.section}>
-            <Text style={[styles.heading, { color: p.text }]}>推进阶段</Text>
-            <Field label='推进说明（可选）' value={note} onChangeText={setNote} placeholder='例如赢单或输单的原因' autoCapitalize='sentences' />
+            <Text style={[styles.heading, { color: p.text }]}>{t('crm.moveStage')}</Text>
+            <Field label={t('crm.moveNote')} value={note} onChangeText={setNote} placeholder={t('crm.moveNoteExample')} autoCapitalize='sentences' />
             <View style={styles.chips}>
               {stages.data.map((stage) => (
                 <Chip key={stage.id} label={stage.name} active={stage.id === deal.stageId} onPress={() => requestMove(stage)} />

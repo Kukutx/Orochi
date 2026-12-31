@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, 
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { sessionCan, type WorkflowStep } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { Button, Card, Field, Muted } from '@/components/ui';
 import { getApi } from '@/lib/api';
 import { formatTime, workflowRunStatus, workflowStepKind, workflowTriggerKind } from '@/lib/labels';
@@ -37,13 +38,13 @@ export default function WorkflowDetailScreen() {
       try {
         input = JSON.parse(inputText);
       } catch {
-        setInputError('不是合法的 JSON');
+        setInputError(t('workflows.badJsonShort'));
         return;
       }
     }
 
     if (typeof input !== 'object' || input === null || Array.isArray(input)) {
-      setInputError('运行参数必须是 JSON 对象');
+      setInputError(t('workflows.inputInvalidShort'));
       return;
     }
 
@@ -61,14 +62,14 @@ export default function WorkflowDetailScreen() {
       >
         <Text style={[styles.title, { color: p.text }]}>{workflow.name}</Text>
         <Muted>
-          {workflow.isEnabled ? '已启用' : '已停用'} · {workflowTriggerKind[workflow.trigger.kind ?? 'manual']}
-          {workflow.nextRunAt ? ` · 下次 ${formatTime(workflow.nextRunAt)}` : ''}
+          {workflow.isEnabled ? t('common.enabled') : t('common.disabled')} · {workflowTriggerKind[workflow.trigger.kind ?? 'manual']}
+          {workflow.nextRunAt ? t('workflows.nextTail', { time: formatTime(workflow.nextRunAt) }) : ''}
         </Muted>
         {workflow.description ? <Text style={{ color: p.text, fontSize: 15, lineHeight: 22 }}>{workflow.description}</Text> : null}
-        <Muted>以「{workflow.owner.name ?? '—'}」的身份运行</Muted>
+        <Muted>{t('workflows.runsAsLine', { name: workflow.owner.name ?? '—' })}</Muted>
 
         <Card>
-          <Text style={[styles.section, { color: p.text }]}>步骤</Text>
+          <Text style={[styles.section, { color: p.text }]}>{t('nouns.steps')}</Text>
           <StepLines steps={workflow.steps} depth={0} />
         </Card>
 
@@ -76,20 +77,20 @@ export default function WorkflowDetailScreen() {
           <View style={styles.gap}>
             {needsInput ? (
               <Field
-                label='运行参数（JSON）'
+                label={t('workflows.inputJsonLabel')}
                 value={inputText}
                 onChangeText={setInputText}
                 multiline
-                placeholder='{"customer": "星火科技"}'
+                placeholder={t('workflows.inputExampleMobile')}
                 style={{ fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }) }}
               />
             ) : null}
             {inputError ? <Text style={{ color: p.danger }}>{inputError}</Text> : null}
-            <Button title='立即运行' onPress={run} loading={start.isPending} />
+            <Button title={t('workflows.runNow')} onPress={run} loading={start.isPending} />
           </View>
         ) : null}
 
-        <Text style={[styles.section, { color: p.text }]}>运行记录</Text>
+        <Text style={[styles.section, { color: p.text }]}>{t('nouns.workflowRuns')}</Text>
         {runs.data?.items.length ? (
           runs.data.items.map((r) => (
             <Pressable
@@ -113,7 +114,7 @@ export default function WorkflowDetailScreen() {
             </Pressable>
           ))
         ) : (
-          <Muted>还没有运行过。</Muted>
+          <Muted>{t('workflows.neverRunYet')}</Muted>
         )}
       </ScrollView>
     </KeyboardAvoidingView>
@@ -133,7 +134,7 @@ function StepLines({ steps, depth }: { steps: WorkflowStep[]; depth: number }) {
         ? step.branches?.map((branch, b) => (
             <View key={b} style={{ marginLeft: (depth + 1) * 14 }}>
               <Muted>
-                {branch.name}：{branch.when || '其他情况'}
+                {t('workflows.namePrefix', { name: branch.name })}{branch.when || t('workflows.otherwise')}
               </Muted>
               <StepLines steps={branch.steps ?? []} depth={1} />
             </View>
@@ -141,7 +142,7 @@ function StepLines({ steps, depth }: { steps: WorkflowStep[]; depth: number }) {
         : null}
       {step.kind === 'for_each' ? (
         <View style={{ marginLeft: (depth + 1) * 14 }}>
-          <Muted>遍历 {step.items}</Muted>
+          <Muted>{t('workflows.loopOver', { items: step.items ?? '' })}</Muted>
           <StepLines steps={step.steps ?? []} depth={1} />
         </View>
       ) : null}

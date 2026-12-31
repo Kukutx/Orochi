@@ -2,6 +2,7 @@ import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'rea
 import { router, Stack } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { toProblem } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { Empty, Muted, Status } from '@/components/ui';
 import { getApi } from '@/lib/api';
 import { agentStatus, formatUsd } from '@/lib/labels';
@@ -15,7 +16,7 @@ export default function AgentsScreen() {
 
   return (
     <View style={[styles.flex, { backgroundColor: p.background }]}>
-      <Stack.Screen options={{ title: '智能体' }} />
+      <Stack.Screen options={{ title: t('nouns.agents') }} />
       <FlatList
         data={active}
         keyExtractor={(item) => item.id}
@@ -23,9 +24,9 @@ export default function AgentsScreen() {
         refreshControl={<RefreshControl refreshing={agents.isRefetching} onRefresh={() => void agents.refetch()} />}
         ListEmptyComponent={
           agents.isPending ? undefined : agents.isError ? (
-            <Empty title='加载失败' hint={toProblem(agents.error).title} />
+            <Empty title={t('common.loadFailed')} hint={toProblem(agents.error).title} />
           ) : (
-            <Empty title='还没有智能体' hint='在网页端招聘智能体，或者在对话里让首席助理帮你招一位。' />
+            <Empty title={t('agents.empty')} hint={t('agents.emptyHintMobile')} />
           )
         }
         renderItem={({ item }) => {
@@ -52,8 +53,9 @@ export default function AgentsScreen() {
                 </Text>
               ) : null}
               <Muted>
-                {item.model} · 本月 {formatUsd(item.spentThisMonthUsd)}
-                {item.monthlyBudgetUsd > 0 ? ` / ${formatUsd(item.monthlyBudgetUsd)}` : ''}
+                {item.monthlyBudgetUsd > 0
+                  ? t('agents.modelAndBudget', { model: item.model, spent: formatUsd(item.spentThisMonthUsd), budget: formatUsd(item.monthlyBudgetUsd) })
+                  : t('agents.modelAndSpend', { model: item.model, spent: formatUsd(item.spentThisMonthUsd) })}
               </Muted>
             </Pressable>
           );

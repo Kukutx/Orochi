@@ -1,6 +1,7 @@
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import type { RunDto, RunEventDto } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { Muted, Status } from '@/components/ui';
 import { formatTime, formatUsd, runEventType, runStatus, toolStatus } from '@/lib/labels';
 import { usePalette } from '@/lib/theme';
@@ -26,10 +27,10 @@ export function RunRow({ run, showAgent }: { run: RunDto; showAgent?: boolean })
         <Status label={status.label} tone={status.tone} />
       </View>
       <Text style={{ color: run.error ? p.danger : p.text, fontSize: 14, lineHeight: 20 }} numberOfLines={2}>
-        {run.error ?? run.summary ?? (run.contentHidden ? '内容限制访问' : '查看过程')}
+        {run.error ?? run.summary ?? (run.contentHidden ? t('common.restricted') : t('runs.seeDetails'))}
       </Text>
       <Muted>
-        {run.steps} 步 · {formatUsd(run.costUsd)} · {formatTime(run.startedAt ?? run.createdAt)}
+        {t('runs.listLine', { steps: run.steps, cost: formatUsd(run.costUsd), time: formatTime(run.startedAt ?? run.createdAt) })}
       </Muted>
     </Pressable>
   );
@@ -69,7 +70,7 @@ function EventBody({ event, onOpenApprovals }: { event: RunEventDto; onOpenAppro
       const reasons = Array.isArray(data.reasons) ? (data.reasons as unknown[]).map(String) : [];
       return (
         <View style={styles.body}>
-          <Text style={{ color: p.text, fontWeight: '600' }}>{status?.label ?? (typeof data.status === 'string' ? data.status : '状态变化')}</Text>
+          <Text style={{ color: p.text, fontWeight: '600' }}>{status?.label ?? (typeof data.status === 'string' ? data.status : t('runs.statusChange'))}</Text>
           {reasons.map((reason, index) => (
             <Muted key={index}>· {reason}</Muted>
           ))}
@@ -94,10 +95,10 @@ function EventBody({ event, onOpenApprovals }: { event: RunEventDto; onOpenAppro
           {typeof data.error === 'string' ? <Text style={{ color: p.danger }}>{data.error}</Text> : null}
           {event.type === 'approval_requested' ? (
             <Text style={{ color: p.text }}>
-              已提交人工审批
+              {t('runs.sentForApprovalMobile')}
               {onOpenApprovals ? (
                 <Text style={{ textDecorationLine: 'underline' }} onPress={onOpenApprovals}>
-                  ，去处理
+                  {t('runs.goDecideMobile')}
                 </Text>
               ) : null}
             </Text>
@@ -107,7 +108,7 @@ function EventBody({ event, onOpenApprovals }: { event: RunEventDto; onOpenAppro
         </View>
       );
     case 'error':
-      return <Text style={[styles.text, { color: p.danger }]}>{String(data.error ?? '执行失败')}</Text>;
+      return <Text style={[styles.text, { color: p.danger }]}>{String(data.error ?? t('runs.failed'))}</Text>;
     default:
       return <Json value={data} />;
   }
@@ -138,7 +139,7 @@ export function RunTimeline({ events, liveText, onOpenApprovals }: { events: Run
             <View style={[styles.dot, { borderColor: p.primary, backgroundColor: p.primary }]} />
           </View>
           <View style={styles.content}>
-            <Muted>正在输出…</Muted>
+            <Muted>{t('runs.writing')}</Muted>
             <Text style={[styles.text, { color: p.text }]}>{liveText}</Text>
           </View>
         </View>

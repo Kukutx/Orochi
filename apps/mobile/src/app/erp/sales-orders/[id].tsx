@@ -2,6 +2,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { sessionCan } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { LinkRow } from '@/components/crm';
 import { OrderLines } from '@/components/erp';
 import { Button, Card, Muted } from '@/components/ui';
@@ -31,63 +32,63 @@ export default function SalesOrderScreen() {
   const manage = sessionCan(session.data, 'erp.sales');
   const started = order.status === 'partially_shipped' || order.status === 'shipped';
   const ask = (title: string, message: string, action: Transition) =>
-    confirm({ title, message, cancelText: '再想想', onConfirm: () => transition.mutate(action) });
+    confirm({ title, message, confirmText: title, cancelText: t('common.notYet'), onConfirm: () => transition.mutate(action) });
 
   return (
     <ScrollView style={{ backgroundColor: p.background }} contentContainerStyle={styles.container}>
       <Stack.Screen options={{ title: order.number }} />
-      <Text style={[styles.title, { color: p.text }]}>{order.companyName ?? '未指定客户'}</Text>
+      <Text style={[styles.title, { color: p.text }]}>{order.companyName ?? t('erp.noCustomer')}</Text>
       <Muted>
-        {erpSalesOrderStatus[order.status]} · 下单 {formatDate(order.orderDate)} · {order.warehouseName}
+        {t('erp.statusDateWarehouse', { status: erpSalesOrderStatus[order.status], date: formatDate(order.orderDate), warehouse: order.warehouseName })}
       </Muted>
-      <OrderLines lines={order.lines} currency={order.currency} total={order.total} deliveredLabel={started ? '已发' : undefined} />
+      <OrderLines lines={order.lines} currency={order.currency} total={order.total} deliveredLabel={started ? t('erp.shippedQuantity') : undefined} />
       {manage ? (
         <View style={styles.actions}>
           {order.status === 'draft' ? (
-            <Button title='确认订单（预留库存）' onPress={() => transition.mutate('confirm')} loading={transition.isPending} />
+            <Button title={t('erp.confirmAndReserve')} onPress={() => transition.mutate('confirm')} loading={transition.isPending} />
           ) : null}
           {order.status === 'confirmed' || order.status === 'partially_shipped' ? (
             <Button
-              title={order.status === 'confirmed' ? '全部发货' : '发出剩下的'}
-              onPress={() => ask('发货', `从「${order.warehouseName}」发出还没发的全部数量。只发一部分请在网页端操作。`, 'ship')}
+              title={order.status === 'confirmed' ? t('erp.shipAll') : t('erp.shipRest')}
+              onPress={() => ask(t('erp.ship'), t('erp.shipAllHint', { warehouse: order.warehouseName }), 'ship')}
               loading={transition.isPending}
             />
           ) : null}
           {order.status === 'partially_shipped' ? (
             <Button
-              title='结束发货'
+              title={t('erp.finishShippingButton')}
               variant='outline'
-              onPress={() => ask('结束发货', '剩下没发的不再发货，释放预留的库存。', 'close')}
+              onPress={() => ask(t('erp.finishShippingButton'), t('erp.finishShippingHintMobile'), 'close')}
               disabled={transition.isPending}
             />
           ) : null}
           {order.status === 'draft' || order.status === 'confirmed' ? (
             <Button
-              title='取消订单'
+              title={t('erp.cancelOrderButton')}
               variant='outline'
-              onPress={() => ask('取消订单', order.status === 'confirmed' ? '取消后释放预留的库存。' : '取消这张草稿订单？', 'cancel')}
+              onPress={() => ask(t('erp.cancelOrderButton'), order.status === 'confirmed' ? t('erp.cancelReleases') : t('erp.cancelDraft'), 'cancel')}
               disabled={transition.isPending}
             />
           ) : null}
         </View>
       ) : null}
       <Card>
-        {order.companyId ? <LinkRow title={order.companyName ?? '客户'} subtitle='客户' href={{ pathname: '/crm/companies/[id]', params: { id: order.companyId } }} /> : null}
-        {order.contactId ? <LinkRow title={order.contactName ?? '联系人'} subtitle='联系人' href={{ pathname: '/crm/contacts/[id]', params: { id: order.contactId } }} /> : null}
-        {order.dealId ? <LinkRow title={order.dealTitle ?? '商机'} subtitle='商机' href={{ pathname: '/crm/deals/[id]', params: { id: order.dealId } }} /> : null}
-        <Muted>负责人：{order.owner?.name ?? '—'}</Muted>
+        {order.companyId ? <LinkRow title={order.companyName ?? t('nouns.customer')} subtitle={t('nouns.customer')} href={{ pathname: '/crm/companies/[id]', params: { id: order.companyId } }} /> : null}
+        {order.contactId ? <LinkRow title={order.contactName ?? t('nouns.contact')} subtitle={t('nouns.contact')} href={{ pathname: '/crm/contacts/[id]', params: { id: order.contactId } }} /> : null}
+        {order.dealId ? <LinkRow title={order.dealTitle ?? t('nouns.deal')} subtitle={t('nouns.deal')} href={{ pathname: '/crm/deals/[id]', params: { id: order.dealId } }} /> : null}
+        <Muted>{t('crm.ownerLine', { name: order.owner?.name ?? '—' })}</Muted>
         {started ? (
           <Muted>
-            已发货 {formatAmount(order.shippedAmount, order.currency)}
-            {order.grossProfit !== undefined ? ` · 毛利 ${formatAmount(order.grossProfit, order.currency)}` : ''}
+            {t('erp.shippedAmount', { amount: formatAmount(order.shippedAmount, order.currency) })}
+            {order.grossProfit !== undefined ? t('erp.marginTail', { amount: formatAmount(order.grossProfit, order.currency) }) : ''}
           </Muted>
         ) : null}
         <Muted>
-          {order.createdBy.name ?? '系统'} 创建于 {formatTime(order.createdAt)}
+          {t('common.createdBy', { name: order.createdBy.name ?? t('common.system'), createdAt: formatTime(order.createdAt) })}
         </Muted>
-        {order.confirmedAt ? <Muted>确认于 {formatTime(order.confirmedAt)}</Muted> : null}
-        {order.shippedAt ? <Muted>发货于 {formatTime(order.shippedAt)}</Muted> : null}
-        {order.cancelledAt ? <Muted>取消于 {formatTime(order.cancelledAt)}</Muted> : null}
+        {order.confirmedAt ? <Muted>{t('erp.confirmedAt', { confirmedAt: formatTime(order.confirmedAt) })}</Muted> : null}
+        {order.shippedAt ? <Muted>{t('erp.shippedAt', { shippedAt: formatTime(order.shippedAt) })}</Muted> : null}
+        {order.cancelledAt ? <Muted>{t('erp.cancelledAt', { cancelledAt: formatTime(order.cancelledAt) })}</Muted> : null}
       </Card>
       {order.note ? <Text style={{ color: p.text, fontSize: 15, lineHeight: 22 }}>{order.note}</Text> : null}
     </ScrollView>

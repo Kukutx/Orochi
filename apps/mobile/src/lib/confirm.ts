@@ -1,4 +1,5 @@
 import { Alert, Platform } from 'react-native';
+import { t } from '@ainative/i18n';
 
 interface ConfirmOptions {
   title: string;
@@ -11,7 +12,7 @@ interface ConfirmOptions {
 }
 
 /** 二次确认。原生端用系统对话框；Web 预览里 Alert 不支持按钮，退回浏览器自带的 confirm。 */
-export function confirm({ title, message, confirmText = '确定', cancelText = '取消', destructive, onConfirm }: ConfirmOptions) {
+export function confirm({ title, message, confirmText = t('common.confirm'), cancelText = t('common.cancel'), destructive, onConfirm }: ConfirmOptions) {
   if (Platform.OS === 'web') {
     if (globalThis.confirm?.(message ? `${title}\n\n${message}` : title)) {
       onConfirm();

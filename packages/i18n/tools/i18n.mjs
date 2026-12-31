@@ -10,8 +10,6 @@ import ts from 'typescript';
 
 /** The language that decides which keys and parameters exist. */
 const REFERENCE = 'en';
-/** Parts of the apps whose texts still stand in the code. A folder leaves this list once it is translated. */
-const PENDING = JSON.parse(readFileSync(new URL('./pending.json', import.meta.url), 'utf8'));
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const folder = join(root, 'packages/i18n/messages');
@@ -174,13 +172,12 @@ function checkSources() {
     for (const path of sources(join(root, app), (file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file))) {
       const name = relative(root, path).replaceAll('\\', '/');
       const source = ts.createSourceFile(name, readFileSync(path, 'utf8'), ts.ScriptTarget.Latest, true, name.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
-      const pending = PENDING.some((prefix) => name.startsWith(prefix));
       const visit = (node) => {
         const text = ts.isStringLiteralLike(node) || ts.isJsxText(node) || ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node) ? node.text : ts.isRegularExpressionLiteral(node) ? '' : undefined;
         if (text !== undefined) {
           if (keys.has(text)) {
             used.add(text);
-          } else if (!pending && CHINESE.test(text)) {
+          } else if (CHINESE.test(text)) {
             problems.push(`${name}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}: text belongs in packages/i18n/messages: ${text.trim().slice(0, 60)}`);
           }
         }
@@ -242,13 +239,12 @@ function checkServer() {
 
       const code = readFileSync(path, 'utf8');
       const at = (index) => `${name}:${code.slice(0, index).split('\n').length}`;
-      const pending = PENDING.some((prefix) => name.startsWith(prefix));
       const ignored = ignoredLines(code);
       for (const { text, index } of csharpStrings(code)) {
         const key = text.replace(/^"|"$/g, '');
         if (texts.has(key)) {
           used.add(key);
-        } else if (!pending && CHINESE.test(text) && !ignored(code.slice(0, index).split('\n').length)) {
+        } else if (CHINESE.test(text) && !ignored(code.slice(0, index).split('\n').length)) {
           problems.push(`${at(index)}: text belongs in ${serverFolder}: ${text.trim().slice(0, 60)}`);
         }
       }

@@ -83,7 +83,6 @@ The product speaks Chinese, English and Italian. A language is two files with th
 - Never keep the result of `L(...)` in a static field: it stays in the language of whoever came first.
 - What members typed is never translated. What only the model reads (action descriptions, prompts) stays in one language: a prompt that changed with the reader would lose the prompt cache.
 - Write each language the way a native product says it, not word for word, and look at long labels at phone width.
-- `packages/i18n/tools/pending.json` lists the folders whose texts still stand in the code. It only gets shorter.
 
 ## Checks
 

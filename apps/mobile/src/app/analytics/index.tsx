@@ -3,10 +3,11 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'r
 import { router, Stack } from 'expo-router';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { AnalyticsKpiDto, AnalyticsRange, MetricResultDto } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { ProgressBar } from '@/components/progress';
 import { Card, Chip, Empty, Muted } from '@/components/ui';
 import { getApi } from '@/lib/api';
-import { analyticsRanges, describeChange, formatDate, formatMetric, formatQuantity, formatTotals } from '@/lib/labels';
+import { analyticsRanges, describeChange, formatDate, formatMetric, formatQuantity, formatTotals, formatUsd } from '@/lib/labels';
 import { usePalette, type Palette } from '@/lib/theme';
 
 /** 趋势图依次取第一个可用的指标。 */
@@ -15,7 +16,7 @@ const TREND_METRICS = ['crm.deals_won', 'erp.sales_shipped', 'tasks.completed'];
 export default function AnalyticsScreen() {
   const p = usePalette();
   const [range, setRange] = useState<AnalyticsRange>('this_month');
-  const comparison = analyticsRanges.find((r) => r.value === range)?.comparison ?? '较上期';
+  const comparison = analyticsRanges.find((r) => r.value === range)?.comparison ?? t('analytics.vsPrevious');
   const session = useQuery({ queryKey: ['session'], queryFn: ({ signal }) => getApi().auth.session(signal) });
   const overview = useQuery({
     queryKey: ['analytics', 'data', 'overview', range],
@@ -47,7 +48,7 @@ export default function AnalyticsScreen() {
         />
       }
     >
-      <Stack.Screen options={{ title: '经营分析' }} />
+      <Stack.Screen options={{ title: t('common.analytics') }} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
         {analyticsRanges.map((r) => (
           <Chip key={r.value} label={r.label} active={r.value === range} onPress={() => setRange(r.value)} />
@@ -56,7 +57,7 @@ export default function AnalyticsScreen() {
       {data ? (
         <>
           <Muted>
-            {formatDate(data.from)} – {formatDate(data.to)} · 按 {data.timeZone} 统计
+            {t('analytics.basisMobile', { from: formatDate(data.from), to: formatDate(data.to), timeZone: data.timeZone })}
           </Muted>
           <View style={styles.grid}>
             {data.kpis.map((kpi) => (
@@ -66,7 +67,7 @@ export default function AnalyticsScreen() {
           {trend.data ? <Trend result={trend.data} p={p} /> : null}
           {data.pipeline?.length ? (
             <Card>
-              <Text style={[styles.title, { color: p.text }]}>销售漏斗</Text>
+              <Text style={[styles.title, { color: p.text }]}>{t('analytics.funnel')}</Text>
               {data.pipeline.map((stage) => {
                 const max = Math.max(...(data.pipeline ?? []).map((s) => s.deals), 1);
                 return (
@@ -74,7 +75,7 @@ export default function AnalyticsScreen() {
                     <View style={styles.rowTop}>
                       <Text style={{ color: p.text, flex: 1 }}>{stage.name}</Text>
                       <Muted>
-                        {stage.deals} 个 · {formatTotals(stage.amounts, session.data?.tenant.defaultCurrency ?? '')}
+                        {t('analytics.dealsAndAmounts', { deals: stage.deals, amounts: formatTotals(stage.amounts, session.data?.tenant.defaultCurrency ?? '') })}
                       </Muted>
                     </View>
                     <ProgressBar percent={(stage.deals / max) * 100} />
@@ -85,7 +86,7 @@ export default function AnalyticsScreen() {
           ) : null}
           {data.projects?.length ? (
             <Card>
-              <Text style={[styles.title, { color: p.text }]}>项目进度</Text>
+              <Text style={[styles.title, { color: p.text }]}>{t('analytics.projectProgress')}</Text>
               {data.projects.map((project) => (
                 <Pressable
                   key={project.projectId}
@@ -97,12 +98,12 @@ export default function AnalyticsScreen() {
                       {project.name}
                     </Text>
                     <Muted style={project.isOverdue ? { color: p.warning } : undefined}>
-                      {project.percent}%{project.isOverdue ? ' · 已逾期' : ''}
+                      {project.percent}%{project.isOverdue ? t('common.overdueTail') : ''}
                     </Muted>
                   </View>
                   <ProgressBar percent={project.percent} />
                   {project.blocked || project.overdue ? (
-                    <Muted>{[project.blocked ? `受阻 ${project.blocked}` : '', project.overdue ? `逾期任务 ${project.overdue}` : ''].filter(Boolean).join(' · ')}</Muted>
+                    <Muted>{[project.blocked ? t('common.blockedCount', { blocked: project.blocked }) : '', project.overdue ? t('analytics.overdueTasks', { overdue: project.overdue }) : ''].filter(Boolean).join(' · ')}</Muted>
                   ) : null}
                 </Pressable>
               ))}
@@ -110,15 +111,15 @@ export default function AnalyticsScreen() {
           ) : null}
           {data.agents?.length ? (
             <Card>
-              <Text style={[styles.title, { color: p.text }]}>智能体工作量</Text>
+              <Text style={[styles.title, { color: p.text }]}>{t('analytics.agentWorkload')}</Text>
               {data.agents.map((agent) => (
                 <View key={agent.agentId} style={styles.rowTop}>
                   <Text style={{ color: p.text, flex: 1 }} numberOfLines={1}>
                     {agent.name}
                   </Text>
                   <Muted>
-                    待办 {agent.openTasks} · 执行 {agent.runs}
-                    {agent.failedRuns ? ` · 失败 ${agent.failedRuns}` : ''} · ${agent.costUsd.toFixed(2)}
+                    {t('analytics.openAndRuns', { tasks: agent.openTasks, runs: agent.runs })}
+                    {agent.failedRuns ? t('analytics.failedTail', { failed: agent.failedRuns }) : ''} · {formatUsd(agent.costUsd)}
                   </Muted>
                 </View>
               ))}
@@ -126,7 +127,7 @@ export default function AnalyticsScreen() {
           ) : null}
           {data.lowStock?.length ? (
             <Card>
-              <Text style={[styles.title, { color: p.text }]}>库存预警</Text>
+              <Text style={[styles.title, { color: p.text }]}>{t('analytics.lowStock')}</Text>
               {data.lowStock.map((item) => (
                 <Pressable
                   key={item.productId}
@@ -145,7 +146,7 @@ export default function AnalyticsScreen() {
           ) : null}
         </>
       ) : overview.isPending ? null : (
-        <Empty title='加载失败' hint='下拉重试。' />
+        <Empty title={t('common.loadFailed')} hint={t('common.pullToRetry')} />
       )}
     </ScrollView>
   );
@@ -159,8 +160,8 @@ function Kpi({ kpi, comparison, p }: { kpi: AnalyticsKpiDto; comparison: string;
       <Text style={{ color: p.text, fontSize: 18, fontWeight: '600' }} numberOfLines={1} adjustsFontSizeToFit>
         {formatMetric(kpi.value, kpi.unit, kpi.currency)}
       </Text>
-      <Text style={{ fontSize: 12, color: !change || change.up === null ? p.muted : change.up ? p.success : p.danger }} numberOfLines={1}>
-        {change ? `${comparison} ${change.text}` : '无可比数据'}
+      <Text style={{ fontSize: 12, color: !change || change.up === null ? p.muted : change.up ? p.success : p.danger }} numberOfLines={3}>
+        {change ? t('analytics.changeAgainst', { label: comparison, change: change.text }) : t('analytics.nothingToCompare')}
       </Text>
     </View>
   );
@@ -177,7 +178,7 @@ function Trend({ result, p }: { result: MetricResultDto; p: Palette }) {
         <Text style={[styles.title, { color: p.text, flex: 1 }]}>{result.name}</Text>
         <Text style={{ color: p.text, fontWeight: '600' }}>{formatMetric(result.total, result.unit, result.currency)}</Text>
       </View>
-      <View style={styles.bars} accessibilityLabel={`${result.name}趋势`}>
+      <View style={styles.bars} accessibilityLabel={t('analytics.trendOf', { name: result.name })}>
         {result.points.map((pt) => (
           <View key={pt.date} style={styles.barSlot}>
             <View style={{ height: `${max > 0 ? Math.max(((pt.value ?? 0) / max) * 100, pt.value ? 2 : 0) : 0}%`, backgroundColor: p.primary, borderRadius: 2 }} />

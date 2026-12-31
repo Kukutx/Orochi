@@ -1,7 +1,8 @@
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { toProblem, type AgentDto } from '@ainative/api-client';
+import { toProblem, type AgentDto, type ModuleDto } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { LimitNote, LinkRow } from '@/components/crm';
 import { ProgressBar } from '@/components/progress';
 import { RunRow } from '@/components/runs';
@@ -15,14 +16,24 @@ const RECENT_RUNS = 10;
 
 function heartbeat(seconds: number) {
   if (seconds <= 0) {
-    return '关闭';
+    return t('agents.off');
   }
 
   if (seconds % 3600 === 0) {
-    return `每 ${seconds / 3600} 小时`;
+    return t('agents.everyHours', { hours: seconds / 3600 });
   }
 
-  return seconds % 60 === 0 ? `每 ${seconds / 60} 分钟` : `每 ${seconds} 秒`;
+  return seconds % 60 === 0 ? t('agents.everyMinutes', { minutes: seconds / 60 }) : t('agents.everySeconds', { seconds });
+}
+
+/** What a permission is called: `*` is everything, `crm.*` everything of a module. A key nobody knows stays as it is. */
+function permissionName(key: string, modules: ModuleDto[]) {
+  if (key === '*') {
+    return t('app.allPermissions');
+  }
+
+  const owner = key.endsWith('.*') ? modules.find((m) => m.key === key.slice(0, -2)) : undefined;
+  return owner ? t('app.nameAll', { name: owner.name }) : (modules.flatMap((m) => m.features).find((f) => f.key === key)?.name ?? key);
 }
 
 /** 智能体详情（只读）：状态、岗位职责、本月花费和最近的执行记录。 */
@@ -44,6 +55,7 @@ export default function AgentScreen() {
     queryFn: ({ signal }) => getApi().workItems.list(undefined, id, undefined, undefined, true, 1, 20, undefined, undefined, undefined, undefined, signal),
     enabled: can('tasks.view'),
   });
+  const modules = useQuery({ queryKey: ['modules'], queryFn: ({ signal }) => getApi().modules.list(signal), staleTime: 5 * 60_000 });
   const runs = useQuery({
     queryKey: ['runs', id, 'recent'],
     queryFn: ({ signal }) => getApi().runs.list(id, 1, RECENT_RUNS, signal),
@@ -53,7 +65,7 @@ export default function AgentScreen() {
   if (!detail.data) {
     return (
       <View style={[styles.flex, { backgroundColor: p.background }]}>
-        {detail.isError ? <Empty title='加载失败' hint={toProblem(detail.error).title} /> : <ActivityIndicator style={styles.loading} color={p.muted} />}
+        {detail.isError ? <Empty title={t('common.loadFailed')} hint={toProblem(detail.error).title} /> : <ActivityIndicator style={styles.loading} color={p.muted} />}
       </View>
     );
   }
@@ -92,41 +104,41 @@ export default function AgentScreen() {
         </View>
         <Status label={status.label} tone={status.tone} />
       </View>
-      {agent.status === 'paused' && agent.pauseReason ? <Text style={{ color: p.warning, lineHeight: 21 }}>暂停原因：{agent.pauseReason}</Text> : null}
-      {agent.lastError ? <Text style={{ color: p.danger, lineHeight: 21 }}>最近一次出错：{agent.lastError}</Text> : null}
+      {agent.status === 'paused' && agent.pauseReason ? <Text style={{ color: p.warning, lineHeight: 21 }}>{t('agents.pauseReason', { reason: agent.pauseReason })}</Text> : null}
+      {agent.lastError ? <Text style={{ color: p.danger, lineHeight: 21 }}>{t('agents.latestError', { error: agent.lastError })}</Text> : null}
 
       <Card>
-        <Text style={[styles.section, { color: p.text }]}>本月花费</Text>
+        <Text style={[styles.section, { color: p.text }]}>{t('agents.spentThisMonth')}</Text>
         <Text style={{ color: p.text, fontSize: 20, fontWeight: '700' }}>
           {formatUsd(agent.spentThisMonthUsd)}
-          <Text style={{ color: p.muted, fontSize: 14, fontWeight: '400' }}>{budget > 0 ? ` / 预算 ${formatUsd(budget)}` : ' · 不限预算'}</Text>
+          <Text style={{ color: p.muted, fontSize: 14, fontWeight: '400' }}>{budget > 0 ? t('agents.ofBudget', { budget: formatUsd(budget) }) : t('agents.unlimited')}</Text>
         </Text>
         {budget > 0 ? <ProgressBar percent={(agent.spentThisMonthUsd / budget) * 100} /> : null}
       </Card>
 
       <Card>
-        <Text style={[styles.section, { color: p.text }]}>概览</Text>
+        <Text style={[styles.section, { color: p.text }]}>{t('common.overview')}</Text>
         <Muted>
-          模型：{agent.modelProvider} / {agent.model}
+          {t('agents.modelLine', { provider: agent.modelProvider, model: agent.model })}
         </Muted>
-        <Muted>上级：{agent.reportsToId ? (manager?.name ?? '—') : '无'}</Muted>
+        <Muted>{t('agents.managerLine')}{agent.reportsToId ? (manager?.name ?? '—') : t('agents.none')}</Muted>
         <Muted>
-          定时心跳：{heartbeat(agent.heartbeatIntervalSeconds)}
-          {agent.lastHeartbeatAt ? ` · 上次 ${formatTime(agent.lastHeartbeatAt)}` : ''}
+          {t('agents.heartbeatLine', { interval: heartbeat(agent.heartbeatIntervalSeconds) })}
+          {agent.lastHeartbeatAt ? t('agents.lastHeartbeatLine', { time: formatTime(agent.lastHeartbeatAt) }) : ''}
         </Muted>
-        <Muted>权限：{agent.permissions.length ? agent.permissions.join('、') : '无'}</Muted>
-        {agent.approvalRequiredActions.length ? <Muted>需要审批的动作：{agent.approvalRequiredActions.join('、')}</Muted> : null}
-        <Muted>加入于 {formatTime(agent.createdAt)}</Muted>
+        <Muted>{t('agents.permissionsLine')}{agent.permissions.length ? agent.permissions.map((key) => permissionName(key, modules.data ?? [])).join(' · ') : t('agents.none')}</Muted>
+        {agent.approvalRequiredActions.length ? <Muted>{t('agents.approvalActionsLine', { actions: agent.approvalRequiredActions.join(t('common.listSeparator')) })}</Muted> : null}
+        <Muted>{t('agents.joinedAt', { date: formatTime(agent.createdAt) })}</Muted>
       </Card>
 
       <Card>
-        <Text style={[styles.section, { color: p.text }]}>岗位职责</Text>
-        <Text style={{ color: agent.instructions ? p.text : p.muted, fontSize: 15, lineHeight: 22 }}>{agent.instructions || '（未填写岗位职责）'}</Text>
+        <Text style={[styles.section, { color: p.text }]}>{t('agents.jobDescription')}</Text>
+        <Text style={{ color: agent.instructions ? p.text : p.muted, fontSize: 15, lineHeight: 22 }}>{agent.instructions || t('agents.noInstructionsInList')}</Text>
       </Card>
 
       {can('tasks.view') && tasks.data?.items.length ? (
         <Card>
-          <Text style={[styles.section, { color: p.text }]}>负责中的任务</Text>
+          <Text style={[styles.section, { color: p.text }]}>{t('agents.openTasks')}</Text>
           {tasks.data.items.map((task) => (
             <LinkRow key={task.id} title={`${task.key} ${task.title}`} subtitle={workItemStatus[task.status]} href={{ pathname: '/tasks/[id]', params: { id: task.id } }} />
           ))}
@@ -136,15 +148,15 @@ export default function AgentScreen() {
 
       {can('runs.view') ? (
         <View style={styles.runs}>
-          <Text style={[styles.section, { color: p.text }]}>最近执行</Text>
+          <Text style={[styles.section, { color: p.text }]}>{t('agents.recentRuns')}</Text>
           {runs.data?.items.length ? (
             runs.data.items.map((run) => <RunRow key={run.id} run={run} />)
           ) : runs.isPending ? null : (
-            <Muted>还没有执行记录。给它指派任务后，它会醒来工作并在这里留下记录。</Muted>
+            <Muted>{t('agents.noRunsHint')}</Muted>
           )}
           {runs.data && runs.data.total > runs.data.items.length ? (
             <Button
-              title={`查看全部 ${runs.data.total} 条`}
+              title={t('agents.allRuns', { total: runs.data.total })}
               variant='outline'
               onPress={() => router.push({ pathname: '/runs', params: { agentId: agent.id } })}
             />

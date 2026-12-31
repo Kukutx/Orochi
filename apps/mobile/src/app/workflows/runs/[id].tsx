@@ -2,6 +2,7 @@ import { Platform, RefreshControl, ScrollView, StyleSheet, Text, View } from 're
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { sessionCan, type WorkflowRunStepDto, type WorkflowStep } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { Button, Card, Muted } from '@/components/ui';
 import { getApi } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
@@ -37,7 +38,7 @@ export default function WorkflowRunScreen() {
       contentContainerStyle={styles.container}
       refreshControl={<RefreshControl refreshing={detail.isRefetching} onRefresh={() => void detail.refetch()} />}
     >
-      <Stack.Screen options={{ title: '运行详情' }} />
+      <Stack.Screen options={{ title: t('workflows.runDetails') }} />
       <Text style={[styles.title, { color: p.text }]}>{summary.workflowName}</Text>
       <Muted>
         {workflowRunStatus[summary.status]} · {workflowTriggerKind[summary.triggerKind]}
@@ -48,14 +49,14 @@ export default function WorkflowRunScreen() {
         {summary.finishedAt ? ` → ${formatTime(summary.finishedAt)}` : ''}
       </Muted>
       {summary.error ? <Text style={{ color: p.danger, lineHeight: 21 }}>{summary.error}</Text> : null}
-      {summary.contentHidden ? <Muted>用到了限制访问的业务对象，你没有查看它的权限，所以只显示各步骤的状态。</Muted> : null}
+      {summary.contentHidden ? <Muted>{t('workflows.restrictedMobile')}</Muted> : null}
 
       {summary.status === 'waiting' && run.waitingApprovalId ? (
-        <Button title='等待审批，去处理' variant='outline' onPress={() => router.push('/approvals')} />
+        <Button title={t('workflows.waitingApprovalMobile')} variant='outline' onPress={() => router.push('/approvals')} />
       ) : null}
       {summary.status === 'waiting' && run.waitingWorkItemId ? (
         <Button
-          title='等待智能体完成任务，查看任务'
+          title={t('workflows.waitingAgentMobile')}
           variant='outline'
           onPress={() => router.push({ pathname: '/tasks/[id]', params: { id: run.waitingWorkItemId! } })}
         />
@@ -64,7 +65,7 @@ export default function WorkflowRunScreen() {
       {rowsFor(run.steps, (i) => `${i}`, stepRuns, 0, summary.contentHidden).map((row) =>
         row.kind === 'item' ? (
           <Text key={row.key} style={{ color: p.muted, marginLeft: row.depth * 14, fontWeight: '600' }} numberOfLines={1}>
-            第 {row.number} 项 · {row.preview}
+            {t('workflows.itemPreview', { number: row.number, preview: row.preview })}
           </Text>
         ) : (
           <StepRunCard key={row.key} row={row} finished={finished} />
@@ -73,15 +74,15 @@ export default function WorkflowRunScreen() {
 
       {!finished && sessionCan(session.data, 'workflows.run') ? (
         <Button
-          title='取消运行'
+          title={t('workflows.cancelRun')}
           variant='danger'
           loading={cancel.isPending}
           onPress={() =>
             confirm({
-              title: '取消这次运行？',
-              message: '已完成的步骤不会回滚。',
-              confirmText: '取消运行',
-              cancelText: '不取消',
+              title: t('workflows.cancelRunTitle'),
+              message: t('workflows.cancelRunHint'),
+              confirmText: t('workflows.cancelRun'),
+              cancelText: t('workflows.keepRunning'),
               destructive: true,
               onConfirm: () => cancel.mutate(),
             })
@@ -105,7 +106,7 @@ function rowsFor(steps: WorkflowStep[], pathOf: (index: number) => string, stepR
     if (step.kind === 'branch' && stepRun && !hidden) {
       const chosen = typeof stepRun.input?.branch === 'number' ? (stepRun.input.branch as number) : -1;
       const branch = chosen >= 0 ? step.branches?.[chosen] : undefined;
-      rows.push({ kind: 'step', key: path, depth, number: index + 1, step, stepRun, note: branch ? `走了「${branch.name}」` : stepRun.status === 'succeeded' ? '没有成立的分支' : undefined });
+      rows.push({ kind: 'step', key: path, depth, number: index + 1, step, stepRun, note: branch ? t('workflows.tookBranch', { name: branch.name }) : stepRun.status === 'succeeded' ? t('workflows.noBranchShort') : undefined });
       if (branch) {
         rows.push(...rowsFor(branch.steps ?? [], (i) => `${path}.${chosen}.${i}`, stepRuns, depth + 1));
       }
@@ -115,7 +116,7 @@ function rowsFor(steps: WorkflowStep[], pathOf: (index: number) => string, stepR
 
     if (step.kind === 'for_each' && stepRun && !hidden) {
       const items = Array.isArray(stepRun.input?.items) ? (stepRun.input.items as unknown[]) : [];
-      rows.push({ kind: 'step', key: path, depth, number: index + 1, step, stepRun, note: `共 ${items.length} 项` });
+      rows.push({ kind: 'step', key: path, depth, number: index + 1, step, stepRun, note: t('workflows.itemCount', { count: items.length }) });
       items.forEach((item, i) => {
         if (stepRuns.has(`${path}.${i}.0`)) {
           const text = typeof item === 'string' ? item : JSON.stringify(item);
@@ -142,7 +143,7 @@ function StepRunCard({ row, finished }: { row: Extract<Row, { kind: 'step' }>; f
           <Text style={{ color: p.text, fontWeight: '600', flex: 1 }}>
             {row.number}. {step.name}
           </Text>
-          <Muted>{stepRun ? workflowStepStatus[stepRun.status] : finished ? '未执行' : '待执行'}</Muted>
+          <Muted>{stepRun ? workflowStepStatus[stepRun.status] : finished ? t('common.notRun') : t('workflows.notStarted')}</Muted>
         </View>
         <Muted>
           {workflowStepKind[step.kind ?? 'action']}

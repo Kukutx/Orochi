@@ -70,8 +70,9 @@ export default function AgentsPage() {
                     <CardContent className='text-muted-foreground space-y-1 text-sm'>
                       <p className='line-clamp-2'>{agent.instructions || t('agents.noInstructionsInList')}</p>
                       <p>
-                        {t('agents.modelAndSpend', { model: agent.model, spent: formatUsd(agent.spentThisMonthUsd) })}
-                        {agent.monthlyBudgetUsd > 0 ? ` / ${formatUsd(agent.monthlyBudgetUsd)}` : ''}
+                        {agent.monthlyBudgetUsd > 0
+                          ? t('agents.modelAndBudget', { model: agent.model, spent: formatUsd(agent.spentThisMonthUsd), budget: formatUsd(agent.monthlyBudgetUsd) })
+                          : t('agents.modelAndSpend', { model: agent.model, spent: formatUsd(agent.spentThisMonthUsd) })}
                       </p>
                     </CardContent>
                   </Card>

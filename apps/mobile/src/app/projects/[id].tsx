@@ -2,6 +2,7 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'r
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { sessionCan, type ProjectScheduleDto, type WorkItemDto } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { ProgressBar } from '@/components/progress';
 import { Button, Card, Muted } from '@/components/ui';
 import { getApi } from '@/lib/api';
@@ -65,9 +66,9 @@ export default function ProjectDetailScreen() {
       <Text style={[styles.title, { color: p.text }]}>{project.name}</Text>
       <Muted>
         {projectStatus[project.status]}
-        {project.isOverdue ? ' · 已逾期' : ''}
-        {project.targetDate ? ` · 目标 ${formatDate(project.targetDate)}` : ''}
-        {project.lead ? ` · 负责人 ${project.lead.name ?? '—'}${project.lead.kind === 'agent' ? '（智能体）' : ''}` : ''}
+        {project.isOverdue ? t('common.overdueTail') : ''}
+        {project.targetDate ? t('projects.targetTail', { date: formatDate(project.targetDate) }) : ''}
+        {project.lead ? t('projects.ownerTail', { name: project.lead.name ?? '—', suffix: project.lead.kind === 'agent' ? t('common.agentSuffix') : '' }) : ''}
       </Muted>
       <Card>
         <ProgressBar percent={project.progress.percent} />
@@ -80,7 +81,7 @@ export default function ProjectDetailScreen() {
           <View style={styles.row}>
             <Text style={[styles.section, { color: p.text, flex: 1 }]}>{m.name}</Text>
             <Text style={{ color: m.isOverdue ? p.warning : p.muted, fontSize: 13 }}>
-              {m.completedAt ? '已完成' : m.isOverdue ? '已逾期' : m.dueDate ? `${formatDate(m.dueDate)} 截止` : ''}
+              {m.completedAt ? t('common.completed') : m.isOverdue ? t('common.overdue') : m.dueDate ? t('common.dueOn', { date: formatDate(m.dueDate) }) : ''}
             </Text>
           </View>
           <ProgressBar percent={m.progress.percent} />
@@ -88,7 +89,7 @@ export default function ProjectDetailScreen() {
           <TaskRows items={byMilestone.get(m.id) ?? []} />
           {manage ? (
             <Button
-              title={m.completedAt ? '重新打开' : '标记完成'}
+              title={m.completedAt ? t('projects.reopen') : t('projects.markDone')}
               variant='outline'
               loading={toggleMilestone.isPending && toggleMilestone.variables?.milestoneId === m.id}
               onPress={() => toggleMilestone.mutate({ milestoneId: m.id, completed: !!m.completedAt })}
@@ -98,20 +99,20 @@ export default function ProjectDetailScreen() {
       ))}
       {unplaced.length || !milestones.length ? (
         <Card>
-          <Text style={[styles.section, { color: p.text }]}>{milestones.length ? '未归入里程碑' : '任务'}</Text>
-          {unplaced.length ? <TaskRows items={unplaced} /> : <Muted>项目里还没有任务。</Muted>}
+          <Text style={[styles.section, { color: p.text }]}>{milestones.length ? t('projects.noMilestone') : t('nouns.tasks')}</Text>
+          {unplaced.length ? <TaskRows items={unplaced} /> : <Muted>{t('projects.noTasks')}</Muted>}
         </Card>
       ) : null}
       {members.length ? (
         <Card>
-          <Text style={[styles.section, { color: p.text }]}>成员</Text>
+          <Text style={[styles.section, { color: p.text }]}>{t('nouns.members')}</Text>
           {members.map((m) => (
             <Muted key={m.id}>
               {m.member.name ?? '—'}
-              {m.member.kind === 'agent' ? '（智能体）' : ''}
-              {project.lead?.kind === m.member.kind && project.lead?.id === m.member.id ? ' · 负责人' : ''}
+              {m.member.kind === 'agent' ? t('common.agentSuffix') : ''}
+              {project.lead?.kind === m.member.kind && project.lead?.id === m.member.id ? t('projects.leadTail') : ''}
               {m.responsibility ? ` · ${m.responsibility}` : ''}
-              {m.openTasks ? ` · ${m.openTasks} 个未完成任务` : ''}
+              {m.openTasks ? t('projects.openTasksTail', { count: m.openTasks }) : ''}
             </Muted>
           ))}
         </Card>
@@ -141,11 +142,11 @@ function ScheduleCard({ data }: { data: ProjectScheduleDto }) {
   const dated = data.tasks.filter((t) => t.startDate || t.dueDate);
   return (
     <Card>
-      <Text style={[styles.section, { color: p.text }]}>排期</Text>
+      <Text style={[styles.section, { color: p.text }]}>{t('projects.schedule')}</Text>
       <Muted>
         {formatDate(data.start)} – {formatDate(data.end)}
-        {data.conflicts ? ` · ${data.conflicts} 处冲突` : ''}
-        {data.unscheduled ? ` · ${data.unscheduled} 个未排期` : ''}
+        {data.conflicts ? t('projects.conflictsTail', { count: data.conflicts }) : ''}
+        {data.unscheduled ? t('projects.unscheduledTail', { count: data.unscheduled }) : ''}
       </Muted>
       {dated.slice(0, SCHEDULE_ROWS).map((task) => {
         const from = toDay(task.startDate ?? task.dueDate!) - start;
@@ -156,8 +157,8 @@ function ScheduleCard({ data }: { data: ProjectScheduleDto }) {
           <Pressable key={task.id} onPress={() => router.push({ pathname: '/tasks/[id]', params: { id: task.id } })} style={styles.scheduleRow}>
             <Text style={{ color: p.text, fontSize: 13 }} numberOfLines={1}>
               {task.key} {task.title}
-              {task.critical ? ' · 关键' : ''}
-              {conflicted.has(task.id) ? ' · 早于前置任务' : ''}
+              {task.critical ? t('projects.criticalTail') : ''}
+              {conflicted.has(task.id) ? t('projects.beforePredecessorTail') : ''}
             </Text>
             <View style={[styles.track, { backgroundColor: p.border }]}>
               <View
@@ -175,8 +176,8 @@ function ScheduleCard({ data }: { data: ProjectScheduleDto }) {
           </Pressable>
         );
       })}
-      {dated.length > SCHEDULE_ROWS ? <Muted>还有 {dated.length - SCHEDULE_ROWS} 个任务，完整的甘特图请在 Web 端查看。</Muted> : null}
-      <Muted>橙色为关键路径（它晚一天项目就晚一天），红色为开始早于前置任务截止的任务。</Muted>
+      {dated.length > SCHEDULE_ROWS ? <Muted>{t('projects.moreInGantt', { count: dated.length - SCHEDULE_ROWS })}</Muted> : null}
+      <Muted>{t('projects.scheduleLegend')}</Muted>
     </Card>
   );
 }

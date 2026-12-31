@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useMutation } from '@tanstack/react-query';
 import Constants from 'expo-constants';
+import { t } from '@ainative/i18n';
 import { Button, Field, Muted } from '@/components/ui';
 import { getApi } from '@/lib/api';
 import { auth, useAuth } from '@/lib/auth';
@@ -28,7 +29,7 @@ export default function LoginScreen() {
             email: form.email.trim(),
             password: form.password,
             displayName: form.displayName.trim(),
-            tenantName: form.tenantName.trim() || `${form.displayName.trim()}的空间`,
+            tenantName: form.tenantName.trim() || t('auth.defaultWorkspaceName', { name: form.displayName.trim() }),
             timeZone: localTimeZone(),
           });
     },
@@ -40,17 +41,17 @@ export default function LoginScreen() {
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps='handled'>
           <Text style={[styles.brand, { color: p.text }]}>✦ {Constants.expoConfig?.name}</Text>
-          <Text style={[styles.title, { color: p.text }]}>{mode === 'login' ? '欢迎回来' : '创建工作空间'}</Text>
-          <Muted>{mode === 'login' ? '登录后进入你的工作空间。' : '注册后会自动创建空间，并配好一位 AI 首席助理。'}</Muted>
+          <Text style={[styles.title, { color: p.text }]}>{mode === 'login' ? t('auth.welcomeBack') : t('auth.createWorkspace')}</Text>
+          <Muted>{mode === 'login' ? t('auth.loginHint') : t('auth.createWorkspaceHint')}</Muted>
           <View style={styles.form}>
             {mode === 'register' ? (
               <>
-                <Field label='你的名字' value={form.displayName} onChangeText={(displayName) => setForm({ ...form, displayName })} placeholder='张三' />
-                <Field label='空间名称' value={form.tenantName} onChangeText={(tenantName) => setForm({ ...form, tenantName })} placeholder='我的工作室' />
+                <Field label={t('auth.yourName')} value={form.displayName} onChangeText={(displayName) => setForm({ ...form, displayName })} placeholder={t('auth.namePlaceholder')} />
+                <Field label={t('common.workspaceName')} value={form.tenantName} onChangeText={(tenantName) => setForm({ ...form, tenantName })} placeholder={t('auth.workspacePlaceholder')} />
               </>
             ) : null}
             <Field
-              label='邮箱'
+              label={t('common.email')}
               value={form.email}
               onChangeText={(email) => setForm({ ...form, email })}
               keyboardType='email-address'
@@ -58,18 +59,18 @@ export default function LoginScreen() {
               placeholder='you@example.com'
             />
             <Field
-              label={mode === 'login' ? '密码' : '密码（至少 8 位）'}
+              label={mode === 'login' ? t('auth.password') : t('auth.newPassword')}
               value={form.password}
               onChangeText={(password) => setForm({ ...form, password })}
               secureTextEntry
               autoComplete='password'
             />
-            <Field label='服务器地址' value={server} onChangeText={setServer} keyboardType='url' placeholder='http://192.168.1.10:5080' />
+            <Field label={t('mobile.serverAddress')} value={server} onChangeText={setServer} keyboardType='url' placeholder='http://192.168.1.10:5080' />
             {cleartextBlocked && /^http:\/\//i.test(server.trim()) ? (
-              <Text style={{ color: p.warning, fontSize: 13, lineHeight: 19 }}>安卓正式版默认只允许 HTTPS 连接，http:// 开头的地址会连不上，请改用 https:// 地址。</Text>
+              <Text style={{ color: p.warning, fontSize: 13, lineHeight: 19 }}>{t('mobile.httpsOnly')}</Text>
             ) : null}
             <Button
-              title={mode === 'login' ? '登录' : '注册并进入'}
+              title={mode === 'login' ? t('auth.login') : t('auth.registerSubmit')}
               onPress={() => submit.mutate()}
               loading={submit.isPending}
               disabled={!form.email || !form.password || (mode === 'register' && !form.displayName)}
@@ -77,8 +78,8 @@ export default function LoginScreen() {
           </View>
           <Pressable onPress={() => setMode(mode === 'login' ? 'register' : 'login')} style={styles.switch}>
             <Muted>
-              {mode === 'login' ? '还没有账号？' : '已有账号？'}
-              <Text style={{ color: p.text, textDecorationLine: 'underline' }}>{mode === 'login' ? '注册' : '登录'}</Text>
+              {mode === 'login' ? t('auth.noAccount') : t('auth.haveAccount')}{' '}
+              <Text style={{ color: p.text, textDecorationLine: 'underline' }}>{mode === 'login' ? t('auth.register') : t('auth.login')}</Text>
             </Muted>
           </Pressable>
         </ScrollView>

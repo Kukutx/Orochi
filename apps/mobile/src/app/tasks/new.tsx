@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { WorkItemPriority } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { Button, Chip, Field } from '@/components/ui';
 import { getApi } from '@/lib/api';
 import { priority } from '@/lib/labels';
@@ -28,9 +29,9 @@ export default function NewTaskScreen() {
 
   return (
     <ScrollView style={{ backgroundColor: p.background }} contentContainerStyle={styles.container} keyboardShouldPersistTaps='handled'>
-      <Field label='标题' value={title} onChangeText={setTitle} autoCapitalize='sentences' maxLength={300} />
-      <Field label='描述' value={description} onChangeText={setDescription} multiline autoCapitalize='sentences' />
-      <Text style={[styles.label, { color: p.text }]}>优先级</Text>
+      <Field label={t('common.title')} value={title} onChangeText={setTitle} autoCapitalize='sentences' maxLength={300} />
+      <Field label={t('common.longDescription')} value={description} onChangeText={setDescription} multiline autoCapitalize='sentences' />
+      <Text style={[styles.label, { color: p.text }]}>{t('common.priority')}</Text>
       <View style={styles.chips}>
         {(Object.keys(priority) as WorkItemPriority[]).map((key) => (
           <Chip key={key} label={priority[key]} active={level === key} onPress={() => setLevel(key)} />
@@ -38,9 +39,9 @@ export default function NewTaskScreen() {
       </View>
       {can('agents.view') ? (
         <>
-          <Text style={[styles.label, { color: p.text }]}>指派给智能体</Text>
+          <Text style={[styles.label, { color: p.text }]}>{t('tasks.assignToAgent')}</Text>
           <View style={styles.chips}>
-            <Chip label='暂不指派' active={!assignee} onPress={() => setAssignee(undefined)} />
+            <Chip label={t('tasks.notAssignedYet')} active={!assignee} onPress={() => setAssignee(undefined)} />
             {agents.data
               ?.filter((a) => a.status !== 'terminated')
               .map((a) => (
@@ -49,7 +50,7 @@ export default function NewTaskScreen() {
           </View>
         </>
       ) : null}
-      <Button title='创建' onPress={() => create.mutate()} loading={create.isPending} disabled={!title.trim()} style={styles.submit} />
+      <Button title={t('common.create')} onPress={() => create.mutate()} loading={create.isPending} disabled={!title.trim()} style={styles.submit} />
     </ScrollView>
   );
 }

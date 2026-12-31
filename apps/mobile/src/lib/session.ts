@@ -1,10 +1,42 @@
-import { useQuery } from '@tanstack/react-query';
+import { useCallback } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { sessionCan, type SessionDto } from '@ainative/api-client';
+import { getLocale, matchLocale } from '@ainative/i18n';
 import { getApi } from './api';
+import { adoptLocale } from './locale';
 
 /** 当前会话：用户、空间、角色授予的功能和停用的模块。 */
 export function useSession() {
-  return useQuery({ queryKey: ['session'], queryFn: ({ signal }) => getApi().auth.session(signal) });
+  const queryClient = useQueryClient();
+  return useQuery({
+    queryKey: ['session'],
+    queryFn: async ({ signal }) => {
+      const loaded = await getApi().auth.session(signal);
+      // Only the first time: a switch draws everything anew and would throw away what this member is typing.
+      if (!queryClient.getQueryData(['session'])) {
+        await adoptLocale(loaded.language);
+      }
+
+      return loaded;
+    },
+  });
+}
+
+/** Saves the language this member wants (null follows the workspace) and draws the app in it. */
+export function useSetLanguage() {
+  const queryClient = useQueryClient();
+  return useCallback(
+    async (language: string | null) => {
+      const saved = await getApi().auth.setLanguage({ language: language ?? undefined });
+      queryClient.setQueryData(['session'], saved);
+      if (matchLocale([saved.language]) !== getLocale()) {
+        // Titles of modules and actions, stage names and the like came from the server in the old language.
+        queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== 'session' });
+        await adoptLocale(saved.language);
+      }
+    },
+    [queryClient],
+  );
 }
 
 /** 返回判断函数：当前会话能否使用某项功能。会话还没加载时一律为 false。 */

@@ -4,11 +4,11 @@
 
 Orochi is a general-purpose business platform in which AI agents do the work. People and agents collaborate in the same workspace: like employees, agents have a role, a manager, permissions and a budget, wake up to work when a task is assigned to them or a message arrives, and hand high-risk operations to a person for approval. The web, desktop and mobile apps share one backend API.
 
-The product's interface is in Chinese.
+The interface comes in Chinese, English and Italian. Every member picks their own language; without a choice they see that of the workspace. Another language is two more text files, no code (see [Languages](AGENTS.md#languages)).
 
 ## What it does today
 
-- **Ready on sign-up**: registering creates a workspace with an AI chief assistant, "Xiaozhi" (小智), already set up.
+- **Ready on sign-up**: registering creates a workspace with an AI chief assistant, already set up.
 - **Chat**: streamed replies; the model can call platform actions directly (create tasks, assign, comment, view the team, wake colleagues, hire agents), and every operation is limited by your permissions.
 - **Agent employees**: job description, reporting lines (org chart), permissions, actions that need approval, monthly budget, heartbeat interval. An agent is woken when a task is assigned to it, it receives a comment, an approval is decided or its heartbeat is due; several wake-ups within a short time are merged into one run.
 - **Task collaboration**: boards, subtasks, discussion. A task assigned to an agent is claimed atomically by the scheduler, and you can watch the execution live.

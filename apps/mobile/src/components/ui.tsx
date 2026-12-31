@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native';
+import { t } from '@ainative/i18n';
 import type { Tone } from '@/lib/labels';
 import { usePalette } from '@/lib/theme';
 
@@ -79,7 +80,7 @@ export function Muted({ children, style }: { children: ReactNode; style?: object
 export function Status({ label, tone }: { label: string; tone: Tone }) {
   const p = usePalette();
   return (
-    <View style={styles.status} accessibilityLabel={`状态：${label}`}>
+    <View style={styles.status} accessibilityLabel={t('mobile.statusIs', { status: label })}>
       <View style={[styles.dot, { backgroundColor: p[tone] }]} />
       <Text style={{ color: tone === 'muted' ? p.muted : p.text, fontSize: 13 }}>{label}</Text>
     </View>
@@ -97,8 +98,8 @@ export function Empty({ title, hint }: { title: string; hint?: string }) {
 }
 
 const styles = StyleSheet.create({
-  button: { height: 46, borderRadius: 10, borderWidth: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
-  buttonText: { fontSize: 15, fontWeight: '600' },
+  button: { height: 46, borderRadius: 10, borderWidth: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
+  buttonText: { fontSize: 15, fontWeight: '600', textAlign: 'center' },
   field: { gap: 6 },
   label: { fontSize: 14, fontWeight: '500' },
   input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15 },
