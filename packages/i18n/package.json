@@ -8,6 +8,7 @@
   "types": "src/index.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./plural-rules": "./src/plural-rules.ts",
     "./messages/*": "./messages/*"
   },
   "scripts": {
@@ -15,7 +16,8 @@
     "test": "node --import ../api-client/test/resolve-ts.mjs --test \"src/**/*.test.ts\""
   },
   "dependencies": {
-    "intl-messageformat": "^13.1.0"
+    "intl-messageformat": "^13.1.0",
+    "make-plural": "^8.2.0"
   },
   "devDependencies": {
     "@formatjs/icu-messageformat-parser": "^3.5.24",

@@ -2,6 +2,7 @@ import { useDeferredValue, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, Stack } from 'expo-router';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { t } from '@ainative/i18n';
 import { ProgressBar } from '@/components/progress';
 import { Chip, Empty, Muted } from '@/components/ui';
 import { getApi } from '@/lib/api';
@@ -21,7 +22,7 @@ export default function ProjectsScreen() {
 
   return (
     <View style={[styles.flex, { backgroundColor: p.background }]}>
-      <Stack.Screen options={{ title: '项目' }} />
+      <Stack.Screen options={{ title: t('nouns.projects') }} />
       <FlatList
         data={projects.data?.items ?? []}
         keyExtractor={(item) => item.id}
@@ -33,19 +34,19 @@ export default function ProjectsScreen() {
             <TextInput
               value={search}
               onChangeText={setSearch}
-              placeholder='搜索项目'
+              placeholder={t('projects.search')}
               placeholderTextColor={p.muted}
               style={[styles.search, { color: p.text, borderColor: p.border, backgroundColor: p.card }]}
               clearButtonMode='while-editing'
             />
             <View style={styles.chips}>
-              <Chip label='未结束' active={openOnly} onPress={() => setOpenOnly(true)} />
-              <Chip label='全部' active={!openOnly} onPress={() => setOpenOnly(false)} />
+              <Chip label={t('projects.notClosed')} active={openOnly} onPress={() => setOpenOnly(true)} />
+              <Chip label={t('common.all')} active={!openOnly} onPress={() => setOpenOnly(false)} />
             </View>
           </View>
         }
         ListEmptyComponent={
-          projects.isPending ? undefined : <Empty title={term ? '没有找到' : '还没有项目'} hint={term ? '换个关键字试试。' : '在网页端新建，或者在对话里让智能体帮你规划一个项目。'} />
+          projects.isPending ? undefined : <Empty title={term ? t('common.nothingFound') : t('projects.none')} hint={term ? t('common.tryOtherWords') : t('projects.noneHintMobile')} />
         }
         renderItem={({ item }) => (
           <Pressable
@@ -56,14 +57,14 @@ export default function ProjectsScreen() {
               <Text style={{ color: p.text, fontSize: 15, fontWeight: '500', flex: 1 }} numberOfLines={2}>
                 {item.name}
               </Text>
-              <Text style={{ color: item.isOverdue ? p.warning : p.muted, fontSize: 13 }}>{item.isOverdue ? '已逾期' : projectStatus[item.status]}</Text>
+              <Text style={{ color: item.isOverdue ? p.warning : p.muted, fontSize: 13 }}>{item.isOverdue ? t('common.overdue') : projectStatus[item.status]}</Text>
             </View>
             <ProgressBar percent={item.progress.percent} />
             <Muted>{formatProgress(item.progress)}</Muted>
             <Muted>
-              {[item.lead ? `负责人 ${item.lead.name ?? '—'}${item.lead.kind === 'agent' ? '（智能体）' : ''}` : '', item.targetDate ? `目标 ${formatDate(item.targetDate)}` : '']
+              {[item.lead ? t('projects.ownerLine', { name: item.lead.name ?? '—', suffix: item.lead.kind === 'agent' ? t('common.agentSuffix') : '' }) : '', item.targetDate ? t('projects.targetOn', { date: formatDate(item.targetDate) }) : '']
                 .filter(Boolean)
-                .join(' · ') || '未设负责人'}
+                .join(' · ') || t('projects.noOwner')}
             </Muted>
           </Pressable>
         )}

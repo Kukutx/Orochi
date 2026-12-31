@@ -2,6 +2,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } fr
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { sessionCan } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { ActivitySection, ContactLine, LimitNote, LinkRow } from '@/components/crm';
 import { Button, Card, Muted } from '@/components/ui';
 import { getApi } from '@/lib/api';
@@ -24,7 +25,7 @@ export default function CompanyDetailScreen() {
 
   return (
     <KeyboardAvoidingView style={[styles.flex, { backgroundColor: p.background }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Stack.Screen options={{ title: '客户' }} />
+      <Stack.Screen options={{ title: t('nouns.customer') }} />
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps='handled'>
         <Text style={[styles.title, { color: p.text }]}>{company.name}</Text>
         {company.industry || company.tags.length ? <Muted>{[company.industry, ...company.tags].filter(Boolean).join(' · ')}</Muted> : null}
@@ -32,11 +33,11 @@ export default function CompanyDetailScreen() {
           <ContactLine icon='call-outline' value={company.phone} url={company.phone ? `tel:${company.phone}` : undefined} />
           <ContactLine icon='globe-outline' value={company.website} url={website || undefined} />
           <ContactLine icon='location-outline' value={company.address} />
-          <Muted>负责人：{company.owner?.name ?? '—'}</Muted>
+          <Muted>{t('crm.ownerLine', { name: company.owner?.name ?? '—' })}</Muted>
           {company.description ? <Text style={{ color: p.text, fontSize: 15, lineHeight: 22 }}>{company.description}</Text> : null}
         </Card>
         <Card>
-          <Text style={[styles.heading, { color: p.text }]}>联系人 {contactTotal || ''}</Text>
+          <Text style={[styles.heading, { color: p.text }]}>{t('nouns.contacts')} {contactTotal || ''}</Text>
           {contacts.map((c) => (
             <LinkRow
               key={c.id}
@@ -48,14 +49,14 @@ export default function CompanyDetailScreen() {
           <LimitNote shown={contacts.length} total={contactTotal} />
           {manage ? (
             <Button
-              title='添加联系人'
+              title={t('crm.addContact')}
               variant='outline'
               onPress={() => router.push({ pathname: '/crm/new', params: { type: 'contact', companyId: company.id, companyName: company.name } })}
             />
           ) : null}
         </Card>
         <Card>
-          <Text style={[styles.heading, { color: p.text }]}>商机 {dealTotal || ''}</Text>
+          <Text style={[styles.heading, { color: p.text }]}>{t('nouns.deals')} {dealTotal || ''}</Text>
           {deals.map((d) => (
             <LinkRow
               key={d.id}
@@ -67,7 +68,7 @@ export default function CompanyDetailScreen() {
           <LimitNote shown={deals.length} total={dealTotal} />
           {manage ? (
             <Button
-              title='添加商机'
+              title={t('crm.addDeal')}
               variant='outline'
               onPress={() => router.push({ pathname: '/crm/new', params: { type: 'deal', companyId: company.id, companyName: company.name } })}
             />

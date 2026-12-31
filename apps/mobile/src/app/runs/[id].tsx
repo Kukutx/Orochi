@@ -3,6 +3,7 @@ import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View }
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toProblem, type RunEventDto } from '@ainative/api-client';
+import { formatNumber, t } from '@ainative/i18n';
 import { RunTimeline } from '@/components/runs';
 import { Card, Empty, Muted, Status } from '@/components/ui';
 import { getApi } from '@/lib/api';
@@ -68,7 +69,7 @@ export default function RunScreen() {
   if (!detail.data) {
     return (
       <View style={[styles.flex, { backgroundColor: p.background }]}>
-        {detail.isError ? <Empty title='加载失败' hint={toProblem(detail.error).title} /> : <ActivityIndicator style={styles.loading} color={p.muted} />}
+        {detail.isError ? <Empty title={t('common.loadFailed')} hint={toProblem(detail.error).title} /> : <ActivityIndicator style={styles.loading} color={p.muted} />}
       </View>
     );
   }
@@ -82,7 +83,7 @@ export default function RunScreen() {
       contentContainerStyle={styles.container}
       refreshControl={<RefreshControl refreshing={detail.isRefetching} onRefresh={() => void detail.refetch()} />}
     >
-      <Stack.Screen options={{ title: '执行详情' }} />
+      <Stack.Screen options={{ title: t('runs.details') }} />
       <View style={styles.row}>
         <Text style={[styles.title, { color: p.text }]} numberOfLines={2}>
           {can('agents.view') ? (
@@ -92,7 +93,7 @@ export default function RunScreen() {
           ) : (
             run.agentName
           )}
-          <Text style={{ color: p.muted }}> 的一次执行</Text>
+          <Text style={{ color: p.muted }}> {t('runs.runTail')}</Text>
         </Text>
         <Status label={status.label} tone={status.tone} />
       </View>
@@ -100,28 +101,28 @@ export default function RunScreen() {
       {run.summary && !run.error ? <Text style={{ color: p.text, fontSize: 15, lineHeight: 22 }}>{run.summary}</Text> : null}
 
       <Card>
-        <Text style={[styles.section, { color: p.text }]}>概览</Text>
+        <Text style={[styles.section, { color: p.text }]}>{t('common.overview')}</Text>
         <Muted>
-          模型：{run.provider} / {run.model}
+          {t('runs.modelLine', { provider: run.provider, model: run.model })}
         </Muted>
         <Muted>
-          {run.steps} 步 · 输入 {run.inputTokens.toLocaleString()} tokens · 输出 {run.outputTokens.toLocaleString()} tokens
+          {t('runs.usageLine', { steps: run.steps, input: formatNumber(run.inputTokens), output: formatNumber(run.outputTokens) })}
         </Muted>
-        <Muted>花费：{formatUsd(run.costUsd)}</Muted>
+        <Muted>{t('runs.costLine', { cost: formatUsd(run.costUsd) })}</Muted>
         <Muted>
           {formatTime(run.startedAt ?? run.createdAt)}
           {run.finishedAt ? ` → ${formatTime(run.finishedAt)}` : ''}
         </Muted>
         {run.workItemId && can('tasks.view') ? (
           <Text style={{ color: p.text, textDecorationLine: 'underline' }} onPress={() => router.push({ pathname: '/tasks/[id]', params: { id: run.workItemId! } })}>
-            查看关联任务
+            {t('runs.seeTask')}
           </Text>
         ) : null}
       </Card>
 
       {wakeup ? (
         <Card>
-          <Text style={[styles.section, { color: p.text }]}>唤醒原因</Text>
+          <Text style={[styles.section, { color: p.text }]}>{t('agents.wakeReason')}</Text>
           {wakeup.items.map((item, index) => (
             <View key={index} style={styles.wakeup}>
               <Muted>
@@ -130,13 +131,13 @@ export default function RunScreen() {
               <Text style={{ color: p.text, lineHeight: 21 }}>{item.reason}</Text>
             </View>
           ))}
-          {wakeup.coalescedCount > 0 ? <Muted>{wakeup.coalescedCount + 1} 次唤醒合并成了这一次执行。</Muted> : null}
+          {wakeup.coalescedCount > 0 ? <Muted>{t('runs.coalescedMobile', { count: wakeup.coalescedCount + 1 })}</Muted> : null}
         </Card>
       ) : null}
 
-      <Text style={[styles.section, { color: p.text }]}>过程</Text>
+      <Text style={[styles.section, { color: p.text }]}>{t('runs.steps')}</Text>
       {run.contentHidden ? (
-        <Muted>这次执行用到了限制访问的业务对象，你没有查看它的权限，所以只显示概览。</Muted>
+        <Muted>{t('runs.restricted')}</Muted>
       ) : events.length || live.text ? (
         <RunTimeline
           events={events}
@@ -144,7 +145,7 @@ export default function RunScreen() {
           onOpenApprovals={can('approvals.view') ? () => router.push('/approvals') : undefined}
         />
       ) : (
-        <Muted>{active ? '等待智能体开始…' : '没有记录到过程事件。'}</Muted>
+        <Muted>{active ? t('runs.waitingToStart') : t('runs.noEvents')}</Muted>
       )}
     </ScrollView>
   );

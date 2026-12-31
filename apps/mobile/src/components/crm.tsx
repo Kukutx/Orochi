@@ -4,6 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { CrmActivityDto, CrmActivityKind } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { Button, Card, Chip, Field, Muted } from '@/components/ui';
 import { getApi } from '@/lib/api';
 import { crmActivityKind, formatTime } from '@/lib/labels';
@@ -33,7 +34,7 @@ export function ActivitySection({ scope, activities, canLog }: { scope: Timeline
 
   return (
     <View style={styles.section}>
-      <Text style={[styles.heading, { color: p.text }]}>跟进记录</Text>
+      <Text style={[styles.heading, { color: p.text }]}>{t('crm.activities')}</Text>
       {canLog ? (
         <Card>
           <View style={styles.chips}>
@@ -41,23 +42,23 @@ export function ActivitySection({ scope, activities, canLog }: { scope: Timeline
               <Chip key={k} label={crmActivityKind[k]} active={kind === k} onPress={() => setKind(k)} />
             ))}
           </View>
-          <Field label='内容' value={content} onChangeText={setContent} multiline placeholder='沟通了什么、对方反馈、下一步计划' autoCapitalize='sentences' />
-          <Button title='记录' onPress={() => log.mutate()} loading={log.isPending} disabled={!content.trim()} />
+          <Field label={t('crm.content')} value={content} onChangeText={setContent} multiline placeholder={t('crm.activityHint')} autoCapitalize='sentences' />
+          <Button title={t('crm.addActivity')} onPress={() => log.mutate()} loading={log.isPending} disabled={!content.trim()} />
         </Card>
       ) : null}
       {activities.length ? (
         activities.map((a) => (
           <Card key={a.id}>
             <Muted>
-              {a.author.name ?? '系统'}
-              {a.author.kind === 'agent' ? '（智能体）' : ''} · {crmActivityKind[a.kind]} · {formatTime(a.occurredAt)}
+              {a.author.name ?? t('common.system')}
+              {a.author.kind === 'agent' ? t('common.agentSuffix') : ''} · {crmActivityKind[a.kind]} · {formatTime(a.occurredAt)}
             </Muted>
-            {a.dealTitle && a.dealId !== scope.dealId ? <Muted>商机：{a.dealTitle}</Muted> : null}
+            {a.dealTitle && a.dealId !== scope.dealId ? <Muted>{t('erp.dealLine', { title: a.dealTitle })}</Muted> : null}
             <Text style={{ color: a.kind === 'stage_change' ? p.muted : p.text, fontSize: 15, lineHeight: 22 }}>{a.content}</Text>
           </Card>
         ))
       ) : (
-        <Muted>还没有跟进记录。</Muted>
+        <Muted>{t('crm.noActivities')}</Muted>
       )}
     </View>
   );
@@ -83,7 +84,7 @@ export function ContactLine({ icon, value, url }: { icon: keyof typeof Ionicons.
  * 详情里的关联列表只带前一部分（后端上限 200 条），总数更多时提示。
  */
 export function LimitNote({ shown, total }: { shown: number; total: number }) {
-  return total > shown ? <Muted>只显示前 {shown} 个，共 {total} 个。</Muted> : null;
+  return total > shown ? <Muted>{t('app.shownOf', { shown, total })}</Muted> : null;
 }
 
 export function LinkRow({ title, subtitle, href }: { title: string; subtitle?: string; href: Parameters<typeof router.push>[0] }) {
@@ -115,7 +116,7 @@ export function CompanyPicker({ value, onChange }: { value: { id: string; name: 
   if (value) {
     return (
       <View style={styles.section}>
-        <Text style={[styles.label, { color: p.text }]}>客户</Text>
+        <Text style={[styles.label, { color: p.text }]}>{t('nouns.customer')}</Text>
         <View style={styles.chips}>
           <Chip label={`${value.name}  ✕`} active onPress={() => onChange(null)} />
         </View>
@@ -125,7 +126,7 @@ export function CompanyPicker({ value, onChange }: { value: { id: string; name: 
 
   return (
     <View style={styles.section}>
-      <Field label='客户' value={search} onChangeText={setSearch} placeholder='输入名称搜索；可以不选' />
+      <Field label={t('nouns.customers')} value={search} onChangeText={setSearch} placeholder={t('crm.searchOptional')} />
       <View style={styles.chips}>
         {results.data?.items.map((c) => (
           <Chip key={c.id} label={c.name} onPress={() => onChange({ id: c.id, name: c.name })} />

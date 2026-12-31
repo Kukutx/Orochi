@@ -1,6 +1,7 @@
 import { ActivityIndicator, ScrollView, StyleSheet, Text } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
+import { formatDay, t } from '@ainative/i18n';
 import { Muted } from '@/components/ui';
 import { getApi } from '@/lib/api';
 import { usePalette } from '@/lib/theme';
@@ -20,8 +21,8 @@ export default function KnowledgeDocumentScreen() {
       <Stack.Screen options={{ title: document.title }} />
       <Text style={{ color: p.text, fontSize: 20, fontWeight: '600' }}>{document.title}</Text>
       <Muted>
-        {document.tags.length ? `${document.tags.join('、')} · ` : ''}
-        {document.createdBy.name} · {new Date(document.updatedAt).toLocaleDateString('zh-CN')}
+        {document.tags.length ? `${document.tags.join(t('common.listSeparator'))} · ` : ''}
+        {document.createdBy.name} · {formatDay(new Date(document.updatedAt))}
       </Muted>
       <Text selectable style={{ color: p.text, fontSize: 15, lineHeight: 24 }}>
         {content}

@@ -6,7 +6,9 @@ import { focusManager, MutationCache, onlineManager, QueryClient, QueryClientPro
 import * as Network from 'expo-network';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { toProblem } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { auth, useAuth } from '@/lib/auth';
+import { openInLocale, useLocale } from '@/lib/locale';
 import { useRealtimeSync } from '@/lib/realtime';
 
 /**
@@ -64,11 +66,12 @@ function RealtimeSync() {
 export default function RootLayout() {
   const scheme = useColorScheme();
   const { ready, token } = useAuth();
+  const locale = useLocale();
   const [queryClient] = useState(
     () =>
       new QueryClient({
         defaultOptions: { queries: { staleTime: 15_000, retry: shouldRetry } },
-        mutationCache: new MutationCache({ onError: (error) => Alert.alert('操作失败', toProblem(error).title) }),
+        mutationCache: new MutationCache({ onError: (error) => Alert.alert(t('mobile.actionFailed'), toProblem(error).title) }),
       }),
   );
 
@@ -76,6 +79,14 @@ export default function RootLayout() {
   useEffect(() => {
     void auth.hydrate();
   }, []);
+
+  // Signed out, the app speaks the language of the device; signed in, that of the member (see useSession).
+  const signedIn = !!token;
+  useEffect(() => {
+    if (ready) {
+      void openInLocale(signedIn);
+    }
+  }, [ready, signedIn]);
 
   // 身份变化（退出、切换空间）时丢掉上一个身份的数据；切换空间后，还打开着的页面按新的空间重新获取。
   const identity = useRef(token);
@@ -90,40 +101,41 @@ export default function RootLayout() {
     identity.current = token;
   }, [token, queryClient]);
 
-  if (!ready) {
+  if (!ready || !locale) {
     return null;
   }
 
   return (
     <SafeAreaProvider>
-      <QueryClientProvider client={queryClient}>
+      {/* Texts are read while drawing, so another language draws everything anew. */}
+      <QueryClientProvider key={locale} client={queryClient}>
         <RealtimeSync />
         <ThemeProvider value={scheme === 'dark' ? DarkTheme : DefaultTheme}>
           <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal' }}>
             <Stack.Protected guard={!!token}>
               <Stack.Screen name='(tabs)' options={{ headerShown: false }} />
-              <Stack.Screen name='chat/[id]' options={{ title: '对话' }} />
-              <Stack.Screen name='tasks/[id]' options={{ title: '任务' }} />
-              <Stack.Screen name='tasks/new' options={{ title: '新建任务', presentation: 'modal' }} />
-              <Stack.Screen name='knowledge/[id]' options={{ title: '文档' }} />
-              <Stack.Screen name='workflows/index' options={{ title: '自动化' }} />
-              <Stack.Screen name='workflows/[id]' options={{ title: '工作流' }} />
-              <Stack.Screen name='workflows/runs/[id]' options={{ title: '运行详情' }} />
-              <Stack.Screen name='crm/deals/[id]' options={{ title: '商机' }} />
-              <Stack.Screen name='crm/companies/[id]' options={{ title: '客户' }} />
-              <Stack.Screen name='crm/contacts/[id]' options={{ title: '联系人' }} />
-              <Stack.Screen name='crm/new' options={{ title: '新建', presentation: 'modal' }} />
-              <Stack.Screen name='erp/index' options={{ title: '进销存' }} />
-              <Stack.Screen name='erp/sales-orders/[id]' options={{ title: '销售订单' }} />
-              <Stack.Screen name='erp/purchase-orders/[id]' options={{ title: '采购订单' }} />
-              <Stack.Screen name='erp/products/[id]' options={{ title: '产品' }} />
-              <Stack.Screen name='projects/index' options={{ title: '项目' }} />
-              <Stack.Screen name='projects/[id]' options={{ title: '项目' }} />
-              <Stack.Screen name='analytics/index' options={{ title: '经营分析' }} />
-              <Stack.Screen name='agents/index' options={{ title: '智能体' }} />
-              <Stack.Screen name='agents/[id]' options={{ title: '智能体' }} />
-              <Stack.Screen name='runs/index' options={{ title: '执行记录' }} />
-              <Stack.Screen name='runs/[id]' options={{ title: '执行详情' }} />
+              <Stack.Screen name='chat/[id]' options={{ title: t('nouns.chat') }} />
+              <Stack.Screen name='tasks/[id]' options={{ title: t('nouns.task') }} />
+              <Stack.Screen name='tasks/new' options={{ title: t('common.newTask'), presentation: 'modal' }} />
+              <Stack.Screen name='knowledge/[id]' options={{ title: t('nouns.document') }} />
+              <Stack.Screen name='workflows/index' options={{ title: t('common.automation') }} />
+              <Stack.Screen name='workflows/[id]' options={{ title: t('nouns.workflow') }} />
+              <Stack.Screen name='workflows/runs/[id]' options={{ title: t('workflows.runDetails') }} />
+              <Stack.Screen name='crm/deals/[id]' options={{ title: t('nouns.deal') }} />
+              <Stack.Screen name='crm/companies/[id]' options={{ title: t('nouns.customer') }} />
+              <Stack.Screen name='crm/contacts/[id]' options={{ title: t('nouns.contact') }} />
+              <Stack.Screen name='crm/new' options={{ title: t('common.new'), presentation: 'modal' }} />
+              <Stack.Screen name='erp/index' options={{ title: t('common.ordersAndStock') }} />
+              <Stack.Screen name='erp/sales-orders/[id]' options={{ title: t('nouns.salesOrder') }} />
+              <Stack.Screen name='erp/purchase-orders/[id]' options={{ title: t('nouns.purchaseOrder') }} />
+              <Stack.Screen name='erp/products/[id]' options={{ title: t('nouns.product') }} />
+              <Stack.Screen name='projects/index' options={{ title: t('nouns.projects') }} />
+              <Stack.Screen name='projects/[id]' options={{ title: t('nouns.project') }} />
+              <Stack.Screen name='analytics/index' options={{ title: t('common.analytics') }} />
+              <Stack.Screen name='agents/index' options={{ title: t('nouns.agents') }} />
+              <Stack.Screen name='agents/[id]' options={{ title: t('nouns.agent') }} />
+              <Stack.Screen name='runs/index' options={{ title: t('nouns.runs') }} />
+              <Stack.Screen name='runs/[id]' options={{ title: t('runs.details') }} />
             </Stack.Protected>
             <Stack.Protected guard={!token}>
               <Stack.Screen name='login' options={{ headerShown: false }} />

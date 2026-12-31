@@ -3,6 +3,7 @@ import { FlatList, Pressable, RefreshControl, StyleSheet, Text, TextInput, View 
 import { router, Stack } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import type { KnowledgeHitDto } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { TabGuard } from '@/components/tab-guard';
 import { Empty, Muted } from '@/components/ui';
 import { getApi } from '@/lib/api';
@@ -39,7 +40,7 @@ function KnowledgeScreen() {
     <TextInput
       value={search}
       onChangeText={setSearch}
-      placeholder='检索文档和记忆，例如：住宿标准'
+      placeholder={t('knowledge.searchHintMobile')}
       placeholderTextColor={p.muted}
       returnKeyType='search'
       clearButtonMode='while-editing'
@@ -49,7 +50,7 @@ function KnowledgeScreen() {
 
   return (
     <View style={[styles.flex, { backgroundColor: p.background }]}>
-      <Stack.Screen options={{ title: '知识' }} />
+      <Stack.Screen options={{ title: t('knowledge.short') }} />
       {query ? (
         <FlatList<KnowledgeHitDto>
           data={results.data ?? []}
@@ -57,7 +58,7 @@ function KnowledgeScreen() {
           contentContainerStyle={styles.list}
           keyboardShouldPersistTaps='handled'
           ListHeaderComponent={header}
-          ListEmptyComponent={results.isPending ? undefined : <Empty title='没有找到相关内容' hint='换个说法试试。' />}
+          ListEmptyComponent={results.isPending ? undefined : <Empty title={t('knowledge.nothingRelated')} hint={t('knowledge.tryOtherWords')} />}
           renderItem={({ item }) => (
             <Pressable
               disabled={item.sourceKind !== 'document'}
@@ -66,9 +67,9 @@ function KnowledgeScreen() {
             >
               <View style={styles.row}>
                 <Text style={{ color: p.text, fontWeight: '600', flexShrink: 1 }} numberOfLines={1}>
-                  {item.sourceKind === 'document' ? `《${item.title}》` : item.title}
+                  {item.sourceKind === 'document' ? t('knowledge.quotedTitle', { title: item.title }) : item.title}
                 </Text>
-                <Muted>{[item.semanticMatch ? '语义' : null, item.keywordMatch ? '关键词' : null].filter(Boolean).join('+')}</Muted>
+                <Muted>{[item.semanticMatch ? t('knowledge.byMeaning') : null, item.keywordMatch ? t('knowledge.byWords') : null].filter(Boolean).join('+')}</Muted>
               </View>
               <Text style={{ color: p.text, fontSize: 14, lineHeight: 20 }} numberOfLines={4}>
                 {item.content}
@@ -84,15 +85,15 @@ function KnowledgeScreen() {
           keyboardShouldPersistTaps='handled'
           refreshControl={<RefreshControl refreshing={documents.isRefetching} onRefresh={() => void documents.refetch()} />}
           ListHeaderComponent={header}
-          ListEmptyComponent={documents.isPending ? undefined : <Empty title='知识库还是空的' hint='在 Web 或桌面端添加文档后，这里可以随时检索。' />}
+          ListEmptyComponent={documents.isPending ? undefined : <Empty title={t('knowledge.empty')} hint={t('knowledge.emptyMobile')} />}
           renderItem={({ item }) => (
             <Pressable onPress={() => openDocument(item.id)} style={[styles.card, { backgroundColor: p.card, borderColor: p.border }]}>
               <Text style={{ color: p.text, fontSize: 15, fontWeight: '500' }} numberOfLines={2}>
                 {item.title}
               </Text>
               <Muted>
-                {item.tags.length ? `${item.tags.join('、')} · ` : ''}
-                {item.createdBy.name} · {item.chunkCount} 个片段
+                {item.tags.length ? `${item.tags.join(t('common.listSeparator'))} · ` : ''}
+                {t('knowledge.nameAndPassages', { name: item.createdBy.name, count: item.chunkCount })}
               </Muted>
             </Pressable>
           )}

@@ -2,22 +2,23 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Stack } from 'expo-router';
 import { useMutation } from '@tanstack/react-query';
+import { localeNames, locales, matchLocale, t } from '@ainative/i18n';
 import { Button, Card, Chip, Muted } from '@/components/ui';
 import { getApi } from '@/lib/api';
 import { auth, useAuth } from '@/lib/auth';
-import { useCan, useSession } from '@/lib/session';
+import { useCan, useSession, useSetLanguage } from '@/lib/session';
 import { usePalette } from '@/lib/theme';
 
 type Route = '/agents' | '/runs' | '/projects' | '/analytics' | '/erp' | '/workflows';
 
 /** “我的”里的入口：没有权限或模块停用时不显示。 */
 const entries: { feature: string; route: Route; icon: keyof typeof Ionicons.glyphMap; title: string; hint: string }[] = [
-  { feature: 'agents.view', route: '/agents', icon: 'people-outline', title: '智能体', hint: '你的 AI 员工：状态、岗位职责和本月花费' },
-  { feature: 'runs.view', route: '/runs', icon: 'pulse-outline', title: '执行记录', hint: '智能体每次醒来做了什么、花了多少钱' },
-  { feature: 'projects.view', route: '/projects', icon: 'flag-outline', title: '项目', hint: '项目进度、里程碑和成员' },
-  { feature: 'analytics.view', route: '/analytics', icon: 'bar-chart-outline', title: '经营分析', hint: '赢单、发货、任务完成和 AI 花费' },
-  { feature: 'erp.view', route: '/erp', icon: 'cube-outline', title: '进销存', hint: '库存、销售订单和采购订单' },
-  { feature: 'workflows.view', route: '/workflows', icon: 'flash-outline', title: '自动化工作流', hint: '查看、启停和手动运行工作流' },
+  { feature: 'agents.view', route: '/agents', icon: 'people-outline', get title() { return t('nouns.agents'); }, get hint() { return t('mobile.agentsHint'); } },
+  { feature: 'runs.view', route: '/runs', icon: 'pulse-outline', get title() { return t('nouns.runs'); }, get hint() { return t('mobile.runsHint'); } },
+  { feature: 'projects.view', route: '/projects', icon: 'flag-outline', get title() { return t('nouns.projects'); }, get hint() { return t('mobile.projectsHint'); } },
+  { feature: 'analytics.view', route: '/analytics', icon: 'bar-chart-outline', get title() { return t('common.analytics'); }, get hint() { return t('mobile.analyticsHint'); } },
+  { feature: 'erp.view', route: '/erp', icon: 'cube-outline', get title() { return t('common.ordersAndStock'); }, get hint() { return t('mobile.erpHint'); } },
+  { feature: 'workflows.view', route: '/workflows', icon: 'flash-outline', get title() { return t('mobile.workflows'); }, get hint() { return t('mobile.workflowsHint'); } },
 ];
 
 export default function MeScreen() {
@@ -25,6 +26,8 @@ export default function MeScreen() {
   const { baseUrl } = useAuth();
   const session = useSession();
   const can = useCan();
+  const setLanguage = useSetLanguage();
+  const language = useMutation({ mutationFn: setLanguage });
   const switchTenant = useMutation({
     mutationFn: async (tenantId: string) => {
       const { token } = auth.get();
@@ -38,13 +41,13 @@ export default function MeScreen() {
 
   return (
     <ScrollView style={{ backgroundColor: p.background }} contentContainerStyle={styles.container}>
-      <Stack.Screen options={{ title: '我的' }} />
+      <Stack.Screen options={{ title: t('mobile.me') }} />
       {session.data ? (
         <Card>
           <Text style={{ color: p.text, fontSize: 18, fontWeight: '600' }}>{session.data.user.displayName}</Text>
           <Muted>{session.data.user.email}</Muted>
           <Muted>
-            当前空间：{session.data.tenant.name} · {session.data.tenant.timeZone}
+            {t('mobile.workspaceLine', { name: session.data.tenant.name, timeZone: session.data.tenant.timeZone })}
           </Muted>
         </Card>
       ) : null}
@@ -66,17 +69,30 @@ export default function MeScreen() {
         ))}
       {session.data && session.data.tenants.length > 1 ? (
         <Card>
-          <Text style={{ color: p.text, fontWeight: '600' }}>切换空间</Text>
+          <Text style={{ color: p.text, fontWeight: '600' }}>{t('app.switchWorkspace')}</Text>
           {session.data.tenants.map((t) => (
             <Chip key={t.id} label={t.name} active={t.id === session.data.tenant.id} onPress={() => switchTenant.mutate(t.id)} />
           ))}
         </Card>
       ) : null}
+      {session.data ? (
+        <Card>
+          <Text style={{ color: p.text, fontWeight: '600' }}>{t('app.language')}</Text>
+          <Chip
+            label={t('app.languageOfWorkspace', { language: localeNames[matchLocale([session.data.tenant.language]) ?? 'en'] })}
+            active={!session.data.user.language}
+            onPress={() => language.mutate(null)}
+          />
+          {locales.map((locale) => (
+            <Chip key={locale} label={localeNames[locale]} active={session.data.user.language === locale} onPress={() => language.mutate(locale)} />
+          ))}
+        </Card>
+      ) : null}
       <Card>
-        <Text style={{ color: p.text, fontWeight: '600' }}>服务器</Text>
+        <Text style={{ color: p.text, fontWeight: '600' }}>{t('mobile.server')}</Text>
         <Muted>{baseUrl}</Muted>
       </Card>
-      <Button title='退出登录' variant='danger' onPress={() => void auth.setToken(null)} />
+      <Button title={t('app.signOut')} variant='danger' onPress={() => void auth.setToken(null)} />
     </ScrollView>
   );
 }

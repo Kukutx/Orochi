@@ -5,6 +5,7 @@ import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { sessionCan, type ChatMessageDto, type ToolCallDto } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { Button, Muted } from '@/components/ui';
 import { getApi, streamChat } from '@/lib/api';
 import { toolStatus } from '@/lib/labels';
@@ -88,12 +89,12 @@ export default function ChatScreen() {
           const status = (event.data as { status?: string } | undefined)?.status;
           setDraft((d) => d && { ...d, tools: d.tools.map((t) => (t.callId === event.callId ? { ...t, status } : t)) });
         } else if (event.type === 'error') {
-          failure = event.text ?? '对话出错了';
+          failure = event.text ?? t('chat.failed');
         }
       }
     } catch (error) {
       if (!controller.signal.aborted) {
-        failure = error instanceof Error ? error.message : '网络异常';
+        failure = error instanceof Error ? error.message : t('chat.networkError');
       }
     } finally {
       if (id) {
@@ -108,7 +109,7 @@ export default function ChatScreen() {
           setInput((current) => current || text);
         }
 
-        Alert.alert('发送失败', failure);
+        Alert.alert(t('chat.sendFailed'), failure);
       }
     }
   }
@@ -121,7 +122,7 @@ export default function ChatScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
     >
-      <Stack.Screen options={{ title: conversationId ? '对话' : '新对话' }} />
+      <Stack.Screen options={{ title: conversationId ? t('nouns.chat') : t('chat.new') }} />
       <FlatList
         ref={listRef}
         data={rows}
@@ -130,11 +131,11 @@ export default function ChatScreen() {
         onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
         ListEmptyComponent={
           <View style={styles.empty}>
-            <Text style={{ color: p.text, fontSize: 16, fontWeight: '600' }}>有什么可以帮你？</Text>
+            <Text style={{ color: p.text, fontSize: 16, fontWeight: '600' }}>{t('chat.greeting')}</Text>
             <Muted style={{ marginTop: 6, textAlign: 'center' }}>
               {demo
-                ? '当前使用内置演示模型，它只会复述你的话，不会真的执行操作。配置模型密钥后，就可以让我建任务、规划项目、查客户。'
-                : '试试：“帮我建一个任务：整理本周客户反馈，交给小智”'}
+                ? t('chat.demoModelMobile')
+                : t('chat.tryThisMobile')}
             </Muted>
           </View>
         }
@@ -163,13 +164,13 @@ export default function ChatScreen() {
         <TextInput
           value={input}
           onChangeText={setInput}
-          placeholder='输入消息'
+          placeholder={t('chat.inputMobile')}
           placeholderTextColor={p.muted}
           multiline
           style={[styles.input, { color: p.text, borderColor: p.border, backgroundColor: p.card }]}
         />
         <Pressable
-          accessibilityLabel={draft ? '停止' : '发送'}
+          accessibilityLabel={draft ? t('chat.stop') : t('common.send')}
           onPress={() => (draft ? abortRef.current?.abort() : void send())}
           disabled={!draft && !input.trim()}
           style={[styles.send, { backgroundColor: p.primary, opacity: !draft && !input.trim() ? 0.4 : 1 }]}
@@ -193,7 +194,7 @@ function ConfirmCard({ conversationId, messageId, call, disabled }: { conversati
     mutationFn: (approve: boolean) => getApi().conversations.confirmToolCall(conversationId, { messageId, callId: call.callId, approve }),
     onSuccess: (done) => {
       if (done.status !== 'succeeded' && done.status !== 'declined') {
-        Alert.alert('没有执行成功', (done.result as { error?: string } | undefined)?.error ?? title);
+        Alert.alert(t('chat.toolFailedMobile'), (done.result as { error?: string } | undefined)?.error ?? title);
       }
     },
     // 失败也刷新：可能已在别的设备上处理过，或者对话已经继续。
@@ -205,11 +206,11 @@ function ConfirmCard({ conversationId, messageId, call, disabled }: { conversati
   return (
     <View style={[styles.confirm, { backgroundColor: p.card, borderColor: p.border }]}>
       <Text style={{ color: p.text, fontSize: 15, fontWeight: '600' }}>{title}</Text>
-      <Muted>还没有执行。核对下面的内容，没问题再点「执行」。</Muted>
+      <Muted>{t('chat.toolHint')}</Muted>
       <Text style={[styles.confirmArguments, { color: p.muted, backgroundColor: p.bubble }]}>{JSON.stringify(call.arguments, null, 2)}</Text>
       <View style={styles.confirmButtons}>
-        <Button title='执行' onPress={() => confirm.mutate(true)} loading={confirm.isPending} disabled={locked} style={styles.flex} />
-        <Button title='不执行' variant='outline' onPress={() => confirm.mutate(false)} disabled={locked} style={styles.flex} />
+        <Button title={t('chat.runTool')} onPress={() => confirm.mutate(true)} loading={confirm.isPending} disabled={locked} style={styles.flex} />
+        <Button title={t('chat.toolReject')} variant='outline' onPress={() => confirm.mutate(false)} disabled={locked} style={styles.flex} />
       </View>
     </View>
   );

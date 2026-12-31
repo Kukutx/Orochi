@@ -3,6 +3,7 @@ import { ActivityIndicator, FlatList, RefreshControl, ScrollView, StyleSheet, Vi
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { toProblem } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { RunRow } from '@/components/runs';
 import { Chip, Empty } from '@/components/ui';
 import { getApi } from '@/lib/api';
@@ -29,7 +30,7 @@ export default function RunsScreen() {
 
   return (
     <View style={[styles.flex, { backgroundColor: p.background }]}>
-      <Stack.Screen options={{ title: '执行记录' }} />
+      <Stack.Screen options={{ title: t('nouns.runs') }} />
       <FlatList
         data={items}
         keyExtractor={(item) => item.id}
@@ -44,7 +45,7 @@ export default function RunsScreen() {
         ListHeaderComponent={
           choices.length ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-              <Chip label='全部智能体' active={!agentId} onPress={() => setAgentId(undefined)} />
+              <Chip label={t('runs.allAgents')} active={!agentId} onPress={() => setAgentId(undefined)} />
               {choices.map((a) => (
                 <Chip key={a.id} label={a.name} active={agentId === a.id} onPress={() => setAgentId(a.id)} />
               ))}
@@ -55,9 +56,9 @@ export default function RunsScreen() {
           runs.isPending ? (
             <ActivityIndicator style={styles.loading} color={p.muted} />
           ) : runs.isError ? (
-            <Empty title='加载失败' hint={toProblem(runs.error).title} />
+            <Empty title={t('common.loadFailed')} hint={toProblem(runs.error).title} />
           ) : (
-            <Empty title='还没有执行记录' hint='给智能体指派任务或手动唤醒后，这里会出现它的执行过程。' />
+            <Empty title={t('agents.noRuns')} hint={t('runs.noneHint')} />
           )
         }
         ListFooterComponent={runs.isFetchingNextPage ? <ActivityIndicator color={p.muted} /> : undefined}

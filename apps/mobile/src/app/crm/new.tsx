@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { t } from '@ainative/i18n';
 import { CompanyPicker } from '@/components/crm';
 import { Button, Chip, Field, Muted } from '@/components/ui';
 import { getApi } from '@/lib/api';
@@ -9,7 +10,7 @@ import { usePalette } from '@/lib/theme';
 
 type Kind = 'company' | 'contact' | 'deal';
 
-const titles: Record<Kind, string> = { company: '新建客户', contact: '新建联系人', deal: '新建商机' };
+const titles: Record<Kind, string> = { get company() { return t('crm.newCompany'); }, get contact() { return t('crm.newContact'); }, get deal() { return t('crm.newDeal'); } };
 
 /** 新建客户、联系人或商机。从详情页进来时会带上所属客户或联系人。 */
 export default function NewCrmRecordScreen() {
@@ -24,7 +25,7 @@ export default function NewCrmRecordScreen() {
   const [email, setEmail] = useState('');
   const [amount, setAmount] = useState('');
   const [stageId, setStageId] = useState<string | undefined>();
-  const [company, setCompany] = useState(params.companyId ? { id: params.companyId, name: params.companyName || '客户' } : null);
+  const [company, setCompany] = useState(params.companyId ? { id: params.companyId, name: params.companyName || t('nouns.customers') } : null);
   const session = useQuery({ queryKey: ['session'], queryFn: ({ signal }) => getApi().auth.session(signal), enabled: kind === 'deal' });
   const currency = session.data?.tenant.defaultCurrency;
   const stages = useQuery({ queryKey: ['crm', 'stages'], queryFn: ({ signal }) => getApi().crm.stages.list(signal), enabled: kind === 'deal' });
@@ -63,33 +64,33 @@ export default function NewCrmRecordScreen() {
     <ScrollView style={{ backgroundColor: p.background }} contentContainerStyle={styles.container} keyboardShouldPersistTaps='handled'>
       <Stack.Screen options={{ title: titles[kind] }} />
       <Field
-        label={kind === 'company' ? '名称' : kind === 'contact' ? '姓名' : '商机名称'}
+        label={kind === 'company' ? t('common.name') : kind === 'contact' ? t('crm.personName') : t('crm.dealName')}
         value={name}
         onChangeText={setName}
         autoCapitalize='sentences'
         maxLength={200}
-        placeholder={kind === 'deal' ? '例如：星火科技年度采购' : undefined}
+        placeholder={kind === 'deal' ? t('crm.dealNameExampleMobile') : undefined}
       />
       {kind === 'company' ? (
         <>
-          <Field label='行业' value={industry} onChangeText={setIndustry} maxLength={100} />
-          <Field label='电话' value={phone} onChangeText={setPhone} keyboardType='phone-pad' maxLength={50} />
+          <Field label={t('crm.industry')} value={industry} onChangeText={setIndustry} maxLength={100} />
+          <Field label={t('common.phone')} value={phone} onChangeText={setPhone} keyboardType='phone-pad' maxLength={50} />
         </>
       ) : null}
       {kind === 'contact' ? (
         <>
-          <Field label='职位' value={title} onChangeText={setTitle} maxLength={100} />
-          <Field label='电话' value={phone} onChangeText={setPhone} keyboardType='phone-pad' maxLength={50} />
-          <Field label='邮箱' value={email} onChangeText={setEmail} keyboardType='email-address' maxLength={254} />
+          <Field label={t('crm.jobTitle')} value={title} onChangeText={setTitle} maxLength={100} />
+          <Field label={t('common.phone')} value={phone} onChangeText={setPhone} keyboardType='phone-pad' maxLength={50} />
+          <Field label={t('common.email')} value={email} onChangeText={setEmail} keyboardType='email-address' maxLength={254} />
           <CompanyPicker value={company} onChange={setCompany} />
         </>
       ) : null}
       {kind === 'deal' ? (
         <>
-          {params.contactId ? <Muted>联系人：{params.contactName}</Muted> : null}
+          {params.contactId ? <Muted>{t('crm.contactLine', { name: params.contactName })}</Muted> : null}
           <CompanyPicker value={company} onChange={setCompany} />
-          <Field label={currency ? `预计金额（${currency}）` : '预计金额'} value={amount} onChangeText={setAmount} keyboardType='decimal-pad' />
-          <Text style={[styles.label, { color: p.text }]}>阶段</Text>
+          <Field label={currency ? t('crm.expectedAmountIn', { currency }) : t('crm.expectedAmount')} value={amount} onChangeText={setAmount} keyboardType='decimal-pad' />
+          <Text style={[styles.label, { color: p.text }]}>{t('nouns.stage')}</Text>
           <View style={styles.chips}>
             {stages.data
               ?.filter((s) => s.kind === 'open')
@@ -99,7 +100,7 @@ export default function NewCrmRecordScreen() {
           </View>
         </>
       ) : null}
-      <Button title='创建' onPress={() => create.mutate()} loading={create.isPending} disabled={!name.trim()} style={styles.submit} />
+      <Button title={t('common.create')} onPress={() => create.mutate()} loading={create.isPending} disabled={!name.trim()} style={styles.submit} />
     </ScrollView>
   );
 }

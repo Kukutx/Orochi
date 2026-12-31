@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } fr
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { WorkItemLinkDto, WorkItemStatus } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { Button, Card, Chip, Field, Muted } from '@/components/ui';
 import { getApi } from '@/lib/api';
 import { formatDate, formatTime, priority, workItemStatus } from '@/lib/labels';
@@ -68,24 +69,24 @@ export default function TaskDetailScreen() {
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps='handled'>
         <Text style={[styles.title, { color: p.text }]}>{item.title}</Text>
         <Muted>
-          {workItemStatus[item.status]} · 优先级 {priority[item.priority]}
-          {item.checkoutRunId ? ' · 智能体执行中' : ''}
-          {item.startDate ? ` · ${formatDate(item.startDate)} 开始` : ''}
-          {item.dueDate ? ` · ${formatDate(item.dueDate)} 截止` : ''}
+          {t('tasks.statusAndPriority', { status: workItemStatus[item.status], priority: priority[item.priority] })}
+          {item.checkoutRunId ? t('tasks.runningTail') : ''}
+          {item.startDate ? t('tasks.startsTail', { date: formatDate(item.startDate) }) : ''}
+          {item.dueDate ? t('tasks.dueTail', { date: formatDate(item.dueDate) }) : ''}
         </Muted>
         {waiting.length ? (
           <Card>
-            <Text style={{ color: p.text }}>等待 {waiting.map((d) => d.key).join('、')} 关闭后才能开始，负责的智能体在此之前不会领取这个任务。</Text>
+            <Text style={{ color: p.text }}>{t('tasks.waitsFor', { tasks: waiting.map((d) => d.key).join(t('common.listSeparator')) })}</Text>
           </Card>
         ) : null}
         {item.projectId ? (
           <Text style={{ color: p.text, textDecorationLine: 'underline' }} onPress={() => router.push({ pathname: '/projects/[id]', params: { id: item.projectId! } })}>
-            查看所属项目
+            {t('tasks.seeProject')}
           </Text>
         ) : null}
         {item.checkoutRunId && can('runs.view') ? (
           <Text style={{ color: p.text, textDecorationLine: 'underline' }} onPress={() => router.push({ pathname: '/runs/[id]', params: { id: item.checkoutRunId! } })}>
-            查看智能体的执行过程
+            {t('tasks.seeRuns')}
           </Text>
         ) : null}
         {item.description ? <Text style={{ color: p.text, fontSize: 15, lineHeight: 22 }}>{item.description}</Text> : null}
@@ -98,7 +99,7 @@ export default function TaskDetailScreen() {
         ) : null}
         {subtasks.length ? (
           <Card>
-            <Text style={[styles.section, { color: p.text }]}>子任务</Text>
+            <Text style={[styles.section, { color: p.text }]}>{t('tasks.subtasks')}</Text>
             {subtasks.map((s) => (
               <Muted key={s.id}>
                 {s.key} {s.title} · {workItemStatus[s.status]}
@@ -106,22 +107,22 @@ export default function TaskDetailScreen() {
             ))}
           </Card>
         ) : null}
-        {dependencies.length ? <LinkCard title='前置任务' items={dependencies} /> : null}
-        {dependents.length ? <LinkCard title='后续任务' items={dependents} /> : null}
-        {comments.length || can('tasks.comment') ? <Text style={[styles.section, { color: p.text }]}>讨论</Text> : null}
+        {dependencies.length ? <LinkCard title={t('tasks.predecessors')} items={dependencies} /> : null}
+        {dependents.length ? <LinkCard title={t('tasks.successors')} items={dependents} /> : null}
+        {comments.length || can('tasks.comment') ? <Text style={[styles.section, { color: p.text }]}>{t('tasks.discussion')}</Text> : null}
         {comments.map((c) => (
           <Card key={c.id}>
             <Muted>
-              {c.author.name ?? '系统'}
-              {c.author.kind === 'agent' ? '（智能体）' : ''} · {formatTime(c.createdAt)}
+              {c.author.name ?? t('common.system')}
+              {c.author.kind === 'agent' ? t('common.agentSuffix') : ''} · {formatTime(c.createdAt)}
             </Muted>
             <Text style={{ color: p.text, fontSize: 15, lineHeight: 22 }}>{c.body}</Text>
           </Card>
         ))}
         {can('tasks.comment') ? (
           <>
-            <Field label='留言' value={comment} onChangeText={setComment} multiline placeholder='留言会唤醒负责的智能体' autoCapitalize='sentences' />
-            <Button title='发送' onPress={() => addComment.mutate()} loading={addComment.isPending} disabled={!comment.trim()} />
+            <Field label={t('tasks.comment')} value={comment} onChangeText={setComment} multiline placeholder={t('tasks.commentWakes')} autoCapitalize='sentences' />
+            <Button title={t('common.send')} onPress={() => addComment.mutate()} loading={addComment.isPending} disabled={!comment.trim()} />
           </>
         ) : null}
       </ScrollView>
@@ -137,7 +138,7 @@ function LinkCard({ title, items }: { title: string; items: WorkItemLinkDto[] })
       {items.map((d) => (
         <Text key={d.id} style={{ color: p.text }} onPress={() => router.push({ pathname: '/tasks/[id]', params: { id: d.id } })}>
           {d.key} {d.title} · {workItemStatus[d.status]}
-          {d.dueDate ? ` · ${formatDate(d.dueDate)} 截止` : ''}
+          {d.dueDate ? t('tasks.dueTail', { date: formatDate(d.dueDate) }) : ''}
         </Text>
       ))}
     </Card>

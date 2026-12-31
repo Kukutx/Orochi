@@ -2,6 +2,7 @@ import { FlatList, Pressable, RefreshControl, StyleSheet, Switch, Text, View } f
 import { router, Stack } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { sessionCan } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { Empty, Muted } from '@/components/ui';
 import { getApi } from '@/lib/api';
 import { formatTime, workflowRunStatus, workflowTriggerKind } from '@/lib/labels';
@@ -20,13 +21,13 @@ export default function WorkflowsScreen() {
 
   return (
     <View style={[styles.flex, { backgroundColor: p.background }]}>
-      <Stack.Screen options={{ title: '自动化' }} />
+      <Stack.Screen options={{ title: t('common.automation') }} />
       <FlatList
         data={workflows.data ?? []}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.list}
         refreshControl={<RefreshControl refreshing={workflows.isRefetching} onRefresh={() => void workflows.refetch()} />}
-        ListEmptyComponent={workflows.isPending ? undefined : <Empty title='还没有工作流' hint='在网页端或让智能体在对话里搭建工作流，这里可以查看、启停和手动运行。' />}
+        ListEmptyComponent={workflows.isPending ? undefined : <Empty title={t('workflows.none')} hint={t('workflows.noneHintMobile')} />}
         renderItem={({ item }) => (
           <Pressable
             onPress={() => router.push({ pathname: '/workflows/[id]', params: { id: item.id } })}
@@ -42,15 +43,15 @@ export default function WorkflowsScreen() {
                 onValueChange={(enabled) => setEnabled.mutate({ id: item.id, enabled })}
                 trackColor={{ false: p.border, true: p.primary }}
                 thumbColor={p.card}
-                accessibilityLabel={item.isEnabled ? '停用' : '启用'}
+                accessibilityLabel={item.isEnabled ? t('common.disable') : t('common.enable')}
               />
             </View>
             {item.description ? <Muted>{item.description}</Muted> : null}
             <View style={styles.row}>
               <Muted>
-                {workflowTriggerKind[item.trigger.kind ?? 'manual']} · {item.steps.length} 步
+                {t('workflows.triggerAndSteps', { trigger: workflowTriggerKind[item.trigger.kind ?? 'manual'], count: item.steps.length })}
               </Muted>
-              <Muted>{item.lastRun ? `${workflowRunStatus[item.lastRun.status]} · ${formatTime(item.lastRun.createdAt)}` : '从未运行'}</Muted>
+              <Muted>{item.lastRun ? `${workflowRunStatus[item.lastRun.status]} · ${formatTime(item.lastRun.createdAt)}` : t('workflows.neverRun')}</Muted>
             </View>
           </Pressable>
         )}

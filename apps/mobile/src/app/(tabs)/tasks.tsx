@@ -3,6 +3,7 @@ import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'rea
 import { router, Stack } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { t } from '@ainative/i18n';
 import { TabGuard } from '@/components/tab-guard';
 import { Chip, Empty, Muted } from '@/components/ui';
 import { getApi } from '@/lib/api';
@@ -34,10 +35,10 @@ function TasksScreen() {
     <View style={[styles.flex, { backgroundColor: p.background }]}>
       <Stack.Screen
         options={{
-          title: '任务',
+          title: t('nouns.tasks'),
           headerRight: manage
             ? () => (
-                <Pressable onPress={() => router.push('/tasks/new')} accessibilityLabel='新建任务' style={styles.headerButton}>
+                <Pressable onPress={() => router.push('/tasks/new')} accessibilityLabel={t('common.newTask')} style={styles.headerButton}>
                   <Ionicons name='add' size={26} color={p.text} />
                 </Pressable>
               )
@@ -51,12 +52,12 @@ function TasksScreen() {
         refreshControl={<RefreshControl refreshing={tasks.isRefetching} onRefresh={() => void tasks.refetch()} />}
         ListHeaderComponent={
           <View style={styles.filters}>
-            <Chip label='未完成' active={openOnly} onPress={() => setOpenOnly(true)} />
-            <Chip label='全部' active={!openOnly} onPress={() => setOpenOnly(false)} />
+            <Chip label={t('analytics.openTasks')} active={openOnly} onPress={() => setOpenOnly(true)} />
+            <Chip label={t('common.all')} active={!openOnly} onPress={() => setOpenOnly(false)} />
           </View>
         }
         ListEmptyComponent={
-          tasks.isPending ? undefined : <Empty title='没有任务' hint={manage ? '点右上角新建任务，指派给智能体后它会自动开始处理。' : undefined} />
+          tasks.isPending ? undefined : <Empty title={t('tasks.none')} hint={manage ? t('tasks.noneHintMobile') : undefined} />
         }
         renderItem={({ item }) => (
           <Pressable
@@ -65,14 +66,14 @@ function TasksScreen() {
           >
             <View style={styles.cardTop}>
               <Muted>{item.key}</Muted>
-              <Muted>{item.checkoutRunId ? '执行中 · ' : ''}{workItemStatus[item.status]}</Muted>
+              <Muted>{item.checkoutRunId ? t('tasks.runningPrefix') : ''}{workItemStatus[item.status]}</Muted>
             </View>
             <Text style={{ color: p.text, fontSize: 15, fontWeight: '500' }} numberOfLines={2}>
               {item.title}
             </Text>
             <View style={styles.cardTop}>
-              <Muted>{item.assigneeAgentId ? (agentNames.get(item.assigneeAgentId) ?? '智能体') : '未指派'}</Muted>
-              <Muted>优先级 {priority[item.priority]}</Muted>
+              <Muted>{item.assigneeAgentId ? (agentNames.get(item.assigneeAgentId) ?? t('nouns.agent')) : t('tasks.unassigned')}</Muted>
+              <Muted>{t('tasks.priorityLine', { priority: priority[item.priority] })}</Muted>
             </View>
           </Pressable>
         )}

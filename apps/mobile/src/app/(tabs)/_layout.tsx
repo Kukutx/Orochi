@@ -3,6 +3,7 @@ import { ActivityIndicator, StyleSheet, Text, View, type ColorValue } from 'reac
 import { useQuery } from '@tanstack/react-query';
 import { sessionCan, toProblem } from '@ainative/api-client';
 import { Tabs } from 'expo-router/js-tabs';
+import { t } from '@ainative/i18n';
 import { Button, Muted } from '@/components/ui';
 import { getApi } from '@/lib/api';
 import { auth, useAuth } from '@/lib/auth';
@@ -37,15 +38,15 @@ export default function TabsLayout() {
 
   return (
     <Tabs screenOptions={{ tabBarActiveTintColor: p.text, tabBarInactiveTintColor: p.muted }}>
-      <Tabs.Screen name='index' options={{ title: '对话', tabBarIcon: icon('chatbubbles-outline'), href: href('index') }} />
-      <Tabs.Screen name='tasks' options={{ title: '任务', tabBarIcon: icon('checkmark-done-outline'), href: href('tasks') }} />
-      <Tabs.Screen name='crm' options={{ title: '客户', tabBarIcon: icon('briefcase-outline'), href: href('crm') }} />
-      <Tabs.Screen name='knowledge' options={{ title: '知识', tabBarIcon: icon('library-outline'), href: href('knowledge') }} />
+      <Tabs.Screen name='index' options={{ title: t('nouns.chat'), tabBarIcon: icon('chatbubbles-outline'), href: href('index') }} />
+      <Tabs.Screen name='tasks' options={{ title: t('nouns.tasks'), tabBarIcon: icon('checkmark-done-outline'), href: href('tasks') }} />
+      <Tabs.Screen name='crm' options={{ title: t('nouns.customers'), tabBarIcon: icon('briefcase-outline'), href: href('crm') }} />
+      <Tabs.Screen name='knowledge' options={{ title: t('knowledge.short'), tabBarIcon: icon('library-outline'), href: href('knowledge') }} />
       <Tabs.Screen
         name='approvals'
-        options={{ title: '审批', tabBarIcon: icon('shield-checkmark-outline'), tabBarBadge: pending.data?.filter((approval) => !approval.contentHidden).length || undefined, href: href('approvals') }}
+        options={{ title: t('nouns.approvals'), tabBarIcon: icon('shield-checkmark-outline'), tabBarBadge: pending.data?.filter((approval) => !approval.contentHidden).length || undefined, href: href('approvals') }}
       />
-      <Tabs.Screen name='me' options={{ title: '我的', tabBarIcon: icon('person-circle-outline') }} />
+      <Tabs.Screen name='me' options={{ title: t('mobile.me'), tabBarIcon: icon('person-circle-outline') }} />
     </Tabs>
   );
 }
@@ -64,15 +65,15 @@ function SessionPending({ error, retrying, onRetry }: { error: string | null; re
 
   return (
     <View style={[styles.center, { backgroundColor: p.background }]}>
-      <Text style={{ color: p.text, fontSize: 16, fontWeight: '600' }}>连不上服务器</Text>
+      <Text style={{ color: p.text, fontSize: 16, fontWeight: '600' }}>{t('mobile.serverUnreachable')}</Text>
       <Muted style={styles.hint}>
         {error}
         {'\n'}
         {baseUrl}
       </Muted>
       <View style={styles.actions}>
-        <Button title='重试' onPress={onRetry} loading={retrying} />
-        <Button title='退出登录' variant='outline' onPress={() => void auth.setToken(null)} />
+        <Button title={t('app.retry')} onPress={onRetry} loading={retrying} />
+        <Button title={t('app.signOut')} variant='outline' onPress={() => void auth.setToken(null)} />
       </View>
     </View>
   );

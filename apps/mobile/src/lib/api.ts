@@ -1,4 +1,5 @@
 import { createApi, streamChat as streamChatRaw, type ApiConfig } from '@ainative/api-client';
+import { getLocale } from '@ainative/i18n';
 import { fetch as expoFetch } from 'expo/fetch';
 import { auth } from './auth';
 
@@ -6,6 +7,7 @@ function config(): ApiConfig {
   return {
     baseUrl: auth.get().baseUrl,
     getToken: () => auth.get().token,
+    getLanguage: getLocale,
     // 迟到的旧请求不能把刚换上的登录顶掉。
     onUnauthorized: (token) => {
       if (auth.get().token === token) {

@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import type { ErpOrderLineDto } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { Card, Muted } from '@/components/ui';
 import { getApi } from '@/lib/api';
 import { erpSalesOrderStatus, formatAmount, formatDate, formatQuantity } from '@/lib/labels';
@@ -28,7 +29,7 @@ export function OrderLines({ lines, currency, total, deliveredLabel }: { lines: 
             {deliveredLabel ? (
               <Muted>
                 {deliveredLabel} {formatQuantity(line.delivered)}
-                {line.returned ? ` · 已退 ${formatQuantity(line.returned)}` : ''}
+                {line.returned ? t('erp.returnedTail', { count: formatQuantity(line.returned) }) : ''}
               </Muted>
             ) : null}
           </View>
@@ -36,7 +37,7 @@ export function OrderLines({ lines, currency, total, deliveredLabel }: { lines: 
         </Pressable>
       ))}
       <View style={styles.total}>
-        <Muted>合计</Muted>
+        <Muted>{t('common.total')}</Muted>
         <Text style={{ color: p.text, fontSize: 18, fontWeight: '700' }}>{formatAmount(total, currency)}</Text>
       </View>
     </Card>
@@ -56,7 +57,7 @@ export function DealOrders({ dealId }: { dealId: string }) {
 
   return (
     <Card>
-      <Text style={{ color: p.text, fontSize: 16, fontWeight: '600' }}>销售订单 {orders.data.total}</Text>
+      <Text style={{ color: p.text, fontSize: 16, fontWeight: '600' }}>{t('erp.salesOrderCount', { count: orders.data.total })}</Text>
       {orders.data.items.map((o) => (
         <Pressable key={o.id} onPress={() => router.push({ pathname: '/erp/sales-orders/[id]', params: { id: o.id } })} style={styles.order}>
           <View style={{ flex: 1 }}>
