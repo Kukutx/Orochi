@@ -39,7 +39,7 @@ export default function PurchaseOrderScreen() {
       <Stack.Screen options={{ title: order.number }} />
       <Text style={[styles.title, { color: p.text }]}>{order.supplierName ?? t('nouns.supplier')}</Text>
       <Muted>
-        {erpPurchaseOrderStatus[order.status]} · {order.expectedDate ? t('erp.expectedOn', { date: formatDate(order.expectedDate) }) : t('erp.orderedOnDate', { date: formatDate(order.orderDate) })} ·{' '}
+        {erpPurchaseOrderStatus[order.status]} · {order.expectedDate ? t('erp.expectedOn', { date: formatDate(order.expectedDate) }) : t('erp.orderedOnDate', { date: formatDate(order.orderDate) }).toLocaleLowerCase()} ·{' '}
         {order.warehouseName}
       </Muted>
       <OrderLines lines={order.lines} currency={order.currency} total={order.total} deliveredLabel={started ? t('erp.receivedQuantity') : undefined} />
@@ -57,7 +57,7 @@ export default function PurchaseOrderScreen() {
             <Button title={t('erp.finishReceivingButton')} variant='outline' onPress={() => ask(t('erp.finishReceivingButton'), t('erp.finishReceivingHint'), 'close')} disabled={transition.isPending} />
           ) : null}
           {order.status === 'draft' || order.status === 'ordered' ? (
-            <Button title={t('common.cancel')} variant='outline' onPress={() => ask(t('erp.cancelPurchaseButton'), t('erp.cancelPurchase'), 'cancel')} disabled={transition.isPending} />
+            <Button title={t('erp.cancelOrderButton')} variant='outline' onPress={() => ask(t('erp.cancelPurchaseButton'), t('erp.cancelPurchase'), 'cancel')} disabled={transition.isPending} />
           ) : null}
         </View>
       ) : null}

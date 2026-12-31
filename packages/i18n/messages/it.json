@@ -1483,7 +1483,7 @@
     "noneHintMobile": "Creane uno dal web, oppure chiedi a un agente in chat di pianificare un progetto.",
     "ownerLine": "Responsabile {name}{suffix}",
     "noOwner": "Nessun responsabile",
-    "targetTail": " · obiettivo {date}",
+    "targetTail": " · data prevista {date}",
     "ownerTail": " · responsabile {name}{suffix}",
     "leadTail": " · responsabile",
     "openTasksTail": " · {count, plural, one {# attività aperta} other {# attività aperte}}",

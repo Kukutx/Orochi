@@ -160,7 +160,7 @@ function Kpi({ kpi, comparison, p }: { kpi: AnalyticsKpiDto; comparison: string;
       <Text style={{ color: p.text, fontSize: 18, fontWeight: '600' }} numberOfLines={1} adjustsFontSizeToFit>
         {formatMetric(kpi.value, kpi.unit, kpi.currency)}
       </Text>
-      <Text style={{ fontSize: 12, color: !change || change.up === null ? p.muted : change.up ? p.success : p.danger }} numberOfLines={1}>
+      <Text style={{ fontSize: 12, color: !change || change.up === null ? p.muted : change.up ? p.success : p.danger }} numberOfLines={3}>
         {change ? `${comparison} ${change.text}` : t('analytics.nothingToCompare')}
       </Text>
     </View>

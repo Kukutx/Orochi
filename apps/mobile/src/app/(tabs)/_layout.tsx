@@ -44,7 +44,7 @@ export default function TabsLayout() {
       <Tabs.Screen name='knowledge' options={{ title: t('knowledge.short'), tabBarIcon: icon('library-outline'), href: href('knowledge') }} />
       <Tabs.Screen
         name='approvals'
-        options={{ title: t('mobile.approvalsTab'), tabBarIcon: icon('shield-checkmark-outline'), tabBarBadge: pending.data?.filter((approval) => !approval.contentHidden).length || undefined, href: href('approvals') }}
+        options={{ title: t('nouns.approvals'), tabBarLabel: t('mobile.approvalsTab'), tabBarIcon: icon('shield-checkmark-outline'), tabBarBadge: pending.data?.filter((approval) => !approval.contentHidden).length || undefined, href: href('approvals') }}
       />
       <Tabs.Screen name='me' options={{ title: t('mobile.me'), tabBarIcon: icon('person-circle-outline') }} />
     </Tabs>

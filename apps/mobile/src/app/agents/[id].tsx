@@ -1,7 +1,7 @@
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { toProblem, type AgentDto } from '@ainative/api-client';
+import { toProblem, type AgentDto, type ModuleDto } from '@ainative/api-client';
 import { t } from '@ainative/i18n';
 import { LimitNote, LinkRow } from '@/components/crm';
 import { ProgressBar } from '@/components/progress';
@@ -26,6 +26,16 @@ function heartbeat(seconds: number) {
   return seconds % 60 === 0 ? t('agents.everyMinutes', { minutes: seconds / 60 }) : t('agents.everySeconds', { seconds });
 }
 
+/** What a permission is called: `*` is everything, `crm.*` everything of a module. A key nobody knows stays as it is. */
+function permissionName(key: string, modules: ModuleDto[]) {
+  if (key === '*') {
+    return t('app.allPermissions');
+  }
+
+  const owner = key.endsWith('.*') ? modules.find((m) => m.key === key.slice(0, -2)) : undefined;
+  return owner ? t('app.nameAll', { name: owner.name }) : (modules.flatMap((m) => m.features).find((f) => f.key === key)?.name ?? key);
+}
+
 /** 智能体详情（只读）：状态、岗位职责、本月花费和最近的执行记录。 */
 export default function AgentScreen() {
   const p = usePalette();
@@ -45,6 +55,7 @@ export default function AgentScreen() {
     queryFn: ({ signal }) => getApi().workItems.list(undefined, id, undefined, undefined, true, 1, 20, undefined, undefined, undefined, undefined, signal),
     enabled: can('tasks.view'),
   });
+  const modules = useQuery({ queryKey: ['modules'], queryFn: ({ signal }) => getApi().modules.list(signal), staleTime: 5 * 60_000 });
   const runs = useQuery({
     queryKey: ['runs', id, 'recent'],
     queryFn: ({ signal }) => getApi().runs.list(id, 1, RECENT_RUNS, signal),
@@ -115,7 +126,7 @@ export default function AgentScreen() {
           {t('agents.heartbeatLine', { interval: heartbeat(agent.heartbeatIntervalSeconds) })}
           {agent.lastHeartbeatAt ? t('agents.lastHeartbeatLine', { time: formatTime(agent.lastHeartbeatAt) }) : ''}
         </Muted>
-        <Muted>{t('agents.permissionsLine')}{agent.permissions.length ? agent.permissions.join(t('common.listSeparator')) : t('agents.none')}</Muted>
+        <Muted>{t('agents.permissionsLine')}{agent.permissions.length ? agent.permissions.map((key) => permissionName(key, modules.data ?? [])).join(' · ') : t('agents.none')}</Muted>
         {agent.approvalRequiredActions.length ? <Muted>{t('agents.approvalActionsLine', { actions: agent.approvalRequiredActions.join(t('common.listSeparator')) })}</Muted> : null}
         <Muted>{t('agents.joinedAt', { date: formatTime(agent.createdAt) })}</Muted>
       </Card>
