@@ -95,7 +95,7 @@ function SalesOrders() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value='all'>{t('erp.allOrders')}</SelectItem>
-                <SelectItem value='mine'>{t('common.mine')}</SelectItem>
+                <SelectItem value='mine'>{t('erp.mine')}</SelectItem>
               </SelectContent>
             </Select>
             {can('erp.sales') ? (
