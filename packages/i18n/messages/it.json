@@ -1464,7 +1464,7 @@
     "missingKey": "Chiave mancante",
     "kind": "Tipo: {kind}",
     "language": "Lingua",
-    "languageHint": "È la lingua di chi non ne ha scelta una propria. Ognuno sceglie la propria nel menu dell’account. I contenuti esistenti non vengono tradotti."
+    "languageHint": "È la lingua di chi non ne ha scelta una propria e quella in cui agenti e automazioni scrivono i loro avvisi. Ognuno sceglie la propria nel menu dell’account. I contenuti esistenti non vengono tradotti."
   },
   "tasks": {
     "intro": "Un’unica bacheca per persone e agenti. Le attività assegnate a un agente vengono prese in carico e portate avanti automaticamente.",

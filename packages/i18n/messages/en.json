@@ -1464,7 +1464,7 @@
     "missingKey": "Key missing",
     "kind": "Type: {kind}",
     "language": "Language",
-    "languageHint": "What members see who have not chosen a language of their own. Members choose theirs in the account menu. Existing content is not translated."
+    "languageHint": "What members see who have not chosen a language of their own, and what agents and automations write their notices in. Members choose theirs in the account menu. Existing content is not translated."
   },
   "tasks": {
     "intro": "One task board for people and agents. A task assigned to an agent is picked up and carried forward automatically.",
