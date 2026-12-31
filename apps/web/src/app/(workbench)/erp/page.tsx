@@ -96,7 +96,7 @@ export default function ErpOverviewPage() {
               key={o.id}
               href={`/erp/sales-orders/view?id=${o.id}`}
               title={`${o.number} · ${o.companyName ?? t('erp.noCustomer')}`}
-              hint={`${o.status === 'partially_shipped' ? t('erp.partlyShipped') : t('erp.orderedOn', { date: formatDate(o.orderDate) })} · ${o.warehouseName}`}
+              hint={`${o.status === 'partially_shipped' ? t('erp.partlyShipped') : t('erp.orderedOnDate', { date: formatDate(o.orderDate) })} · ${o.warehouseName}`}
               value={formatAmount(o.total, o.currency)}
             />
           ))}
@@ -107,7 +107,7 @@ export default function ErpOverviewPage() {
               key={o.id}
               href={`/erp/purchase-orders/view?id=${o.id}`}
               title={`${o.number} · ${o.supplierName ?? t('nouns.supplier')}`}
-              hint={o.status === 'partially_received' ? t('erp.partlyReceived') : o.expectedDate ? t('erp.expectedOn', { date: formatDate(o.expectedDate) }) : t('erp.orderedOn', { date: formatDate(o.orderDate) })}
+              hint={o.status === 'partially_received' ? t('erp.partlyReceived') : o.expectedDate ? t('erp.expectedOn', { date: formatDate(o.expectedDate) }) : t('erp.orderedOnDate', { date: formatDate(o.orderDate) })}
               value={formatAmount(o.total, o.currency)}
             />
           ))}

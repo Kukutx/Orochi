@@ -125,7 +125,7 @@ function ProjectDetail() {
             {project.targetDate ? <span className='text-muted-foreground'>{t('projects.targetOn', { date: formatDate(project.targetDate) })}</span> : null}
           </div>
         </div>
-        <div className='flex gap-2'>
+        <div className='flex flex-wrap gap-2'>
           {addTasks ? (
             <Button onClick={() => setNewTask({})}>
               <Icons.add />

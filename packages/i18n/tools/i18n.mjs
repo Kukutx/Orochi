@@ -119,6 +119,10 @@ function checkLanguages(where, all, plain) {
         continue;
       }
 
+      if (/[^\P{Cc}\n]/u.test(text) || /\\n/.test(text)) {
+        problems.push(`${at} has a control character, or \\n written out`);
+      }
+
       if (language !== 'zh-CN' && CHINESE.test(text)) {
         problems.push(`${at} has Chinese characters or punctuation`);
       }
