@@ -397,7 +397,7 @@
     "dealTitleMissing": "Inserisci un nome per la trattativa.",
     "amountNegative": "L’importo deve essere un numero pari o superiore a 0.",
     "moveNoteTooLong": "La nota sullo spostamento può avere al massimo 2.000 caratteri.",
-    "noOpenStage": "Non c’è ancora una fase di vendita aperta. Aggiungila nelle impostazioni delle fasi della lavagna.",
+    "noOpenStage": "Non c’è ancora una fase di vendita aperta. Aggiungila nelle impostazioni delle fasi della bacheca.",
     "badRecordType": "Tipo di record non valido.",
     "badFieldType": "Tipo di campo non valido.",
     "yesNoNotRequired": "Un campo sì/no non può essere obbligatorio.",
@@ -415,7 +415,9 @@
     "stageNameTooLong": "Il nome di una fase può avere al massimo 50 caratteri.",
     "probabilityRange": "La probabilità di successo è compresa tra 0 e 100.",
     "stageInUse": "«{stage}» contiene ancora {count, plural, one {# trattativa} other {# trattative}}. Spostale in un’altra fase prima di eliminarla.",
-    "stageKindInUse": "«{stage}» contiene ancora {count, plural, one {# trattativa} other {# trattative}}, quindi non si può cambiarne il tipo. Sposta prima le trattative in un’altra fase."
+    "stageKindInUse": "«{stage}» contiene ancora {count, plural, one {# trattativa} other {# trattative}}, quindi non si può cambiarne il tipo. Sposta prima le trattative in un’altra fase.",
+    "stageMoved": "«{from}» → «{to}»",
+    "stageMovedNote": "«{from}» → «{to}»: {note}"
   },
   "crmImport": {
     "onlyCompaniesContacts": "Si possono importare solo clienti e contatti.",
@@ -1036,7 +1038,7 @@
     "metricWonDeals": "Numero di trattative vinte in base al giorno della vincita, comprese quelle senza importo.",
     "metricWinRate": "Quota di trattative vinte tra quelle chiuse nel periodo: vinte ÷ (vinte + perse), in base al giorno di chiusura.",
     "metricActivities": "Telefonate, riunioni, email e note in base a quando sono avvenute, senza i cambi di fase registrati in automatico.",
-    "moduleCrm": "Clienti, contatti, trattative e attività di vendita: una lavagna delle fasi con previsione delle chiusure; gli agenti possono consultare e inserire dati, e le trattative spostate o vinte possono avviare flussi di lavoro.",
+    "moduleCrm": "Clienti, contatti, trattative e attività di vendita: una bacheca delle fasi con previsione delle chiusure; gli agenti possono consultare e inserire dati, e le trattative spostate o vinte possono avviare flussi di lavoro.",
     "erpSearchProducts": "Cerca i prodotti in vendita per nome, codice o categoria e restituisce prezzo di vendita, prezzo di acquisto e quantità presenti, riservate e disponibili in tutti i magazzini. Usala per trovare il codice prima di un ordine e per «Quanta merce resta?» o «Che cosa va riordinato?» (lowStockOnly).",
     "erpGetProduct": "Mostra le quantità presenti, riservate e disponibili di un prodotto in ogni magazzino e gli ultimi 50 movimenti (ricezioni, spedizioni, rettifiche, trasferimenti).",
     "erpOverview": "Ordini e magazzino in sintesi: importi spediti e ricevuti nel mese, ordini di vendita in bozza e da spedire, importo da spedire, ordini di acquisto aperti, prodotti in vendita e con scorte basse. Usala per «Quanto abbiamo venduto questo mese?» o «Quanti ordini vanno spediti?». Le valute sono sommate a parte, senza conversioni.",

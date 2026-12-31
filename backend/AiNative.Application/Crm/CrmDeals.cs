@@ -297,7 +297,7 @@ internal sealed class CrmDealHandlers(
         var activity = new CrmActivity
         {
             Kind = CrmActivityKind.StageChange,
-            Content = trimmedNote is null ? $"{Quoted(from.Name)} → {Quoted(stage.Name)}" : $"{Quoted(from.Name)} → {Quoted(stage.Name)}: {trimmedNote}",
+            Content = trimmedNote is null ? L("crm.stageMoved", ("from", from.Name), ("to", stage.Name)) : L("crm.stageMovedNote", ("from", from.Name), ("to", stage.Name), ("note", trimmedNote)),
             OccurredAt = now,
             CompanyId = deal.CompanyId,
             ContactId = deal.ContactId,

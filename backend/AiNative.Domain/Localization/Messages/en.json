@@ -415,7 +415,9 @@
     "stageNameTooLong": "A stage name has at most 50 characters.",
     "probabilityRange": "The win probability lies between 0 and 100.",
     "stageInUse": "“{stage}” still holds {count, plural, one {# deal} other {# deals}}. Move them to another stage before deleting it.",
-    "stageKindInUse": "“{stage}” still holds {count, plural, one {# deal} other {# deals}}, so its kind cannot be changed. Move the deals to another stage first."
+    "stageKindInUse": "“{stage}” still holds {count, plural, one {# deal} other {# deals}}, so its kind cannot be changed. Move the deals to another stage first.",
+    "stageMoved": "“{from}” → “{to}”",
+    "stageMovedNote": "“{from}” → “{to}”: {note}"
   },
   "crmImport": {
     "onlyCompaniesContacts": "Only customers and contacts can be imported.",

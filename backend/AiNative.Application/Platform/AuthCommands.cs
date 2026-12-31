@@ -138,6 +138,8 @@ internal sealed class AuthHandlers(
             // 注册页是意大利语、站点是中文时，成员继续看意大利语；两者相同就跟随空间。
             Language = Languages.Normalize(r.Language) is { } own && own != tenant.Language ? own : null,
         };
+        // What the space starts with (roles, the first agent, sales stages, the warehouse) is in its own language, not in that of whoever signs up.
+        Use(tenant.Language);
         var root = new Organization { TenantId = tenant.Id, Name = tenant.Name };
         root.PlaceUnder(null);
 

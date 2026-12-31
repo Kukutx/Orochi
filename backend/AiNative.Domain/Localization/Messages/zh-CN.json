@@ -415,7 +415,9 @@
     "stageNameTooLong": "阶段名称最多 50 个字。",
     "probabilityRange": "成交概率在 0 到 100 之间。",
     "stageInUse": "阶段「{stage}」里还有 {count} 个商机，请先把它们移到其他阶段再删除。",
-    "stageKindInUse": "阶段「{stage}」里还有 {count} 个商机，不能改变它的类型。请先把这些商机推进到其他阶段。"
+    "stageKindInUse": "阶段「{stage}」里还有 {count} 个商机，不能改变它的类型。请先把这些商机推进到其他阶段。",
+    "stageMoved": "「{from}」→「{to}」",
+    "stageMovedNote": "「{from}」→「{to}」：{note}"
   },
   "crmImport": {
     "onlyCompaniesContacts": "目前只能导入客户和联系人。",

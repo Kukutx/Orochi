@@ -26,7 +26,12 @@ public static class Texts
     /// <summary>
     /// The text of a key in the current language. Named L because it stands in front of every message.
     /// </summary>
-    public static string L(string key) => Find(key);
+    public static string L(string key)
+    {
+        var text = Find(key);
+        // Braces that belong to the text stand in apostrophes in the file, as in "'{'\"region\": \"North\"'}'".
+        return text.Contains('\'', StringComparison.Ordinal) ? Formatter.FormatMessage(text, new Dictionary<string, object?>(), CultureInfo.GetCultureInfo(Language)) : text;
+    }
 
     public static string L(string key, params ReadOnlySpan<(string Name, object? Value)> values)
     {

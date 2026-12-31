@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using AiNative.Application.Common;
 using AiNative.Contracts.Auth;
+using AiNative.Contracts.Crm;
 using AiNative.Contracts.Platform;
 using AiNative.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
@@ -52,15 +53,26 @@ public sealed class LanguageTests(PostgresFixture postgres) : IntegrationTest(po
     {
         await using var app = Factory.WithWebHostBuilder(builder => builder.UseSetting("Auth:DefaultLanguage", "it"));
         using var anonymous = app.CreateClient();
+        var token = string.Empty;
         async Task<SessionDto> SignUpAsync(string email, string? language)
         {
             var response = await anonymous.PostAsJsonAsync("/api/auth/register", new RegisterRequest { Email = email, Password = "Passw0rd!x", DisplayName = "Io", TenantName = "Officina", Language = language }, PlatformJson.Options, Ct);
             response.EnsureSuccessStatusCode();
-            return (await response.Content.ReadFromJsonAsync<AuthResponse>(PlatformJson.Options, Ct))!.Session;
+            var auth = (await response.Content.ReadFromJsonAsync<AuthResponse>(PlatformJson.Options, Ct))!;
+            token = auth.AccessToken;
+            return auth.Session;
         }
 
         var english = await SignUpAsync("en@example.com", "en");
         (english.Tenant.Language, english.User.Language, english.Language).Should().Be(("it", "en", "en"));
+        using (var client = app.CreateClient())
+        {
+            client.DefaultRequestHeaders.Authorization = new("Bearer", token);
+            (await GetAsync<List<RoleDto>>(client, "/api/roles")).Single(r => r.Key == "admin").Name.Should().Be("Amministratore", "what a workspace starts with is in its own language");
+            (await GetAsync<CrmPipelineDto>(client, "/api/crm/deals/pipeline")).Stages.Select(s => s.Stage.Name).Should().Contain("Offerta");
+            (await StarterAgentAsync(client)).Title.Should().Be("Assistente principale");
+        }
+
         var italian = await SignUpAsync("it@example.com", "it");
         (italian.Tenant.Language, italian.User.Language, italian.Language).Should().Be(("it", null, "it"));
         var unknown = await SignUpAsync("fr@example.com", "fr");

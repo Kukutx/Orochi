@@ -16,7 +16,7 @@ public sealed class DeploymentSettingsTests
         var validator = new AuthOptionsValidator(new TestEnvironment(Environments.Production));
 
         validator.Validate(null, new AuthOptions()).FailureMessage.Should().Contain("Auth__SigningKey");
-        validator.Validate(null, new AuthOptions { SigningKey = "short" }).FailureMessage.Should().Contain("太短");
+        validator.Validate(null, new AuthOptions { SigningKey = "short" }).FailureMessage.Should().Contain("too short");
         validator.Validate(null, new AuthOptions { SigningKey = RandomKey }).Succeeded.Should().BeTrue();
     }
 
@@ -28,7 +28,7 @@ public sealed class DeploymentSettingsTests
         new AuthOptionsValidator(new TestEnvironment(Environments.Development))
             .Validate(null, new AuthOptions { SigningKey = developmentKey }).Succeeded.Should().BeTrue();
         new AuthOptionsValidator(new TestEnvironment(Environments.Production))
-            .Validate(null, new AuthOptions { SigningKey = developmentKey }).FailureMessage.Should().Contain("开发密钥");
+            .Validate(null, new AuthOptions { SigningKey = developmentKey }).FailureMessage.Should().Contain("development key");
         new AuthOptionsValidator(new TestEnvironment(Environments.Staging))
             .Validate(null, new AuthOptions { SigningKey = developmentKey }).Failed.Should().BeTrue();
     }
