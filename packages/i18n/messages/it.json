@@ -772,7 +772,8 @@
     "newPurchaseOrder": "Ordine di acquisto",
     "newSalesOrder": "Ordine di vendita",
     "orderedOnDate": "Ordinato il {date}",
-    "value": "Valore"
+    "value": "Valore",
+    "mine": "Assegnati a me"
   },
   "errors": {
     "unreachable": "Impossibile raggiungere il server. Controlla la connessione e riprova.",

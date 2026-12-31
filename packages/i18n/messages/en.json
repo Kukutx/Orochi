@@ -772,7 +772,8 @@
     "newPurchaseOrder": "Purchase order",
     "newSalesOrder": "Sales order",
     "orderedOnDate": "Ordered {date}",
-    "value": "Value"
+    "value": "Value",
+    "mine": "Mine"
   },
   "errors": {
     "unreachable": "Can’t reach the server. Check your connection and try again.",

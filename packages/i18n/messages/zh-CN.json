@@ -772,7 +772,8 @@
     "newPurchaseOrder": "采购订单",
     "newSalesOrder": "销售订单",
     "orderedOnDate": "下单 {date}",
-    "value": "金额"
+    "value": "金额",
+    "mine": "我负责的"
   },
   "errors": {
     "unreachable": "无法连接服务器，请检查网络后重试。",
