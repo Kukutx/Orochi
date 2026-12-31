@@ -135,8 +135,8 @@ test('streamChat：请求失败时产出带后端提示的 error 事件', async 
   assert.deepEqual(await collect(streamChat(config, 'conv-1', 'hi')), [{ type: 'error', text: problem.title }]);
 });
 
-test('streamChat：错误响应不是 JSON 时给出状态码', async () => {
+test('streamChat：错误响应不是 JSON 时不带文字，由界面给出说明', async () => {
   const { config } = fakeApi(() => new Response('<html>Bad Gateway</html>', { status: 502 }));
 
-  assert.deepEqual(await collect(streamChat(config, 'conv-1', 'hi')), [{ type: 'error', text: '请求失败（502）' }]);
+  assert.deepEqual(await collect(streamChat(config, 'conv-1', 'hi')), [{ type: 'error' }]);
 });
