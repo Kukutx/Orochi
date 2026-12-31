@@ -1,0 +1,48 @@
+{
+  "auth": {
+    "password_unchanged": "新密码不能和当前密码相同。",
+    "registration_disabled": "这个站点已关闭自助注册，请联系管理员把你加入已有空间。",
+    "email_taken": "该邮箱已注册，请直接登录。",
+    "wrong_credentials": "邮箱或密码不正确。",
+    "wrong_password": "当前密码不正确。",
+    "password_just_changed": "密码刚被修改过，请重新登录后再试。",
+    "no_workspace": "该账号还没有加入任何空间。",
+    "not_a_member": "你不是该空间的成员。",
+    "too_many_attempts": "密码输错次数过多，请稍后再试。",
+    "failed": "身份验证失败。",
+    "forbidden": "没有执行该操作的权限。",
+    "missing_permission": "缺少权限 {feature}。",
+    "not_signed_in": "未登录。",
+    "membership_ended": "成员身份已失效。",
+    "signed_out": "登录已失效，请重新登录。",
+    "token_invalid": "令牌无效或已过期。",
+    "token_incomplete": "令牌缺少身份信息。",
+    "api_key_invalid": "API 密钥无效、已过期或已吊销。",
+    "api_key_not_allowed": "API 密钥不能执行该操作，请使用登录令牌。",
+    "realtime_needs_token": "实时通道不接受 API 密钥，请使用登录令牌。"
+  },
+  "error": {
+    "validation": "请求参数不合法。",
+    "not_found": "{entity} {id} 不存在。",
+    "duplicate": "记录已存在或与其他记录冲突，请刷新后重试。",
+    "value_too_long": "输入内容超出长度限制。",
+    "reference_conflict": "关联的记录不存在或已被删除，请刷新后重试。",
+    "concurrent_update": "操作与其他同时进行的修改冲突，请重试。",
+    "request_too_large": "上传的内容太大。",
+    "client_closed": "请求已取消。",
+    "internal": "服务器内部错误。",
+    "rate_limited": "请求太频繁，请稍后再试。",
+    "invalid_value": "无效的取值：{value}"
+  },
+  "run": {
+    "not_found": "运行不存在。"
+  },
+  "settings": {
+    "workspace_name": "空间名称",
+    "workspace_name_required": "请填写空间名称。",
+    "time_zone_required": "请选择时区。",
+    "time_zone_unknown": "无法识别的时区，请使用 IANA 名称，例如 Asia/Shanghai。",
+    "currency_invalid": "货币请填写 3 位字母代码，例如 CNY、USD。",
+    "language_unknown": "没有这种语言，可以选：{languages}。"
+  }
+}

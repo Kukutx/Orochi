@@ -1,0 +1,48 @@
+{
+  "auth": {
+    "password_unchanged": "La nuova password deve essere diversa da quella attuale.",
+    "registration_disabled": "Su questo sito la registrazione è chiusa. Chiedi a un amministratore di aggiungerti a uno spazio.",
+    "email_taken": "Questa email è già registrata. Accedi con il tuo account.",
+    "wrong_credentials": "Email o password non corretta.",
+    "wrong_password": "La password attuale non è corretta.",
+    "password_just_changed": "La password è appena stata cambiata. Accedi di nuovo e riprova.",
+    "no_workspace": "Questo account non fa ancora parte di nessuno spazio.",
+    "not_a_member": "Non fai parte di questo spazio.",
+    "too_many_attempts": "Troppe password errate. Riprova più tardi.",
+    "failed": "Autenticazione non riuscita.",
+    "forbidden": "Non hai il permesso di eseguire questa operazione.",
+    "missing_permission": "Manca il permesso {feature}.",
+    "not_signed_in": "Non hai effettuato l’accesso.",
+    "membership_ended": "Non hai più accesso a questo spazio.",
+    "signed_out": "La sessione è terminata. Accedi di nuovo.",
+    "token_invalid": "Il token non è valido o è scaduto.",
+    "token_incomplete": "Il token non indica a chi appartiene.",
+    "api_key_invalid": "La chiave API non è valida, è scaduta o è stata revocata.",
+    "api_key_not_allowed": "Questa operazione non è possibile con una chiave API. Usa un token di accesso.",
+    "realtime_needs_token": "Il canale in tempo reale non accetta chiavi API. Usa un token di accesso."
+  },
+  "error": {
+    "validation": "Alcuni valori non sono validi.",
+    "not_found": "{entity} {id} non esiste.",
+    "duplicate": "Il record esiste già o è in conflitto con un altro. Aggiorna la pagina e riprova.",
+    "value_too_long": "Il testo è troppo lungo.",
+    "reference_conflict": "Un record collegato non esiste o è stato eliminato. Aggiorna la pagina e riprova.",
+    "concurrent_update": "Qualcun altro ha fatto una modifica nello stesso momento. Riprova.",
+    "request_too_large": "Il contenuto caricato è troppo grande.",
+    "client_closed": "La richiesta è stata annullata.",
+    "internal": "Si è verificato un errore sul server.",
+    "rate_limited": "Troppe richieste. Riprova più tardi.",
+    "invalid_value": "Valore non valido: {value}"
+  },
+  "run": {
+    "not_found": "L’esecuzione non esiste."
+  },
+  "settings": {
+    "workspace_name": "Nome dello spazio",
+    "workspace_name_required": "Inserisci il nome dello spazio.",
+    "time_zone_required": "Scegli un fuso orario.",
+    "time_zone_unknown": "Fuso orario sconosciuto. Usa un nome IANA, per esempio Europe/Rome.",
+    "currency_invalid": "Indica la valuta con un codice di 3 lettere, per esempio EUR o USD.",
+    "language_unknown": "Questa lingua non è disponibile. Scegli tra: {languages}."
+  }
+}

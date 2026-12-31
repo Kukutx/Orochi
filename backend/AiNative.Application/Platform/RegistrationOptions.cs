@@ -14,4 +14,9 @@ public sealed class RegistrationOptions
     /// 新空间的默认货币（ISO 4217 代码），之后可以在空间设置里改。
     /// </summary>
     public string DefaultCurrency { get; set; } = "CNY";
+
+    /// <summary>
+    /// 新空间的语言（zh-CN、en、it），之后可以在空间设置里改；也是没有登录、浏览器语言又都不支持时的语言。
+    /// </summary>
+    public string DefaultLanguage { get; set; } = "zh-CN";
 }

@@ -42,32 +42,32 @@ internal sealed class TokenAuthenticationHandler(
         {
             // 实时通道按成员身份重新解析权限，套不上密钥的权限范围与吊销检查，所以不对 API 密钥开放。
             return Request.Path.StartsWithSegments("/hubs")
-                ? AuthenticateResult.Fail("实时通道不接受 API 密钥，请使用登录令牌。")
+                ? AuthenticateResult.Fail(L("auth.realtime_needs_token"))
                 : await AuthenticateApiKeyAsync(token).ConfigureAwait(false);
         }
 
         var identity = await tokens.ValidateAsync(token).ConfigureAwait(false);
         if (identity is null)
         {
-            return AuthenticateResult.Fail("令牌无效或已过期。");
+            return AuthenticateResult.Fail(L("auth.token_invalid"));
         }
 
         var principal = new ClaimsPrincipal(new ClaimsIdentity(identity.Claims, SchemeName, PlatformClaims.UserId, null));
         if (PlatformPrincipal.From(principal) is not { } platform)
         {
-            return AuthenticateResult.Fail("令牌缺少身份信息。");
+            return AuthenticateResult.Fail(L("auth.token_incomplete"));
         }
 
         var resolved = await access.ResolveAsync(platform.UserId, platform.TenantId, platform.MembershipId, Context.RequestAborted)
             .ConfigureAwait(false);
         if (resolved is null)
         {
-            return AuthenticateResult.Fail("成员身份已失效。");
+            return AuthenticateResult.Fail(L("auth.membership_ended"));
         }
 
         if (PlatformClaims.ReadTokenVersion(principal.FindFirstValue(PlatformClaims.TokenVersion)) != resolved.TokenVersion)
         {
-            return AuthenticateResult.Fail("登录已失效（密码已修改），请重新登录。");
+            return AuthenticateResult.Fail(L("auth.signed_out"));
         }
 
         Context.Features.Set(resolved);
@@ -79,7 +79,7 @@ internal sealed class TokenAuthenticationHandler(
         var result = await apiKeys.AuthenticateAsync(token, Context.RequestAborted).ConfigureAwait(false);
         if (result is null)
         {
-            return AuthenticateResult.Fail("API 密钥无效、已过期或已吊销。");
+            return AuthenticateResult.Fail(L("auth.api_key_invalid"));
         }
 
         var resolved = result.Access;

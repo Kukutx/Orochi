@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { Dialog as SheetPrimitive } from 'radix-ui';
+import { t } from '@ainative/i18n';
 import { Icons } from '@/components/icons';
 
 import { cn } from '@/lib/utils';
@@ -41,7 +42,7 @@ function SheetOverlay({
 function SheetContent({
   className,
   children,
-  closeLabel = '关闭',
+  closeLabel = t('common.close'),
   side = 'right',
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {

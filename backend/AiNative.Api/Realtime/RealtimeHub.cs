@@ -36,7 +36,7 @@ public sealed class RealtimeHub(ITenantContext tenant, IAppDbContext db, IChatSe
         // 查询受租户过滤保护：别的空间的运行在这里查不到。
         if (!await db.HeartbeatRuns.AnyAsync(r => r.Id == runId, Context.ConnectionAborted).ConfigureAwait(false))
         {
-            throw new HubException("运行不存在。");
+            throw new HubException(L("run.not_found"));
         }
 
         await Groups.AddToGroupAsync(Context.ConnectionId, RunGroup(runId)).ConfigureAwait(false);
@@ -49,9 +49,18 @@ public sealed class RealtimeHub(ITenantContext tenant, IAppDbContext db, IChatSe
         string text,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        await foreach (var evt in chat.SendAsync(conversationId, text, cancellationToken).ConfigureAwait(false))
+        // SignalR 在过滤器返回之后才逐条读取，每次读取都从连接自己的执行上下文开始，所以每一步都要重新设置语言。
+        var language = (string)Context.Items[TenantHubFilter.LanguageItem]!;
+        await using var events = chat.SendAsync(conversationId, text, cancellationToken).GetAsyncEnumerator(cancellationToken);
+        while (true)
         {
-            yield return evt;
+            Use(language);
+            if (!await events.MoveNextAsync().ConfigureAwait(false))
+            {
+                yield break;
+            }
+
+            yield return events.Current;
         }
     }
 }
@@ -64,36 +73,41 @@ internal sealed class TenantHubFilter : IHubFilter
 {
     public async ValueTask<object?> InvokeMethodAsync(HubInvocationContext invocationContext, Func<HubInvocationContext, ValueTask<object?>> next)
     {
-        await EnterAsync(invocationContext.Context, invocationContext.ServiceProvider).ConfigureAwait(false);
+        Use(await EnterAsync(invocationContext.Context, invocationContext.ServiceProvider).ConfigureAwait(false));
         return await next(invocationContext).ConfigureAwait(false);
     }
 
     public async Task OnConnectedAsync(HubLifetimeContext context, Func<HubLifetimeContext, Task> next)
     {
-        await EnterAsync(context.Context, context.ServiceProvider).ConfigureAwait(false);
+        Use(await EnterAsync(context.Context, context.ServiceProvider).ConfigureAwait(false));
         await next(context).ConfigureAwait(false);
     }
 
-    private static async Task EnterAsync(HubCallerContext caller, IServiceProvider services)
+    internal static readonly object LanguageItem = new();
+
+    /// <returns>成员的语言。由调用方设置：异步方法里改的语言出了这个方法就失效。</returns>
+    private static async Task<string> EnterAsync(HubCallerContext caller, IServiceProvider services)
     {
         if (PlatformPrincipal.From(caller.User) is not { } principal)
         {
-            throw new HubException("未登录。");
+            throw new HubException(L("auth.not_signed_in"));
         }
 
         if (DenyApiKeyAttribute.IsApiKey(caller.User))
         {
-            throw new HubException("实时通道不接受 API 密钥，请使用登录令牌。");
+            throw new HubException(L("auth.realtime_needs_token"));
         }
 
         var access = await services.GetRequiredService<Application.Platform.IAccessResolver>()
             .ResolveAsync(principal.UserId, principal.TenantId, principal.MembershipId, caller.ConnectionAborted)
-            .ConfigureAwait(false) ?? throw new HubException("成员身份已失效。");
+            .ConfigureAwait(false) ?? throw new HubException(L("auth.membership_ended"));
         if (Application.Platform.PlatformClaims.ReadTokenVersion(caller.User?.FindFirst(Application.Platform.PlatformClaims.TokenVersion)?.Value) != access.TokenVersion)
         {
-            throw new HubException("登录已失效，请重新登录。");
+            throw new HubException(L("auth.signed_out"));
         }
         services.GetRequiredService<TenantContext>()
             .Enter(access.TenantId, Domain.Common.Actor.ForUser(access.UserId), access.Features, access.MembershipId);
+        caller.Items[LanguageItem] = access.Language;
+        return access.Language;
     }
 }

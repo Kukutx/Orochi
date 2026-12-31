@@ -6,7 +6,7 @@ import '@/styles/globals.css';
 export const metadata: Metadata = {
   // 页面都是客户端组件，各页的标签页标题由 useDocumentTitle 在客户端设置；这里是默认值和服务端页面（例如 404）用的模板。
   title: { default: PRODUCT_NAME, template: `%s · ${PRODUCT_NAME}` },
-  description: '与 AI 智能体团队一起工作：对话、任务、审批与自动执行。',
+  description: 'Work together with a team of AI agents: chat, tasks, approvals and automation.',
 };
 
 export const viewport: Viewport = {
@@ -16,9 +16,10 @@ export const viewport: Viewport = {
   ],
 };
 
+/** The language is chosen in the browser (see Providers), which also sets `lang`: the prerendered pages hold no text. */
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang='zh-CN' data-theme='vercel' suppressHydrationWarning>
+    <html data-theme='vercel' suppressHydrationWarning>
       <body className='min-h-svh antialiased'>
         <Providers>{children}</Providers>
       </body>

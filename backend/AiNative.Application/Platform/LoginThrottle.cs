@@ -32,7 +32,7 @@ public sealed class LoginThrottle(IMemoryCache cache, IOptions<LoginThrottleOpti
         if (_options.MaxFailures > 0 && cache.TryGetValue(Key(email), out Counter? counter) && counter is not null
             && counter.Failures >= _options.MaxFailures && counter.ExpiresAt > clock.GetUtcNow())
         {
-            throw new RateLimitedException("auth.too_many_attempts", "密码输错次数过多，请稍后再试。");
+            throw new RateLimitedException("auth.too_many_attempts", L("auth.too_many_attempts"));
         }
     }
 

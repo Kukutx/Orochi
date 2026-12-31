@@ -13,6 +13,7 @@ using AiNative.Application.Integrations;
 using AiNative.Application.Knowledge;
 using AiNative.Application.Platform;
 using AiNative.Application.Tenancy;
+using AiNative.Domain.Localization;
 using AiNative.Application.Work;
 using AiNative.Application.Workflows;
 using AiNative.Infrastructure.Access;
@@ -122,6 +123,7 @@ public static class DependencyInjection
         services.AddSingleton<IValidateOptions<AuthOptions>, AuthOptionsValidator>();
         services.AddOptions<RegistrationOptions>().BindConfiguration(RegistrationOptions.SectionName)
             .Validate(o => Currencies.Normalize(o.DefaultCurrency) is not null, $"{RegistrationOptions.SectionName}:{nameof(RegistrationOptions.DefaultCurrency)} 要填 3 位字母的货币代码，例如 CNY、EUR。")
+            .Validate(o => Languages.Normalize(o.DefaultLanguage) is not null, $"{RegistrationOptions.SectionName}:{nameof(RegistrationOptions.DefaultLanguage)} must be one of {string.Join(", ", Languages.Supported)}.")
             .ValidateOnStart();
         services.AddOptions<LoginThrottleOptions>().BindConfiguration(LoginThrottleOptions.SectionName);
         services.AddSingleton<TokenService>();

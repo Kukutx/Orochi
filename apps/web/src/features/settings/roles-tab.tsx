@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { RoleDto, SaveRoleRequest } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { useConfirm } from '@/components/app/confirm-provider';
 import { FeatureChecklist, useFeatureCatalog } from '@/components/app/feature-checklist';
 import { ErrorState } from '@/components/app/query-state';
@@ -30,7 +31,7 @@ export function RolesTab() {
   const [editing, setEditing] = useState<RoleDto | 'new' | null>(null);
   const remove = useMutation({
     mutationFn: (id: string) => api.roles.delete(id),
-    meta: { successMessage: '角色已删除' },
+    meta: { successMessage: t('settings.roleDeleted') },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.roles }),
   });
 
@@ -40,7 +41,7 @@ export function RolesTab() {
         <div className='flex justify-end'>
           <Button onClick={() => setEditing('new')}>
             <Icons.add />
-            新建角色
+            {t('settings.newRole')}
           </Button>
         </div>
       ) : null}
@@ -58,21 +59,21 @@ export function RolesTab() {
               <div>
                 <CardTitle className='flex items-center gap-2'>
                   {role.name}
-                  {role.isSystem ? <Badge variant='outline'>内置</Badge> : null}
+                  {role.isSystem ? <Badge variant='outline'>{t('settings.builtIn')}</Badge> : null}
                 </CardTitle>
                 <p className='text-muted-foreground font-mono text-xs'>{role.key}</p>
               </div>
               {manage && !role.isSystem ? (
                 <div className='flex gap-1'>
-                  <Button size='sm' variant='ghost' onClick={() => setEditing(role)} aria-label={`编辑角色「${role.name}」`}>
+                  <Button size='sm' variant='ghost' onClick={() => setEditing(role)} aria-label={t('settings.editRoleNamed', { name: role.name })}>
                     <Icons.edit />
                   </Button>
                   <Button
                     size='sm'
                     variant='ghost'
                     disabled={remove.isPending}
-                    onClick={() => void confirm({ title: `删除角色「${role.name}」？`, confirmLabel: '删除' }).then((ok) => ok && remove.mutate(role.id))}
-                    aria-label={`删除角色「${role.name}」`}
+                    onClick={() => void confirm({ title: t('settings.deleteRoleTitle', { name: role.name }), confirmLabel: t('common.delete') }).then((ok) => ok && remove.mutate(role.id))}
+                    aria-label={t('settings.deleteRoleNamed', { name: role.name })}
                   >
                     <Icons.trash />
                   </Button>
@@ -104,7 +105,7 @@ function RoleDialog({ role, onClose }: { role: RoleDto | null; onClose: () => vo
   );
   const save = useMutation({
     mutationFn: () => (role ? api.roles.update(role.id, form) : api.roles.create(form)),
-    meta: { successMessage: role ? '角色已保存' : '角色已创建' },
+    meta: { successMessage: role ? t('settings.roleSaved') : t('settings.roleCreated') },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.roles });
       onClose();
@@ -115,7 +116,7 @@ function RoleDialog({ role, onClose }: { role: RoleDto | null; onClose: () => vo
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className='max-h-[90svh] overflow-y-auto sm:max-w-2xl'>
         <DialogHeader>
-          <DialogTitle>{role ? '编辑角色' : '新建角色'}</DialogTitle>
+          <DialogTitle>{role ? t('settings.editRole') : t('settings.newRole')}</DialogTitle>
         </DialogHeader>
         <form
           className='grid gap-4'
@@ -126,32 +127,32 @@ function RoleDialog({ role, onClose }: { role: RoleDto | null; onClose: () => vo
         >
           <div className='grid gap-4 sm:grid-cols-2'>
             <div className='grid gap-2'>
-              <Label htmlFor='role-name'>名称</Label>
+              <Label htmlFor='role-name'>{t('common.name')}</Label>
               <Input id='role-name' required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
             </div>
             <div className='grid gap-2'>
-              <Label htmlFor='role-key'>标识</Label>
+              <Label htmlFor='role-key'>{t('common.key')}</Label>
               <Input
                 id='role-key'
                 required
                 pattern='[a-z][a-z0-9_\-]*'
                 value={form.key}
                 onChange={(e) => setForm({ ...form, key: e.target.value })}
-                placeholder='例如 sales'
+                placeholder={t('settings.roleKeyPlaceholder')}
               />
             </div>
           </div>
           <div className='grid gap-2'>
-            <Label htmlFor='role-description'>说明</Label>
+            <Label htmlFor='role-description'>{t('common.description')}</Label>
             <Textarea id='role-description' rows={2} value={form.description ?? ''} onChange={(e) => setForm({ ...form, description: e.target.value })} />
           </div>
           <div className='grid gap-3'>
-            <Label>权限</Label>
+            <Label>{t('common.permissions')}</Label>
             <FeatureChecklist value={form.features} onChange={(features) => setForm({ ...form, features })} />
           </div>
           <DialogFooter>
             <Button type='submit' disabled={save.isPending}>
-              保存
+              {t('common.save')}
             </Button>
           </DialogFooter>
         </form>

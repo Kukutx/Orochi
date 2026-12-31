@@ -71,6 +71,17 @@ public sealed class AuthController : ApiControllerBase
         return SendAsync(new ChangePasswordCommand(principal.UserId, principal.TenantId, request));
     }
 
+    /// <summary>
+    /// 选择自己的界面语言；language 为空表示跟随空间的语言。返回更新后的会话。
+    /// </summary>
+    [DenyApiKey]
+    [HttpPut("language")]
+    public Task<SessionDto> SetLanguage(SetLanguageRequest request)
+    {
+        var principal = CurrentPrincipal();
+        return SendAsync(new SetLanguageCommand(principal.UserId, principal.MembershipId, request));
+    }
+
     private PlatformPrincipal CurrentPrincipal()
         => PlatformPrincipal.From(User) ?? throw new UnauthorizedException();
 }

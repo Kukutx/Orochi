@@ -1,6 +1,7 @@
 'use client';
 
 import type { CustomFieldType } from '@ainative/api-client';
+import { formatNumber, t } from '@ainative/i18n';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -126,7 +127,7 @@ export function CustomFieldInputs<T extends CustomFieldSpec>({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={NONE}>未选择</SelectItem>
+                <SelectItem value={NONE}>{t('app.notSelected')}</SelectItem>
                 {field.options.map((option) => (
                   <SelectItem key={option} value={option}>
                     {option}
@@ -231,18 +232,18 @@ export function CustomFieldList<T extends CustomFieldSpec>({
 
 export function formatCustomValue(field: CustomFieldSpec, value: unknown): string | null {
   if (value === undefined || value === null || value === '' || (Array.isArray(value) && !value.length)) {
-    return field.type === 'checkbox' ? '否' : null;
+    return field.type === 'checkbox' ? t('common.no') : null;
   }
 
   switch (field.type) {
     case 'checkbox':
-      return value === true ? '是' : '否';
+      return value === true ? t('common.yes') : t('common.no');
     case 'multi_select':
-      return Array.isArray(value) ? value.join('、') : String(value);
+      return Array.isArray(value) ? value.join(t('common.listSeparator')) : String(value);
     case 'date':
       return formatDate(String(value));
     case 'number':
-      return typeof value === 'number' ? value.toLocaleString('zh-CN', { maximumFractionDigits: 6 }) : String(value);
+      return typeof value === 'number' ? formatNumber(value, { maximumFractionDigits: 6 }) : String(value);
     default:
       return String(value);
   }

@@ -2,6 +2,7 @@
 
 import { useDeferredValue, useEffect, useId, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { t } from '@ainative/i18n';
 import { Icons } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -81,7 +82,7 @@ export function SearchPicker({
           {value.name}
           {value.hint ? <span className='text-muted-foreground'> · {value.hint}</span> : null}
         </span>
-        <Button type='button' size='icon' variant='ghost' className='size-6' onClick={() => onChange(null)} aria-label='清除'>
+        <Button type='button' size='icon' variant='ghost' className='size-6' onClick={() => onChange(null)} aria-label={t('common.clear')}>
           <Icons.close className='size-4' />
         </Button>
       </div>
@@ -150,7 +151,7 @@ export function SearchPicker({
               </button>
             ))
           ) : (
-            <p className='text-muted-foreground px-2 py-1.5 text-sm'>{results.isFetching ? '搜索中…' : '没有找到'}</p>
+            <p className='text-muted-foreground px-2 py-1.5 text-sm'>{results.isFetching ? t('common.searching') : t('common.nothingFound')}</p>
           )}
         </div>
       ) : null}

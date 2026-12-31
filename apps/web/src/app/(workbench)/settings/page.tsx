@@ -2,6 +2,7 @@
 
 import { Suspense } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { t } from '@ainative/i18n';
 import { PageHeader } from '@/components/app/page-header';
 import { useSession } from '@/components/app/session-provider';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -26,12 +27,12 @@ function Settings() {
   const pathname = usePathname();
   const params = useSearchParams();
   const tabs = [
-    { value: 'tenant', label: '空间', content: <TenantTab /> },
-    { value: 'members', label: '成员', content: <MembersTab /> },
-    { value: 'roles', label: '角色与权限', content: <RolesTab /> },
-    { value: 'modules', label: '模块', content: <ModulesTab /> },
-    ...(can('platform.usage.view') || can('agents.view') ? [{ value: 'usage', label: '用量与模型', content: <UsageTab /> }] : []),
-    ...(can('platform.api_keys.use') ? [{ value: 'api-keys', label: 'API 密钥', content: <ApiKeysTab /> }] : []),
+    { value: 'tenant', label: t('settings.workspace'), content: <TenantTab /> },
+    { value: 'members', label: t('nouns.members'), content: <MembersTab /> },
+    { value: 'roles', label: t('settings.roles'), content: <RolesTab /> },
+    { value: 'modules', label: t('nouns.modules'), content: <ModulesTab /> },
+    ...(can('platform.usage.view') || can('agents.view') ? [{ value: 'usage', label: t('settings.usage'), content: <UsageTab /> }] : []),
+    ...(can('platform.api_keys.use') ? [{ value: 'api-keys', label: t('settings.apiKeys'), content: <ApiKeysTab /> }] : []),
   ];
   // 当前标签记在地址里（?tab=），刷新、分享链接或从别处跳转时停在同一个标签；没有或无权查看时显示第一个。
   const requested = params.get('tab');
@@ -39,7 +40,7 @@ function Settings() {
 
   return (
     <div className='space-y-6 p-6'>
-      <PageHeader title='设置' description={`管理空间「${session?.tenant.name ?? ''}」的名称、时区、货币、成员、角色权限、模块、用量和 API 密钥。`} />
+      <PageHeader title={t('common.settings')} description={t('settings.pageHint', { name: session?.tenant.name ?? '' })} />
       <Tabs value={active} onValueChange={(tab) => router.replace(`${pathname}?tab=${tab}`, { scroll: false })}>
         {/* 标签较多，窄屏上横向滚动而不是挤压或换行。 */}
         <TabsList className='max-w-full justify-start overflow-x-auto'>

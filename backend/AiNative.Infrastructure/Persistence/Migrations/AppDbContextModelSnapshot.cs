@@ -18,7 +18,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261224142257_TenantDefaultCurrency";
+    public override string LastMigrationId => "20261231112148_MemberAndTenantLanguage";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2287,6 +2287,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(254)")
                     .HasColumnName("email");
 
+                b.Property<string>("Language")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("language");
+
                 b.Property<DateTimeOffset?>("LastLoginAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("last_login_at");
@@ -3275,6 +3280,14 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("CNY")
                     .HasColumnName("default_currency")
                     .IsFixedLength();
+
+                b.Property<string>("Language")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasDefaultValue("zh-CN")
+                    .HasColumnName("language");
 
                 b.Property<string>("Name")
                     .IsRequired()

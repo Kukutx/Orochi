@@ -45,6 +45,8 @@ export interface ApiConfig {
   baseUrl: string;
   /** 当前访问令牌；未登录返回 null。 */
   getToken: () => string | null | undefined;
+  /** The language error messages come back in while nobody is signed in; a signed-in member has their own. */
+  getLanguage?: () => string | null | undefined;
   /** 令牌失效（401）时回调，参数是那次请求用的令牌：等待答复期间可能已经换过令牌，客户端应先比对再回到登录页。 */
   onUnauthorized?: (token: string) => void;
   /** 自定义 fetch（例如 Expo 的 expo/fetch 支持流式读取）。 */
@@ -61,6 +63,11 @@ export function createHttp(config: ApiConfig): HttpLike {
       const token = config.getToken();
       if (token) {
         headers.set('Authorization', `Bearer ${token}`);
+      }
+
+      const language = config.getLanguage?.();
+      if (language) {
+        headers.set('Accept-Language', language);
       }
 
       const response = await doFetch(url, { ...init, headers });
@@ -144,7 +151,7 @@ export interface Problem {
 }
 
 /**
- * 把接口错误统一解析成 ProblemDetails（title 为中文提示，code 供程序判断）。
+ * 把接口错误统一解析成 ProblemDetails（title 是当前语言的提示，code 供程序判断）。
  */
 export function toProblem(error: unknown): Problem {
   if (ApiException.isApiException(error)) {
@@ -161,5 +168,5 @@ export function toProblem(error: unknown): Problem {
     }
   }
 
-  return { status: 0, title: error instanceof Error ? error.message : '网络异常，请稍后重试。', code: 'network_error' };
+  return { status: 0, title: error instanceof Error ? error.message : 'Network error', code: 'network_error' };
 }

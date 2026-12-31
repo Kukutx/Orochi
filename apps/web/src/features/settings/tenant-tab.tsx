@@ -4,12 +4,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import type { TenantSummaryDto } from '@ainative/api-client';
+import { formatDateTime, localeNames, locales, t } from '@ainative/i18n';
 import { CurrencySelect } from '@/components/app/currency-select';
 import { useSession } from '@/components/app/session-provider';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { api } from '@/lib/api';
 import { localTimeZone } from '@/lib/dates';
 import { queryKeys } from '@/lib/query-keys';
@@ -21,16 +23,17 @@ export function TenantTab() {
   }
 
   // 空间信息被别人改过（实时通道刷新了会话）时，表单跟着重置。
-  return <TenantForm key={`${session.tenant.id}:${session.tenant.name}:${session.tenant.timeZone}:${session.tenant.defaultCurrency}`} tenant={session.tenant} />;
+  return <TenantForm key={`${session.tenant.id}:${session.tenant.name}:${session.tenant.timeZone}:${session.tenant.defaultCurrency}:${session.tenant.language}`} tenant={session.tenant} />;
 }
 
 function TenantForm({ tenant }: { tenant: TenantSummaryDto }) {
-  const { can } = useSession();
+  const { can, session, showLanguage } = useSession();
   const queryClient = useQueryClient();
   const manage = can('platform.settings.manage');
   const [name, setName] = useState(tenant.name);
   const [timeZone, setTimeZone] = useState(tenant.timeZone);
   const [currency, setCurrency] = useState(tenant.defaultCurrency);
+  const [language, setLanguage] = useState(tenant.language);
   const zones = useMemo(() => {
     try {
       return Intl.supportedValuesOf('timeZone');
@@ -40,20 +43,25 @@ function TenantForm({ tenant }: { tenant: TenantSummaryDto }) {
   }, []);
   const local = localTimeZone();
   const save = useMutation({
-    mutationFn: () => api.tenant.updateSettings({ name: name.trim(), timeZone: timeZone.trim(), defaultCurrency: currency }),
+    mutationFn: () => api.tenant.updateSettings({ name: name.trim(), timeZone: timeZone.trim(), defaultCurrency: currency, language }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.session });
       await queryClient.invalidateQueries({ queryKey: ['analytics'] });
-      toast.success('空间设置已保存');
+      if (session?.user.language == null) {
+        // Whoever changes the language of the workspace and follows it sees the change at once; others when they open the workbench again.
+        await showLanguage(language);
+      }
+
+      toast.success(t('settings.workspaceSaved'));
     },
   });
-  const changed = name.trim() !== tenant.name || timeZone.trim() !== tenant.timeZone || currency !== tenant.defaultCurrency;
+  const changed = name.trim() !== tenant.name || timeZone.trim() !== tenant.timeZone || currency !== tenant.defaultCurrency || language !== tenant.language;
 
   return (
     <Card className='max-w-2xl'>
       <CardHeader>
-        <CardTitle>空间</CardTitle>
-        <CardDescription>时区决定「今天」「本月」从几点算起：经营分析按它分天统计，智能体和对话助手也按它理解日期。</CardDescription>
+        <CardTitle>{t('settings.workspace')}</CardTitle>
+        <CardDescription>{t('settings.workspaceHint')}</CardDescription>
       </CardHeader>
       <CardContent>
         <form
@@ -64,12 +72,28 @@ function TenantForm({ tenant }: { tenant: TenantSummaryDto }) {
           }}
         >
           <div className='grid gap-2'>
-            <Label htmlFor='tenant-name'>空间名称</Label>
+            <Label htmlFor='tenant-name'>{t('common.workspaceName')}</Label>
             <Input id='tenant-name' value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} disabled={!manage} />
-            <p className='text-muted-foreground text-xs'>标识：{tenant.slug}</p>
+            <p className='text-muted-foreground text-xs'>{t('settings.slug', { slug: tenant.slug })}</p>
           </div>
           <div className='grid gap-2'>
-            <Label htmlFor='tenant-time-zone'>时区</Label>
+            <Label htmlFor='tenant-language'>{t('settings.language')}</Label>
+            <Select value={language} onValueChange={setLanguage} disabled={!manage}>
+              <SelectTrigger id='tenant-language' className='w-48'>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {locales.map((locale) => (
+                  <SelectItem key={locale} value={locale}>
+                    {localeNames[locale]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className='text-muted-foreground text-xs'>{t('settings.languageHint')}</p>
+          </div>
+          <div className='grid gap-2'>
+            <Label htmlFor='tenant-time-zone'>{t('settings.timeZone')}</Label>
             <div className='flex flex-wrap gap-2'>
               <Input
                 id='tenant-time-zone'
@@ -80,11 +104,11 @@ function TenantForm({ tenant }: { tenant: TenantSummaryDto }) {
                 required
                 maxLength={64}
                 disabled={!manage}
-                placeholder='例如 Asia/Shanghai'
+                placeholder={t('settings.timeZonePlaceholder')}
               />
               {manage && local && local !== timeZone ? (
                 <Button type='button' variant='outline' onClick={() => setTimeZone(local)}>
-                  使用本机时区（{local}）
+                  {t('settings.useLocalTimeZone', { local })}
                 </Button>
               ) : null}
             </div>
@@ -96,18 +120,18 @@ function TenantForm({ tenant }: { tenant: TenantSummaryDto }) {
             <LocalTime timeZone={timeZone} />
           </div>
           <div className='grid gap-2'>
-            <Label htmlFor='tenant-currency'>默认货币</Label>
+            <Label htmlFor='tenant-currency'>{t('settings.defaultCurrency')}</Label>
             <CurrencySelect id='tenant-currency' value={currency} onChange={setCurrency} disabled={!manage} />
-            <p className='text-muted-foreground text-xs'>新建商机、产品和订单时默认使用，经营分析也优先看它；已有的记录不变，金额不会换算。</p>
+            <p className='text-muted-foreground text-xs'>{t('settings.defaultCurrencyHint')}</p>
           </div>
           {manage ? (
             <div>
               <Button type='submit' disabled={!changed || save.isPending || !name.trim() || !timeZone.trim()}>
-                保存
+                {t('common.save')}
               </Button>
             </div>
           ) : (
-            <p className='text-muted-foreground text-xs'>只有拥有「修改空间设置」权限的成员可以修改。</p>
+            <p className='text-muted-foreground text-xs'>{t('settings.workspaceReadOnly')}</p>
           )}
         </form>
       </CardContent>
@@ -125,18 +149,17 @@ function LocalTime({ timeZone }: { timeZone: string }) {
 
   let text: string;
   try {
-    text = `当地现在是 ${now.toLocaleString('zh-CN', {
+    text = t('settings.localTimeNow', { time: formatDateTime(now, {
       timeZone,
-      hour12: false,
       year: 'numeric',
       month: 'long',
       day: 'numeric',
       weekday: 'short',
       hour: '2-digit',
       minute: '2-digit',
-    })}`;
+    }) });
   } catch {
-    text = '无法识别这个时区，请从列表里选择，例如 Asia/Shanghai。';
+    text = t('settings.timeZoneUnknown');
   }
 
   return <p className='text-muted-foreground text-xs'>{text}</p>;

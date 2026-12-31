@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ApiKeyDto, CreatedApiKeyDto } from '@ainative/api-client';
+import { t } from '@ainative/i18n';
 import { useConfirm } from '@/components/app/confirm-provider';
 import { EmptyState } from '@/components/app/empty-state';
 import { ErrorState } from '@/components/app/query-state';
@@ -24,14 +25,14 @@ const NEVER = 'never';
 
 function keyState(key: ApiKeyDto): { label: string; tone: 'success' | 'outline' | 'destructive' } {
   if (key.revokedAt) {
-    return { label: '已吊销', tone: 'destructive' };
+    return { label: t('settings.keyRevoked'), tone: 'destructive' };
   }
 
   if (key.expiresAt && new Date(key.expiresAt) <= new Date()) {
-    return { label: '已过期', tone: 'outline' };
+    return { label: t('settings.keyExpired'), tone: 'outline' };
   }
 
-  return { label: '有效', tone: 'success' };
+  return { label: t('settings.keyActive'), tone: 'success' };
 }
 
 /**
@@ -52,23 +53,23 @@ export function ApiKeysTab() {
     <div className='space-y-4'>
       <div className='flex flex-wrap items-start justify-between gap-4'>
         <p className='text-muted-foreground max-w-2xl text-sm'>
-          用 API 密钥把平台接入 Claude Code、Claude Desktop 等 MCP 客户端，或者在脚本里调用接口。密钥以你的身份执行，权限不会超过你本人；成员被停用后密钥随之失效。
+          {t('settings.apiKeysHint')}
         </p>
         <Button onClick={() => setCreating(true)}>
           <Icons.add />
-          创建密钥
+          {t('settings.createKey')}
         </Button>
       </div>
       {keys.data?.length ? (
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>名称</TableHead>
-              <TableHead>密钥</TableHead>
-              <TableHead>权限</TableHead>
-              <TableHead>状态</TableHead>
-              <TableHead>最近使用</TableHead>
-              <TableHead>到期</TableHead>
+              <TableHead>{t('common.name')}</TableHead>
+              <TableHead>{t('nouns.key')}</TableHead>
+              <TableHead>{t('common.permissions')}</TableHead>
+              <TableHead>{t('common.status')}</TableHead>
+              <TableHead>{t('settings.lastUsed')}</TableHead>
+              <TableHead>{t('settings.expires')}</TableHead>
               <TableHead />
             </TableRow>
           </TableHeader>
@@ -79,20 +80,20 @@ export function ApiKeysTab() {
                 <TableRow key={key.id}>
                   <TableCell className='font-medium'>{key.name}</TableCell>
                   <TableCell className='text-muted-foreground font-mono text-xs'>{key.prefix}_…</TableCell>
-                  <TableCell>{key.features.length ? '只读' : '与本人一致'}</TableCell>
+                  <TableCell>{key.features.length ? t('common.readOnly') : t('settings.sameAsMember')}</TableCell>
                   <TableCell>
                     <Badge variant={state.tone}>{state.label}</Badge>
                   </TableCell>
                   <TableCell className='text-muted-foreground text-sm'>{formatTime(key.lastUsedAt)}</TableCell>
-                  <TableCell className='text-muted-foreground text-sm'>{key.expiresAt ? formatTime(key.expiresAt) : '永不'}</TableCell>
+                  <TableCell className='text-muted-foreground text-sm'>{key.expiresAt ? formatTime(key.expiresAt) : t('settings.never')}</TableCell>
                   <TableCell className='text-right'>
                     {key.revokedAt ? null : (
                       <Button size='sm' variant='ghost' onClick={() =>
-                          void confirm({ title: `吊销「${key.name}」？`, description: '使用它的客户端会立即失去访问权限。', confirmLabel: '吊销' }).then(
+                          void confirm({ title: t('settings.revokeTitle', { name: key.name }), description: t('settings.revokeHint'), confirmLabel: t('settings.revoke') }).then(
                             (ok) => ok && revoke.mutate(key.id),
                           )
                         }>
-                        吊销
+                        {t('settings.revoke')}
                       </Button>
                     )}
                   </TableCell>
@@ -106,7 +107,7 @@ export function ApiKeysTab() {
       ) : keys.isError ? (
         <ErrorState query={keys} />
       ) : (
-        <EmptyState title='还没有 API 密钥' description='创建一个密钥，就能在 Claude Code 里直接查任务、建任务、检索知识库。' />
+        <EmptyState title={t('settings.noKeys')} description={t('settings.noKeysHint')} />
       )}
       <CreateKeyDialog
         open={creating}
@@ -138,7 +139,7 @@ function CreateKeyDialog({ open, onOpenChange, onCreated }: { open: boolean; onO
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>创建 API 密钥</DialogTitle>
+          <DialogTitle>{t('settings.createApiKey')}</DialogTitle>
         </DialogHeader>
         <form
           className='grid gap-4'
@@ -148,33 +149,33 @@ function CreateKeyDialog({ open, onOpenChange, onCreated }: { open: boolean; onO
           }}
         >
           <div className='grid gap-2'>
-            <Label htmlFor='key-name'>名称</Label>
-            <Input id='key-name' value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} placeholder='用在哪里，例如 Claude Code' />
+            <Label htmlFor='key-name'>{t('common.name')}</Label>
+            <Input id='key-name' value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} placeholder={t('settings.keyNamePlaceholder')} />
           </div>
           <div className='grid gap-2'>
-            <Label>有效期</Label>
+            <Label>{t('settings.validity')}</Label>
             <Select value={expires} onValueChange={setExpires}>
               <SelectTrigger className='w-full'>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value='30'>30 天</SelectItem>
-                <SelectItem value='90'>90 天</SelectItem>
-                <SelectItem value='365'>一年</SelectItem>
-                <SelectItem value={NEVER}>永不过期</SelectItem>
+                <SelectItem value='30'>{t('settings.days30')}</SelectItem>
+                <SelectItem value='90'>{t('settings.days90')}</SelectItem>
+                <SelectItem value='365'>{t('settings.oneYear')}</SelectItem>
+                <SelectItem value={NEVER}>{t('settings.neverExpires')}</SelectItem>
               </SelectContent>
             </Select>
           </div>
           <label className='flex items-start gap-2 rounded-md border p-3 text-sm'>
             <input type='checkbox' className='accent-primary mt-0.5' checked={readOnly} onChange={(e) => setReadOnly(e.target.checked)} />
             <span>
-              <span className='font-medium'>只读</span>
-              <span className='text-muted-foreground block text-xs'>只能查询，不能创建或修改任何数据。适合分享给只需要查资料的工具。</span>
+              <span className='font-medium'>{t('common.readOnly')}</span>
+              <span className='text-muted-foreground block text-xs'>{t('settings.readOnlyHint')}</span>
             </span>
           </label>
           <DialogFooter>
             <Button type='submit' disabled={create.isPending}>
-              创建
+              {t('common.create')}
             </Button>
           </DialogFooter>
         </form>
@@ -201,7 +202,7 @@ function CopyBlock({ label, value }: { label: string; value: string }) {
           }}
         >
           {copied ? <Icons.check /> : <Icons.copy />}
-          {copied ? '已复制' : '复制'}
+          {copied ? t('settings.copied') : t('settings.copy')}
         </Button>
       </div>
       <pre className='bg-muted overflow-x-auto rounded-md p-3 font-mono text-xs leading-5 whitespace-pre-wrap break-all'>{value}</pre>
@@ -222,16 +223,16 @@ function CreatedKeyDialog({ created, onClose }: { created: CreatedApiKeyDto; onC
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className='sm:max-w-2xl'>
         <DialogHeader>
-          <DialogTitle>密钥「{created.key.name}」已创建</DialogTitle>
-          <DialogDescription>密钥只显示这一次，关闭后无法再查看。请现在复制保存；丢失后吊销并重新创建即可。</DialogDescription>
+          <DialogTitle>{t('settings.keyCreated', { name: created.key.name })}</DialogTitle>
+          <DialogDescription>{t('settings.keyOnce')}</DialogDescription>
         </DialogHeader>
         <div className='grid gap-4'>
-          <CopyBlock label='API 密钥' value={created.token} />
-          <CopyBlock label='接入 Claude Code（在终端运行）' value={claudeCode} />
-          <CopyBlock label='其他 MCP 客户端（Streamable HTTP 配置）' value={json} />
+          <CopyBlock label={t('settings.apiKeys')} value={created.token} />
+          <CopyBlock label={t('settings.connectClaudeCode')} value={claudeCode} />
+          <CopyBlock label={t('settings.otherClients')} value={json} />
         </div>
         <DialogFooter>
-          <Button onClick={onClose}>我已保存</Button>
+          <Button onClick={onClose}>{t('settings.keySaved')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

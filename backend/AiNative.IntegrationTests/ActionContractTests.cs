@@ -114,7 +114,7 @@ public sealed partial class ActionContractTests(PostgresFixture postgres) : Inte
         string[] open =
         [
             // 登录前后的账号操作：只碰自己的账号。
-            "ChangePasswordCommand", "GetAuthOptionsQuery", "GetSessionQuery", "LoginCommand", "RegisterCommand", "SwitchTenantCommand",
+            "ChangePasswordCommand", "GetAuthOptionsQuery", "GetSessionQuery", "LoginCommand", "RegisterCommand", "SetLanguageCommand", "SwitchTenantCommand",
             // 按每个动作自己的权限过滤或检查。
             "InvokeActionCommand", "ListActionsQuery",
             // 客户端据此决定显示哪些入口。

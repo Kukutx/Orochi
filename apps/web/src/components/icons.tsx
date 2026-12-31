@@ -70,6 +70,7 @@ import {
   IconLoader2,
   IconLock,
   IconLogin,
+  IconLanguage,
   IconLogout,
   IconMail,
   IconMapPin,
@@ -210,6 +211,7 @@ export const Icons = {
   upload: IconUpload,
   share: IconShare,
   login: IconLogin,
+  language: IconLanguage,
   logout: IconLogout,
   gripVertical: IconGripVertical,
 

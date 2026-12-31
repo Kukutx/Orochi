@@ -1,4 +1,5 @@
 import { createApi, streamChat as streamChatRaw, type ApiConfig } from '@ainative/api-client';
+import { getLocale } from '@ainative/i18n';
 import type { RealtimeClient } from '@ainative/api-client/realtime';
 import { API_URL } from './config';
 import { readToken, rejectToken } from './token';
@@ -6,6 +7,7 @@ import { readToken, rejectToken } from './token';
 const config: ApiConfig = {
   baseUrl: API_URL,
   getToken: readToken,
+  getLanguage: getLocale,
   onUnauthorized: rejectToken,
 };
 

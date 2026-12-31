@@ -1,3 +1,4 @@
+import { t } from '@ainative/i18n';
 import { Icons } from '@/components/icons';
 
 export interface NavigationEntry {
@@ -10,20 +11,20 @@ export interface NavigationEntry {
 
 /** 工作台的一级入口：侧栏导航、页面权限检查和登录后的默认页都以它为准。 */
 export const navigation: NavigationEntry[] = [
-  { href: '/chat', label: '对话', icon: Icons.chat, feature: 'chat.use' },
-  { href: '/agents', label: '智能体', icon: Icons.teams, feature: 'agents.view' },
-  { href: '/tasks', label: '任务', icon: Icons.checks, feature: 'tasks.view' },
-  { href: '/projects', label: '项目', icon: Icons.project, feature: 'projects.view' },
-  { href: '/crm', label: '客户', icon: Icons.crm, feature: 'crm.view' },
-  { href: '/erp', label: '进销存', icon: Icons.product, feature: 'erp.view' },
-  { href: '/objects', label: '业务对象', icon: Icons.objects, feature: 'objects.view' },
-  { href: '/knowledge', label: '知识库', icon: Icons.knowledge, feature: 'knowledge.view' },
-  { href: '/analytics', label: '经营分析', icon: Icons.analytics, feature: 'analytics.view' },
-  { href: '/workflows', label: '自动化', icon: Icons.workflow, feature: 'workflows.view' },
-  { href: '/integrations', label: '集成', icon: Icons.integration, feature: 'integrations.view' },
-  { href: '/runs', label: '执行记录', icon: Icons.clock, feature: 'runs.view' },
-  { href: '/approvals', label: '审批', icon: Icons.badgeCheck, feature: 'approvals.view' },
-  { href: '/settings', label: '设置', icon: Icons.settings, feature: 'platform.members.view' },
+  { href: '/chat', get label() { return t('nouns.chat'); }, icon: Icons.chat, feature: 'chat.use' },
+  { href: '/agents', get label() { return t('nouns.agents'); }, icon: Icons.teams, feature: 'agents.view' },
+  { href: '/tasks', get label() { return t('nouns.tasks'); }, icon: Icons.checks, feature: 'tasks.view' },
+  { href: '/projects', get label() { return t('nouns.projects'); }, icon: Icons.project, feature: 'projects.view' },
+  { href: '/crm', get label() { return t('nouns.customers'); }, icon: Icons.crm, feature: 'crm.view' },
+  { href: '/erp', get label() { return t('common.ordersAndStock'); }, icon: Icons.product, feature: 'erp.view' },
+  { href: '/objects', get label() { return t('nouns.customObjects'); }, icon: Icons.objects, feature: 'objects.view' },
+  { href: '/knowledge', get label() { return t('nouns.knowledgeBase'); }, icon: Icons.knowledge, feature: 'knowledge.view' },
+  { href: '/analytics', get label() { return t('common.analytics'); }, icon: Icons.analytics, feature: 'analytics.view' },
+  { href: '/workflows', get label() { return t('common.automation'); }, icon: Icons.workflow, feature: 'workflows.view' },
+  { href: '/integrations', get label() { return t('common.integrations'); }, icon: Icons.integration, feature: 'integrations.view' },
+  { href: '/runs', get label() { return t('nouns.runs'); }, icon: Icons.clock, feature: 'runs.view' },
+  { href: '/approvals', get label() { return t('nouns.approvals'); }, icon: Icons.badgeCheck, feature: 'approvals.view' },
+  { href: '/settings', get label() { return t('common.settings'); }, icon: Icons.settings, feature: 'platform.members.view' },
 ];
 
 /** 路径所属的一级入口（例如 /crm/deals/view 属于「客户」）；不属于任何入口时返回 undefined。 */

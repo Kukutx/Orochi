@@ -126,7 +126,7 @@ public sealed record CreateApiKeyRequest
 /// </summary>
 public sealed record CreatedApiKeyDto(ApiKeyDto Key, string Token);
 
-public sealed record TenantSettingsDto(Guid Id, string Name, string Slug, string TimeZone, string DefaultCurrency);
+public sealed record TenantSettingsDto(Guid Id, string Name, string Slug, string TimeZone, string DefaultCurrency, string Language);
 
 public sealed record UpdateTenantSettingsRequest
 {
@@ -141,4 +141,9 @@ public sealed record UpdateTenantSettingsRequest
     /// 默认货币（ISO 4217 代码，如 CNY、EUR）；不传表示不改。只影响以后新建的记录。
     /// </summary>
     public string? DefaultCurrency { get; init; }
+
+    /// <summary>
+    /// 空间的语言（zh-CN、en、it）；不传表示不改。
+    /// </summary>
+    public string? Language { get; init; }
 }

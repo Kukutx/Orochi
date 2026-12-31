@@ -13,6 +13,11 @@ public sealed class User : Entity
 
     public required string PasswordHash { get; set; }
 
+    /// <summary>
+    /// 成员自己选的界面语言；为空时跟随所在空间。
+    /// </summary>
+    public string? Language { get; set; }
+
     public DateTimeOffset? LastLoginAt { get; set; }
 
     /// <summary>

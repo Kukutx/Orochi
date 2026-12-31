@@ -1,6 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
+import { formatNumber, t } from '@ainative/i18n';
 import { useSession } from '@/components/app/session-provider';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -21,16 +22,16 @@ export function UsageTab() {
         <div className='grid gap-6 lg:grid-cols-2'>
           <Card>
             <CardHeader>
-              <CardTitle>本月花费 {formatUsd(usage.data.totalCostUsd)}</CardTitle>
-              <p className='text-muted-foreground text-xs'>自 {formatTime(usage.data.periodStart)} 起</p>
+              <CardTitle>{t('settings.costThisMonth', { totalCostUsd: formatUsd(usage.data.totalCostUsd) })}</CardTitle>
+              <p className='text-muted-foreground text-xs'>{t('settings.since', { periodStart: formatTime(usage.data.periodStart) })}</p>
             </CardHeader>
             <CardContent>
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>智能体</TableHead>
-                    <TableHead className='text-right'>已用</TableHead>
-                    <TableHead className='text-right'>月预算</TableHead>
+                    <TableHead>{t('nouns.agent')}</TableHead>
+                    <TableHead className='text-right'>{t('settings.used')}</TableHead>
+                    <TableHead className='text-right'>{t('settings.monthlyBudget')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -38,7 +39,7 @@ export function UsageTab() {
                     <TableRow key={a.agentId}>
                       <TableCell>{a.name}</TableCell>
                       <TableCell className='text-right'>{formatUsd(a.costUsd)}</TableCell>
-                      <TableCell className='text-muted-foreground text-right'>{a.budgetUsd > 0 ? formatUsd(a.budgetUsd) : '不限'}</TableCell>
+                      <TableCell className='text-muted-foreground text-right'>{a.budgetUsd > 0 ? formatUsd(a.budgetUsd) : t('settings.unlimited')}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -47,16 +48,16 @@ export function UsageTab() {
           </Card>
           <Card>
             <CardHeader>
-              <CardTitle>按模型</CardTitle>
+              <CardTitle>{t('settings.byModel')}</CardTitle>
             </CardHeader>
             <CardContent>
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>模型</TableHead>
-                    <TableHead className='text-right'>输入</TableHead>
-                    <TableHead className='text-right'>输出</TableHead>
-                    <TableHead className='text-right'>花费</TableHead>
+                    <TableHead>{t('common.model')}</TableHead>
+                    <TableHead className='text-right'>{t('settings.input')}</TableHead>
+                    <TableHead className='text-right'>{t('settings.output')}</TableHead>
+                    <TableHead className='text-right'>{t('common.cost')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -65,8 +66,8 @@ export function UsageTab() {
                       <TableCell className='font-mono text-xs'>
                         {m.provider}/{m.model}
                       </TableCell>
-                      <TableCell className='text-right'>{m.inputTokens.toLocaleString()}</TableCell>
-                      <TableCell className='text-right'>{m.outputTokens.toLocaleString()}</TableCell>
+                      <TableCell className='text-right'>{formatNumber(m.inputTokens)}</TableCell>
+                      <TableCell className='text-right'>{formatNumber(m.outputTokens)}</TableCell>
                       <TableCell className='text-right'>{formatUsd(m.costUsd)}</TableCell>
                     </TableRow>
                   ))}
@@ -79,9 +80,9 @@ export function UsageTab() {
       {models.data ? (
         <Card>
           <CardHeader>
-            <CardTitle>模型供应商</CardTitle>
+            <CardTitle>{t('settings.providers')}</CardTitle>
             <p className='text-muted-foreground text-xs'>
-              默认：{models.data.defaultProvider} / {models.data.defaultModel}。在后端配置 Ai:Providers 添加供应商和密钥。
+              {t('settings.providersHint', { defaultProvider: models.data.defaultProvider, defaultModel: models.data.defaultModel })}
             </p>
           </CardHeader>
           <CardContent className='grid gap-3 md:grid-cols-2'>
@@ -89,9 +90,9 @@ export function UsageTab() {
               <div key={p.name} className='rounded-md border p-3 text-sm'>
                 <div className='flex items-center justify-between'>
                   <span className='font-medium'>{p.name}</span>
-                  <Badge variant={p.configured ? 'secondary' : 'outline'}>{p.configured ? '已配置' : '缺少密钥'}</Badge>
+                  <Badge variant={p.configured ? 'secondary' : 'outline'}>{p.configured ? t('settings.configured') : t('settings.missingKey')}</Badge>
                 </div>
-                <p className='text-muted-foreground mt-1 text-xs'>类型 {p.kind}</p>
+                <p className='text-muted-foreground mt-1 text-xs'>{t('settings.kind', { kind: p.kind })}</p>
                 <div className='mt-2 flex flex-wrap gap-1'>
                   {p.models.map((m) => (
                     <Badge key={m} variant='outline' className='font-mono text-[11px]'>

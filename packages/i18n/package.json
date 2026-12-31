@@ -1,0 +1,25 @@
+{
+  "name": "@ainative/i18n",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Interface texts and formats of the web, desktop and mobile apps in every language",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./messages/*": "./messages/*"
+  },
+  "scripts": {
+    "type-check": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
+    "test": "node --import ../api-client/test/resolve-ts.mjs --test \"src/**/*.test.ts\""
+  },
+  "dependencies": {
+    "intl-messageformat": "^13.1.0"
+  },
+  "devDependencies": {
+    "@formatjs/icu-messageformat-parser": "^3.5.24",
+    "@types/node": "^26.6.12",
+    "typescript": "^6.0.3"
+  }
+}

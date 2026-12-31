@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
+import { getFormatLocale, t } from '@ainative/i18n';
 import { useSession } from '@/components/app/session-provider';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
@@ -37,7 +38,7 @@ export function CurrencySelect({
   const preferred = session?.tenant.defaultCurrency;
   const { common, others, nameOf } = useMemo(() => {
     const first = [...new Set([preferred, ...COMMON, value].filter((c): c is string => !!c))];
-    const names = new Intl.DisplayNames('zh-CN', { type: 'currency', fallback: 'none' });
+    const names = new Intl.DisplayNames(getFormatLocale(), { type: 'currency', fallback: 'none' });
     return { common: first, others: allCurrencies().filter((c) => !first.includes(c)), nameOf: (c: string) => names.of(c) };
   }, [preferred, value]);
   const item = (currency: string) => (
@@ -49,19 +50,19 @@ export function CurrencySelect({
 
   return (
     <Select value={value} onValueChange={onChange} disabled={disabled}>
-      <SelectTrigger id={id} className={cn('w-24', className)} aria-label={id ? undefined : '货币'}>
+      <SelectTrigger id={id} className={cn('w-24', className)} aria-label={id ? undefined : t('common.currency')}>
         <SelectValue>{value}</SelectValue>
       </SelectTrigger>
       <SelectContent>
         <SelectGroup>
-          <SelectLabel>常用</SelectLabel>
+          <SelectLabel>{t('common.frequent')}</SelectLabel>
           {common.map(item)}
         </SelectGroup>
         {others.length ? (
           <>
             <SelectSeparator />
             <SelectGroup>
-              <SelectLabel>全部</SelectLabel>
+              <SelectLabel>{t('common.all')}</SelectLabel>
               {others.map(item)}
             </SelectGroup>
           </>

@@ -25,4 +25,9 @@ public sealed class Tenant : Entity
     /// 默认货币（ISO 4217 代码）。新建商机、产品和订单时没有指明货币就用它；已有的记录各自带着自己的货币，不受影响。
     /// </summary>
     public required string DefaultCurrency { get; set; }
+
+    /// <summary>
+    /// 空间的语言（例如 zh-CN、en、it）。没有自己选语言的成员、初始数据和后台任务写给人看的文字都用它。
+    /// </summary>
+    public required string Language { get; set; }
 }

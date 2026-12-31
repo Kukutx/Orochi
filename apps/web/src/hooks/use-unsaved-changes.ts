@@ -1,19 +1,22 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { t } from '@ainative/i18n';
 import { useConfirm, type ConfirmOptions } from '@/components/app/confirm-provider';
 
 const leaveConfirm: ConfirmOptions = {
-  title: '放弃未保存的修改？',
-  description: '这里有修改还没有保存，离开后会丢失。',
-  confirmLabel: '离开',
-  cancelLabel: '继续编辑',
+  get title() { return t('app.discardTitle'); },
+  get description() { return t('app.discardHint'); },
+  get confirmLabel() { return t('app.leave'); },
+  get cancelLabel() { return t('app.keepEditing'); },
 };
 
 /** 当前页面的后退、前进拦截；为 null 时 popstate 照常交给 Next.js。 */
 let historyBlocker: ((event: PopStateEvent) => void) | null = null;
 let historyGuardInstalled = false;
+/** How many editors on the page have changes that are not saved. */
+let unsaved = 0;
 
 /**
  * 在应用启动时调用一次（见 Providers）。window 上的监听按注册顺序执行（捕获阶段也一样），
@@ -26,6 +29,15 @@ export function installHistoryGuard() {
 
   historyGuardInstalled = true;
   window.addEventListener('popstate', (event) => historyBlocker?.(event));
+}
+
+/**
+ * For actions that draw the whole page anew (another language, another workspace): asks first when an editor has
+ * unsaved changes. True means go on.
+ */
+export function useConfirmDiscard() {
+  const confirm = useConfirm();
+  return useCallback(async () => unsaved === 0 || (await confirm(leaveConfirm)), [confirm]);
 }
 
 /**
@@ -95,11 +107,13 @@ export function useUnsavedChangesGuard(dirty: boolean) {
       });
     };
 
+    unsaved += 1;
     window.addEventListener('beforeunload', onBeforeUnload);
     // 捕获阶段先于 React 和 Next.js 的 Link 收到点击。
     window.addEventListener('click', onClick, true);
     historyBlocker = onPopState;
     return () => {
+      unsaved -= 1;
       window.removeEventListener('beforeunload', onBeforeUnload);
       window.removeEventListener('click', onClick, true);
       if (historyBlocker === onPopState) {

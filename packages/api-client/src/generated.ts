@@ -1993,6 +1993,47 @@ export class AuthClient {
         }
         return Promise.resolve<AuthResponse>(null as any);
     }
+
+    /**
+     * 选择自己的界面语言；language 为空表示跟随空间的语言。返回更新后的会话。
+     */
+    setLanguage(request: SetLanguageRequest, signal?: AbortSignal): Promise<SessionDto> {
+        let url_ = this.baseUrl + "/api/auth/language";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(request);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "PUT",
+            signal,
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processSetLanguage(_response);
+        });
+    }
+
+    protected processSetLanguage(response: Response): Promise<SessionDto> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as SessionDto;
+            return result200;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<SessionDto>(null as any);
+    }
 }
 
 export class ConversationsClient {
@@ -8342,12 +8383,14 @@ export interface TenantSettingsDto {
     slug: string;
     timeZone: string;
     defaultCurrency: string;
+    language: string;
 }
 
 export interface UpdateTenantSettingsRequest {
     name: string;
     timeZone: string;
     defaultCurrency?: string | undefined;
+    language?: string | undefined;
 }
 
 export interface AgentDto {
@@ -8639,12 +8682,14 @@ export interface SessionDto {
     features: string[];
     enabledModules: string[];
     disabledFeatures: string[];
+    language: string;
 }
 
 export interface UserDto {
     id: string;
     email: string;
     displayName: string;
+    language?: string | undefined;
 }
 
 export interface TenantSummaryDto {
@@ -8654,6 +8699,7 @@ export interface TenantSummaryDto {
     isOwner: boolean;
     timeZone: string;
     defaultCurrency: string;
+    language: string;
 }
 
 export interface RegisterRequest {
@@ -8662,6 +8708,7 @@ export interface RegisterRequest {
     displayName: string;
     tenantName: string;
     timeZone?: string | undefined;
+    language?: string | undefined;
 }
 
 export interface AuthOptionsDto {
@@ -8681,6 +8728,10 @@ export interface SwitchTenantRequest {
 export interface ChangePasswordRequest {
     currentPassword: string;
     newPassword: string;
+}
+
+export interface SetLanguageRequest {
+    language?: string | undefined;
 }
 
 export interface ConversationDto {
