@@ -864,6 +864,7 @@ export interface MessageParams {
   'erp.returnedTail': { count: string | number };
   'erp.salesOrderCount': { count: string | number };
   'erp.value': undefined;
+  'erp.mine': undefined;
   'errors.unreachable': undefined;
   'errors.forbidden': undefined;
   'errors.notFound': undefined;

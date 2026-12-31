@@ -865,7 +865,8 @@
     "marginTail": " · gross margin {amount}",
     "returnedTail": " · returned {count}",
     "salesOrderCount": "Sales orders {count}",
-    "value": "Value"
+    "value": "Value",
+    "mine": "Mine"
   },
   "errors": {
     "unreachable": "Can’t reach the server. Check your connection and try again.",

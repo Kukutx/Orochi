@@ -865,7 +865,8 @@
     "marginTail": " · margine lordo {amount}",
     "returnedTail": " · resi {count}",
     "salesOrderCount": "Ordini di vendita {count}",
-    "value": "Valore"
+    "value": "Valore",
+    "mine": "Assegnati a me"
   },
   "errors": {
     "unreachable": "Impossibile raggiungere il server. Controlla la connessione e riprova.",
