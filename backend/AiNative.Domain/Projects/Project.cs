@@ -61,7 +61,7 @@ public sealed class Project : TenantEntity
     {
         if (userId is not null && agentId is not null)
         {
-            throw new DomainException("project.single_lead", "项目只能有一位负责人。");
+            throw new DomainException("project.single_lead", L("projects.oneLead"));
         }
 
         LeadUserId = userId;

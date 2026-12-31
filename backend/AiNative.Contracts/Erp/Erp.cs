@@ -209,7 +209,10 @@ public sealed record SaveErpProductRequest
 
     public required string Name { get; init; }
 
-    public string Unit { get; init; } = "件";
+    /// <summary>
+    /// Left out: pieces for a new product, in the language of the workspace; unchanged for an existing one.
+    /// </summary>
+    public string? Unit { get; init; }
 
     public string Category { get; init; } = string.Empty;
 

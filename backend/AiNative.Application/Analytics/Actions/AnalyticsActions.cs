@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using AiNative.Application.Abstractions;
 using AiNative.Application.Actions;
 using AiNative.Contracts.Analytics;
@@ -14,9 +13,9 @@ internal sealed class ListMetricsAction(IRequestDispatcher dispatcher) : Platfor
 
     public override string ModuleKey => AnalyticsModule.ModuleKey;
 
-    public override string Title => "查看可用指标";
+    public override string Title => L("titles.analyticsMetrics");
 
-    public override string Description => "列出你有权查看的经营指标：键、名称、统计口径、单位，以及可以按哪些维度拆分。用 analytics.query 查询具体数值前先看这里。";
+    public override string Description => L("hints.analyticsMetrics");
 
     public override string RequiredFeature => AnalyticsFeatures.View;
 
@@ -28,28 +27,28 @@ internal sealed class ListMetricsAction(IRequestDispatcher dispatcher) : Platfor
 
 public sealed class QueryMetricInput
 {
-    [Description("指标键，例如 crm.deals_won（赢单金额）、tasks.completed（完成任务）；全部可用指标用 analytics.list_metrics 查看")]
+    [Explained("params.metric")]
     public required string Metric { get; init; }
 
-    [Description("快捷区间：last7_days 近 7 天、last30_days 近 30 天（默认）、last90_days 近 90 天、this_month 本月、last_month 上月、this_quarter 本季度、this_year 今年、last12_months 近 12 个月。按空间时区计算")]
+    [Explained("params.range")]
     public AnalyticsRange? Range { get; init; }
 
-    [Description("自定义区间的开始日期 yyyy-MM-dd（包含当天）；给了 from 或 to 时忽略 range")]
+    [Explained("params.rangeFrom")]
     public DateOnly? From { get; init; }
 
-    [Description("自定义区间的结束日期 yyyy-MM-dd（包含当天），默认今天")]
+    [Explained("params.rangeTo")]
     public DateOnly? To { get; init; }
 
-    [Description("趋势粒度：day、week、month；不填时按区间长短自动选择")]
+    [Explained("params.interval")]
     public AnalyticsInterval? Interval { get; init; }
 
-    [Description("拆分维度键（见 analytics.list_metrics），例如 owner 按负责人、product 按产品；不填只看总量")]
+    [Explained("params.breakdown")]
     public string? Breakdown { get; init; }
 
-    [Description("金额类指标的货币代码，例如 CNY；不填时取空间的默认货币，区间内没有用到它时取金额最多的一种")]
+    [Explained("params.metricCurrency")]
     public string? Currency { get; init; }
 
-    [Description("拆分时最多列出几组，其余合并为「其他」，默认 5")]
+    [Explained("params.top")]
     public int Limit { get; init; } = 5;
 }
 
@@ -79,11 +78,11 @@ internal sealed class QueryMetricAction(IRequestDispatcher dispatcher, Analytics
 
     public override string ModuleKey => AnalyticsModule.ModuleKey;
 
-    public override string Title => "查询经营指标";
+    public override string Title => L("titles.analyticsQuery");
 
     public override string Description =>
-        "查询一个经营指标在某段时间的合计、与上一个可比区间（本月对上月同期、上月对再上一个月、近 30 天对再往前 30 天）的环比、趋势，以及按维度拆分的排名。" +
-        "回答「这个月赢单多少」「近 30 天谁完成的任务最多」「上个月哪个产品卖得最好」「AI 花了多少钱」这类问题时使用。金额不同货币分开统计，不做汇率换算。";
+        L("hints.analyticsQuery1") +
+        L("hints.analyticsQuery2");
 
     public override string RequiredFeature => AnalyticsFeatures.View;
 
@@ -134,13 +133,13 @@ internal sealed class QueryMetricAction(IRequestDispatcher dispatcher, Analytics
 
 public sealed class GetOverviewInput
 {
-    [Description("快捷区间，取值同 analytics.query，默认 last30_days")]
+    [Explained("params.overviewRange")]
     public AnalyticsRange? Range { get; init; }
 
-    [Description("自定义区间的开始日期 yyyy-MM-dd")]
+    [Explained("params.overviewFrom")]
     public DateOnly? From { get; init; }
 
-    [Description("自定义区间的结束日期 yyyy-MM-dd")]
+    [Explained("params.overviewTo")]
     public DateOnly? To { get; init; }
 }
 
@@ -150,11 +149,11 @@ internal sealed class GetOverviewAction(IRequestDispatcher dispatcher) : Platfor
 
     public override string ModuleKey => AnalyticsModule.ModuleKey;
 
-    public override string Title => "查看经营概览";
+    public override string Title => L("titles.analyticsOverview");
 
     public override string Description =>
-        "一次看全局：关键指标的区间合计与环比（赢单金额、赢率、新增商机、发货金额、完成任务、智能体执行、AI 花费、工作流运行），" +
-        "以及当前的销售漏斗、缺货产品、进行中项目的健康度和各智能体的工作量。写周报、月报或回答「最近经营情况怎么样」时先用它。";
+        L("hints.analyticsOverview1") +
+        L("hints.analyticsOverview2");
 
     public override string RequiredFeature => AnalyticsFeatures.View;
 

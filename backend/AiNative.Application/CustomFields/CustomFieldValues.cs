@@ -27,11 +27,11 @@ public static partial class CustomFieldLimits
 /// </summary>
 public static class CustomFieldValues
 {
-    private static readonly string[] DateFormats = ["yyyy-M-d", "yyyy/M/d", "yyyy.M.d", "yyyyMMdd", "yyyy年M月d日"];
+    private static readonly string[] DateFormats = ["yyyy-M-d", "yyyy/M/d", "yyyy.M.d", "yyyyMMdd", "yyyy年M月d日"]; // i18n-ignore: what people type
 
-    private static readonly HashSet<string> TrueWords = new(StringComparer.OrdinalIgnoreCase) { "true", "1", "yes", "y", "是", "√", "✓", "✔", "对" };
+    private static readonly HashSet<string> TrueWords = new(StringComparer.OrdinalIgnoreCase) { "true", "1", "yes", "y", "sì", "si", "是", "对", "√", "✓", "✔" }; // i18n-ignore: what people type
 
-    private static readonly HashSet<string> FalseWords = new(StringComparer.OrdinalIgnoreCase) { "false", "0", "no", "n", "否", "×", "✗", "不是" };
+    private static readonly HashSet<string> FalseWords = new(StringComparer.OrdinalIgnoreCase) { "false", "0", "no", "n", "否", "不是", "×", "✗" }; // i18n-ignore: what people type
 
     /// <summary>
     /// 比较修改前后的选项：去掉了哪些，哪些只改了大小写（旧写法 → 新写法，算同一个选项）。
@@ -71,14 +71,14 @@ public static class CustomFieldValues
             case CustomFieldType.Text or CustomFieldType.LongText:
                 if (Scalar(value) is not { } text)
                 {
-                    error = $"{field.Label}需要填写文字。";
+                    error = L("customFields.needsText", ("field", field.Label));
                     return false;
                 }
 
                 var max = field.Type == CustomFieldType.LongText ? CustomFieldLimits.MaxLongTextLength : CustomFieldLimits.MaxTextLength;
                 if (text.Length > max)
                 {
-                    error = $"{field.Label}最多 {max} 个字。";
+                    error = L("validation.tooLong", ("field", field.Label), ("max", max));
                     return false;
                 }
 
@@ -90,7 +90,7 @@ public static class CustomFieldValues
                 {
                     if (!value.TryGetDecimal(out var exact))
                     {
-                        error = $"{field.Label}超出了数字的范围。";
+                        error = L("customFields.numberRange", ("field", field.Label));
                         return false;
                     }
 
@@ -104,10 +104,10 @@ public static class CustomFieldValues
                     return true;
                 }
 
-                var cleaned = raw?.Replace(",", string.Empty, StringComparison.Ordinal).Replace("，", string.Empty, StringComparison.Ordinal).Replace(" ", string.Empty, StringComparison.Ordinal);
+                var cleaned = raw?.Replace(",", string.Empty, StringComparison.Ordinal).Replace("，", string.Empty, StringComparison.Ordinal).Replace(" ", string.Empty, StringComparison.Ordinal); // i18n-ignore: what people type
                 if (cleaned is null || !decimal.TryParse(cleaned, NumberStyles.Float, CultureInfo.InvariantCulture, out var number))
                 {
-                    error = $"{field.Label}需要填写数字。";
+                    error = L("customFields.needsNumber", ("field", field.Label));
                     return false;
                 }
 
@@ -123,7 +123,7 @@ public static class CustomFieldValues
 
                 if (dateText is null || ParseDate(dateText) is not { } date)
                 {
-                    error = $"{field.Label}需要填写日期，例如 2026-10-12。";
+                    error = L("customFields.needsDate", ("field", field.Label));
                     return false;
                 }
 
@@ -133,7 +133,7 @@ public static class CustomFieldValues
             case CustomFieldType.Select:
                 if (Scalar(value) is not { } choice)
                 {
-                    error = $"{field.Label}只能选一个选项。";
+                    error = L("customFields.oneOption", ("field", field.Label));
                     return false;
                 }
 
@@ -144,7 +144,7 @@ public static class CustomFieldValues
 
                 if (Option(field, choice) is not { } option)
                 {
-                    error = $"{field.Label}没有「{choice}」这个选项。";
+                    error = L("customFields.noOption", ("field", field.Label), ("option", choice));
                     return false;
                 }
 
@@ -160,7 +160,7 @@ public static class CustomFieldValues
                     {
                         if (Scalar(item) is not { } itemText)
                         {
-                            error = $"{field.Label}的选项需要是文字。";
+                            error = L("customFields.optionsText", ("field", field.Label));
                             return false;
                         }
 
@@ -176,7 +176,7 @@ public static class CustomFieldValues
                 }
                 else
                 {
-                    error = $"{field.Label}需要选择选项。";
+                    error = L("customFields.needsOptions", ("field", field.Label));
                     return false;
                 }
 
@@ -185,7 +185,7 @@ public static class CustomFieldValues
                 {
                     if (Option(field, item) is not { } matched)
                     {
-                        error = $"{field.Label}没有「{item}」这个选项。";
+                        error = L("customFields.noOption", ("field", field.Label), ("option", item));
                         return false;
                     }
 
@@ -210,7 +210,7 @@ public static class CustomFieldValues
                 };
                 if (flag is null)
                 {
-                    error = $"{field.Label}需要填写“是”或“否”。";
+                    error = L("customFields.needsYesNo", ("field", field.Label));
                     return false;
                 }
 
@@ -225,7 +225,7 @@ public static class CustomFieldValues
 
                 if (value.ValueKind != JsonValueKind.String || !Guid.TryParse(value.GetString(), out var linked))
                 {
-                    error = $"{field.Label}需要填写关联记录的 ID。";
+                    error = L("customFields.needsLink", ("field", field.Label));
                     return false;
                 }
 
@@ -233,7 +233,7 @@ public static class CustomFieldValues
                 return true;
 
             default:
-                error = $"{field.Label}的类型不受支持。";
+                error = L("customFields.badType", ("field", field.Label));
                 return false;
         }
     }
@@ -263,7 +263,7 @@ public static class CustomFieldValues
         {
             if (!byKey.TryGetValue(key, out var field))
             {
-                errors[key] = $"没有标识为「{key}」的自定义字段。";
+                errors[key] = L("customFields.unknown", ("key", key));
                 continue;
             }
 
@@ -285,7 +285,7 @@ public static class CustomFieldValues
 
         foreach (var field in fields.Where(f => f.Required && !result.ContainsKey(f.Key) && !errors.ContainsKey(f.Key)))
         {
-            errors[field.Key] = $"请填写{field.Label}。";
+            errors[field.Key] = L("customFields.missing", ("field", field.Label));
         }
 
         return result;
@@ -296,9 +296,9 @@ public static class CustomFieldValues
     /// </summary>
     public static string Display(JsonElement value) => value.ValueKind switch
     {
-        JsonValueKind.Array => string.Join("、", value.EnumerateArray().Select(Display)),
-        JsonValueKind.True => "是",
-        JsonValueKind.False => "否",
+        JsonValueKind.Array => string.Join("、", value.EnumerateArray().Select(Display)), // i18n-ignore: goes into the search text, the same as ObjectValueStore writes
+        JsonValueKind.True => L("common.yes"),
+        JsonValueKind.False => L("common.no"),
         JsonValueKind.String => value.GetString()!,
         _ => value.GetRawText(),
     };

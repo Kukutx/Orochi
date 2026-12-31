@@ -11,7 +11,7 @@ public sealed class Conversation : TenantEntity
 
     public Guid? AgentId { get; set; }
 
-    public string Title { get; set; } = "新对话";
+    public string Title { get; set; } = L("chat.newConversation");
 
     public DateTimeOffset LastMessageAt { get; set; }
 

@@ -149,14 +149,14 @@ internal sealed class ErpDocuments(IAppDbContext db, ITenantContext tenant, ErpR
             {
                 var quantity = group.Sum(r => r.Quantity);
                 var line = lines.FirstOrDefault(l => l.ProductId == group.Key);
-                var name = products.TryGetValue(group.Key, out var product) ? $"「{product.Name}」" : "这个产品";
+                var name = products.TryGetValue(group.Key, out var product) ? Quoted(product.Name) : L("erp.thisProduct");
                 if (line is null)
                 {
-                    errors.Add($"订单里没有{name}。");
+                    errors.Add(L("erp.notInOrder", ("product", name)));
                 }
                 else if (quantity > limit(line))
                 {
-                    errors.Add($"{name}最多还能{verb} {ErpRecords.Quantity(limit(line))} {product?.Unit}。");
+                    errors.Add(L("erp.quantityLeft", ("product", name), ("step", verb), ("quantity", ErpRecords.Quantity(limit(line))), ("unit", product?.Unit)));
                 }
                 else if (quantity > 0)
                 {
@@ -172,7 +172,7 @@ internal sealed class ErpDocuments(IAppDbContext db, ITenantContext tenant, ErpR
 
         return quantities.Count > 0
             ? quantities
-            : throw new ValidationFailedException(new Dictionary<string, string[]> { ["lines"] = [$"没有可以{verb}的数量。"] });
+            : throw new ValidationFailedException(new Dictionary<string, string[]> { ["lines"] = [L("erp.nothingLeft", ("step", verb))] });
     }
 
     /// <summary>
@@ -187,7 +187,7 @@ public sealed class ErpDeliveryRequestValidator : AbstractValidator<ErpDeliveryR
     public ErpDeliveryRequestValidator()
     {
         RuleFor(x => x.Lines!).QuantityLines().When(x => x.Lines is not null);
-        RuleFor(x => x.Note).Text(500, "备注").OverridePropertyName("note");
+        RuleFor(x => x.Note).Text(500, "fields.note").OverridePropertyName("note");
     }
 }
 
@@ -195,8 +195,8 @@ public sealed class ErpReturnRequestValidator : AbstractValidator<ErpReturnReque
 {
     public ErpReturnRequestValidator()
     {
-        RuleFor(x => x.Lines).NotEmpty().WithMessage("请填写退货的产品和数量。").QuantityLines();
-        RuleFor(x => x.Note).Text(500, "退货原因").OverridePropertyName("note");
+        RuleFor(x => x.Lines).NotEmpty().WithMessage(_ => L("erp.returnEmpty")).QuantityLines();
+        RuleFor(x => x.Note).Text(500, "params.returnReason").OverridePropertyName("note");
     }
 }
 
@@ -204,9 +204,9 @@ internal static partial class ErpValidation
 {
     public static IRuleBuilderOptions<T, IReadOnlyList<ErpQuantityLineRequest>> QuantityLines<T>(this IRuleBuilder<T, IReadOnlyList<ErpQuantityLineRequest>> rule)
         => rule
-            .Must(l => l.Count <= MaxLines).WithMessage($"最多 {MaxLines} 行。")
-            .Must(l => l.All(x => x.Quantity >= 0)).WithMessage("数量不能为负数。")
-            .Must(l => l.All(x => x.Quantity < MaxQuantity)).WithMessage("数量太大。")
-            .Must(l => l.All(x => HasQuantityScale(x.Quantity))).WithMessage("数量最多 4 位小数。")
+            .Must(l => l.Count <= MaxLines).WithMessage(_ => L("validation.linesMax", ("max", MaxLines)))
+            .Must(l => l.All(x => x.Quantity >= 0)).WithMessage(_ => L("erp.quantityNegative"))
+            .Must(l => l.All(x => x.Quantity < MaxQuantity)).WithMessage(_ => L("erp.quantityTooLarge"))
+            .Must(l => l.All(x => HasQuantityScale(x.Quantity))).WithMessage(_ => L("erp.quantityDecimals"))
             .OverridePropertyName("lines");
 }

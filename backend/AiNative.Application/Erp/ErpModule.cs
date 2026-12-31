@@ -33,9 +33,9 @@ internal sealed class ErpModule : IPlatformModule
 
     public string Key => ModuleKey;
 
-    public string Name => "进销存";
+    public string Name => L("modules.erp");
 
-    public string Description => "产品、仓库库存、销售订单与采购订单：确认订单预留库存，分批发货、分批到货，客户退货和退给供应商，每一笔变化都有流水；库存按移动加权平均计算成本，订单自动算出毛利；商机赢单后可以直接下单，低库存、发货、到货、退货可以触发自动化。";
+    public string Description => L("hints.moduleErp");
 
     public bool IsCore => false;
 
@@ -43,52 +43,52 @@ internal sealed class ErpModule : IPlatformModule
 
     public IReadOnlyList<string> DependsOn { get; } = [CrmModule.ModuleKey];
 
-    public IReadOnlyList<FeatureDefinition> Features { get; } =
+    public IReadOnlyList<FeatureDefinition> Features =>
     [
-        new(ErpFeatures.View, "查看产品、库存与订单", ModuleKey),
-        new(ErpFeatures.Sales, "新建、确认、发货、退货、取消销售订单", ModuleKey),
-        new(ErpFeatures.Purchase, "新建、下单、收货、退货、取消采购订单", ModuleKey),
-        new(ErpFeatures.Inventory, "管理产品与仓库，调整和调拨库存", ModuleKey),
+        new(ErpFeatures.View, L("permissions.erpView"), ModuleKey),
+        new(ErpFeatures.Sales, L("permissions.erpSales"), ModuleKey),
+        new(ErpFeatures.Purchase, L("permissions.erpPurchase"), ModuleKey),
+        new(ErpFeatures.Inventory, L("permissions.erpInventory"), ModuleKey),
     ];
 
-    public IReadOnlyList<PlatformEventDefinition> Events { get; } =
+    public IReadOnlyList<PlatformEventDefinition> Events =>
     [
         new(
             ErpEventKeys.SalesOrderConfirmed,
-            "销售订单确认",
+            L("events.saleConfirmed"),
             ModuleKey,
             ErpFeatures.View,
-            "销售订单确认（库存已预留）时触发。载荷：trigger.order 为订单（id、number、status、companyId、companyName、contactName、dealId、dealTitle、warehouseName、currency、total、orderDate、note、lines：每行 sku、productName、unit、quantity、unitPrice、amount、delivered、returned），trigger.actor 为操作者（kind、id、name）。"),
+            L("events.saleConfirmedHint")),
         new(
             ErpEventKeys.SalesOrderShipped,
-            "销售订单发货",
+            L("events.saleShipped"),
             ModuleKey,
             ErpFeatures.View,
-            "销售订单每次发货（库存已扣减）时触发，分批发货时每批触发一次。载荷：trigger.order 为发货后的订单（字段同销售订单确认，另有 shippedAmount、costOfGoods、grossProfit；status 为 partially_shipped 表示还没发完，shipped 表示已全部发完），trigger.document 为本次的发货单（number、warehouseName、amount、note、lines：每行 sku、productName、quantity、unitPrice、amount、unitCost、costAmount），trigger.actor 为操作者。只想在全部发完时处理，可以加条件 trigger.order.status == 'shipped'。"),
+            L("events.saleShippedHint")),
         new(
             ErpEventKeys.PurchaseOrderReceived,
-            "采购到货",
+            L("events.purchaseReceived"),
             ModuleKey,
             ErpFeatures.View,
-            "采购订单每次到货入库时触发，分批到货时每批触发一次。载荷：trigger.order 为到货后的采购订单（id、number、status：partially_received 或 received、supplierId、supplierName、warehouseName、currency、total、receivedAmount、lines），trigger.document 为本次的收货单（字段同发货单），trigger.actor 为操作者。"),
+            L("events.purchaseReceivedHint")),
         new(
             ErpEventKeys.SalesOrderReturned,
-            "客户退货",
+            L("titles.erpCustomerReturn"),
             ModuleKey,
             ErpFeatures.View,
-            "销售订单登记客户退货（货已退回入库）时触发。载荷：trigger.order 为订单（字段同销售订单发货），trigger.document 为退货单（number、warehouseName、amount 为退款金额、note 为退货原因、lines），trigger.actor 为操作者。"),
+            L("events.customerReturnHint")),
         new(
             ErpEventKeys.PurchaseOrderReturned,
-            "退货给供应商",
+            L("titles.erpSupplierReturn"),
             ModuleKey,
             ErpFeatures.View,
-            "采购订单登记退货给供应商（货已出库）时触发。载荷：trigger.order 为采购订单，trigger.document 为退货单（amount 为应退的货款、note 为退货原因、lines），trigger.actor 为操作者。"),
+            L("events.supplierReturnHint")),
         new(
             ErpEventKeys.StockLow,
-            "低库存",
+            L("events.lowStock"),
             ModuleKey,
             ErpFeatures.View,
-            "产品全部仓库的可用库存（在库减预留）从补货提醒线以上降到以下时触发，每次跌破只触发一次。载荷：trigger.product 为产品（id、sku、name、unit、onHand、reserved、available、reorderPoint、cost、currency），trigger.actor 为造成变化的操作者。可以配合 erp.create_purchase_order 自动起草采购单。"),
+            L("events.lowStockHint")),
     ];
 }
 
@@ -110,7 +110,7 @@ public static class ErpRealtime
 /// </summary>
 internal sealed class ErpTenantInitializer(IAppDbContext db) : ITenantInitializer
 {
-    public const string DefaultWarehouseName = "默认仓库";
+    public static string DefaultWarehouseName => L("seed.warehouse");
 
     public Task InitializeAsync(Guid tenantId, CancellationToken cancellationToken)
     {

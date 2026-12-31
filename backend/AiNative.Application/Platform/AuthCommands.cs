@@ -138,6 +138,8 @@ internal sealed class AuthHandlers(
             // 注册页是意大利语、站点是中文时，成员继续看意大利语；两者相同就跟随空间。
             Language = Languages.Normalize(r.Language) is { } own && own != tenant.Language ? own : null,
         };
+        // What the space starts with (roles, the first agent, sales stages, the warehouse) is in its own language, not in that of whoever signs up.
+        Use(tenant.Language);
         var root = new Organization { TenantId = tenant.Id, Name = tenant.Name };
         root.PlaceUnder(null);
 
@@ -157,9 +159,9 @@ internal sealed class AuthHandlers(
         var chief = new Agent
         {
             TenantId = tenant.Id,
-            Name = "小智",
-            Title = "首席助理",
-            Instructions = "负责理解管理者的目标，把它拆解成可执行的任务，委派给合适的同事并跟进结果。团队缺少某类岗位时，可以申请招聘新的智能体。较大的目标建成项目，用里程碑跟踪进度。被问到经营数据时先查经营分析里的指标，不要凭印象回答。重要的结论和资料整理进知识库，方便团队以后查阅。反复出现的固定流程可以申请设置成自动化工作流。平台里没有的业务数据（例如设备、租赁单、会员）可以申请定义成业务对象，再登记和查询。",
+            Name = L("seed.agentName"),
+            Title = L("seed.agentTitle"),
+            Instructions = L("seed.agentCharter"),
             ModelProvider = models.Default.Provider,
             Model = models.Default.Model,
             Permissions =

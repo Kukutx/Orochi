@@ -21,14 +21,14 @@ public static class CrmDefaultStages
 {
     public const int MaxStages = 20;
 
-    public static IReadOnlyList<(string Name, int Probability, CrmStageKind Kind)> All { get; } =
+    public static IReadOnlyList<(string Name, int Probability, CrmStageKind Kind)> All =>
     [
-        ("线索", 10, CrmStageKind.Open),
-        ("需求确认", 25, CrmStageKind.Open),
-        ("方案报价", 50, CrmStageKind.Open),
-        ("商务谈判", 75, CrmStageKind.Open),
-        ("赢单", 100, CrmStageKind.Won),
-        ("输单", 0, CrmStageKind.Lost),
+        (L("seed.stageLead"), 10, CrmStageKind.Open),
+        (L("seed.stageQualified"), 25, CrmStageKind.Open),
+        (L("seed.stageProposal"), 50, CrmStageKind.Open),
+        (L("seed.stageNegotiation"), 75, CrmStageKind.Open),
+        (L("seed.stageWon"), 100, CrmStageKind.Won),
+        (L("seed.stageLost"), 0, CrmStageKind.Lost),
     ];
 }
 
@@ -36,16 +36,16 @@ public sealed class SaveCrmStagesCommandValidator : AbstractValidator<SaveCrmSta
 {
     public SaveCrmStagesCommandValidator()
     {
-        RuleFor(x => x.Request.Stages).NotEmpty().WithMessage("至少需要一个销售阶段。")
-            .Must(s => s.Count <= CrmDefaultStages.MaxStages).WithMessage($"销售阶段最多 {CrmDefaultStages.MaxStages} 个。")
-            .Must(s => s.Any(x => x.Kind == CrmStageKind.Open)).WithMessage("至少需要一个进行中的阶段，新商机会放进第一个进行中的阶段。")
-            .Must(s => s.Select(x => x.Name.Trim().ToUpperInvariant()).Distinct().Count() == s.Count).WithMessage("阶段名称不能重复。")
-            .Must(s => s.Where(x => x.Id.HasValue).Select(x => x.Id).Distinct().Count() == s.Count(x => x.Id.HasValue)).WithMessage("同一个阶段不能出现两次。")
+        RuleFor(x => x.Request.Stages).NotEmpty().WithMessage(_ => L("crm.stageMissing"))
+            .Must(s => s.Count <= CrmDefaultStages.MaxStages).WithMessage(_ => L("crm.stagesMax", ("max", CrmDefaultStages.MaxStages)))
+            .Must(s => s.Any(x => x.Kind == CrmStageKind.Open)).WithMessage(_ => L("crm.openStageMissing"))
+            .Must(s => s.Select(x => x.Name.Trim().ToUpperInvariant()).Distinct().Count() == s.Count).WithMessage(_ => L("crm.stageNameTwice"))
+            .Must(s => s.Where(x => x.Id.HasValue).Select(x => x.Id).Distinct().Count() == s.Count(x => x.Id.HasValue)).WithMessage(_ => L("crm.stageTwice"))
             .OverridePropertyName("stages");
         RuleForEach(x => x.Request.Stages).ChildRules(stage =>
         {
-            stage.RuleFor(s => s.Name).NotEmpty().WithMessage("请填写阶段名称。").MaximumLength(50).WithMessage("阶段名称最多 50 个字。");
-            stage.RuleFor(s => s.Probability).InclusiveBetween(0, 100).WithMessage("成交概率在 0 到 100 之间。");
+            stage.RuleFor(s => s.Name).NotEmpty().WithMessage(_ => L("crm.stageNameMissing")).MaximumLength(50).WithMessage(_ => L("crm.stageNameTooLong"));
+            stage.RuleFor(s => s.Probability).InclusiveBetween(0, 100).WithMessage(_ => L("crm.probabilityRange"));
         }).OverridePropertyName("stages");
     }
 }
@@ -87,7 +87,7 @@ internal sealed class CrmStageHandlers(
                 .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
             if (inUse is not null)
             {
-                throw new ConflictException("crm_stage.in_use", $"阶段「{existing[inUse.Key].Name}」里还有 {inUse.Count} 个商机，请先把它们移到其他阶段再删除。");
+                throw new ConflictException("crm_stage.in_use", L("crm.stageInUse", ("stage", existing[inUse.Key].Name), ("count", inUse.Count)));
             }
 
             db.CrmStages.RemoveRange(removed);
@@ -107,7 +107,7 @@ internal sealed class CrmStageHandlers(
             {
                 throw new ConflictException(
                     "crm_stage.kind_in_use",
-                    $"阶段「{existing[occupied.Key].Name}」里还有 {occupied.Count} 个商机，不能改变它的类型。请先把这些商机推进到其他阶段。");
+                    L("crm.stageKindInUse", ("stage", existing[occupied.Key].Name), ("count", occupied.Count)));
             }
         }
 

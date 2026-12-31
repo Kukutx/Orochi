@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using AiNative.Application.Common;
 using AiNative.Contracts.Agents;
 using AiNative.Contracts.Governance;
+using AiNative.Contracts.Platform;
 using AiNative.Domain.Agents;
 using AiNative.Domain.Common;
 using AiNative.Domain.Governance;
@@ -28,16 +29,17 @@ public sealed class ApprovalExpiryTests(PostgresFixture postgres) : IntegrationT
         var agent = await StarterAgentAsync(client);
         var old = await RequestAsync(auth.Session.Tenant.Id, agent.Id, daysAgo: 31);
         var recent = await RequestAsync(auth.Session.Tenant.Id, agent.Id, daysAgo: 29);
+        await PutAsync<TenantSettingsDto>(client, "/api/tenant/settings", new UpdateTenantSettingsRequest { Name = "Officina", TimeZone = "UTC", Language = "it" });
 
         await using var sweeping = StartPeer(Sweeping);
         var closed = await EventuallyAsync(() => ApprovalAsync(old), a => a.Status != ApprovalStatus.Pending);
 
-        closed.Should().Match<Approval>(a => a.Status == ApprovalStatus.Rejected && a.DecidedByUserId == null && a.ResultJson == null && a.ExecutionError == null && a.DecisionNote == "超过 30 天没有人处理，已自动关闭");
+        closed.Should().Match<Approval>(a => a.Status == ApprovalStatus.Rejected && a.DecidedByUserId == null && a.ResultJson == null && a.ExecutionError == null && a.DecisionNote == "Chiusa automaticamente: nessuna decisione entro 30 giorni");
         (await ApprovalAsync(recent)).Status.Should().Be(ApprovalStatus.Pending);
         var late = await client.PostAsJsonAsync($"/api/approvals/{old}/decision", new DecideApprovalRequest { Approve = true }, PlatformJson.Options, Ct);
         late.StatusCode.Should().Be(HttpStatusCode.Conflict);
         (await GetAsync<List<AgentDto>>(client, "/api/agents")).Should().ContainSingle("过期的申请不会执行");
-        (await ToldAsync(agent.Id)).Should().ContainSingle(i => i.ApprovalId == old).Which.Reason.Should().Contain("没有执行");
+        (await ToldAsync(agent.Id)).Should().ContainSingle(i => i.ApprovalId == old).Which.Reason.Should().Contain("non è stata eseguita", "the workspace speaks Italian, not the language of the deployment");
     }
 
     [Fact]

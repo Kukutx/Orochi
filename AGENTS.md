@@ -79,9 +79,10 @@ The product speaks Chinese, English and Italian. A language is two files with th
 - Texts are ICU MessageFormat under `area.key`. Put whole sentences in the files, with parameters and plurals inside them; never join sentences from pieces in the code, the order of the words differs by language.
 - Apps: `t('area.key', { name })`, `rich(...)` when an element stands inside the sentence, and `formatNumber`, `formatDay`, `formatDateTime` for numbers and dates. Call them while drawing or in an event handler, not once while a module loads: a module constant holds a getter (`get label() { return t('…'); }`).
 - Server: `L("area.key", ("name", value))`. In validators use `WithMessage(_ => L("…"))`, because validators are built once and used for everybody.
+- A text that is stored for everybody in a workspace (a note on a stock movement, why an agent woke up) is in the language of the workspace, whoever clicked: `db.SharedTextAsync(...)`. Everything else follows the reader.
+- Never keep the result of `L(...)` in a static field: it stays in the language of whoever came first.
 - What members typed is never translated. What only the model reads (action descriptions, prompts) stays in one language: a prompt that changed with the reader would lose the prompt cache.
 - Write each language the way a native product says it, not word for word, and look at long labels at phone width.
-- `packages/i18n/tools/pending.json` lists the folders whose texts still stand in the code. It only gets shorter.
 
 ## Checks
 

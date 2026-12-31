@@ -11,6 +11,7 @@ using AiNative.Domain.Agents;
 using AiNative.Domain.Common;
 using AiNative.Domain.Governance;
 using AiNative.Domain.Identity;
+using AiNative.Domain.Localization;
 using AiNative.Domain.Workflows;
 using AiNative.Infrastructure.Cluster;
 using AiNative.Infrastructure.Workflows;
@@ -127,6 +128,7 @@ public sealed class ClusterTests(PostgresFixture postgres) : IntegrationTest(pos
         var auth = await RegisterAsync();
         using var client = Client(auth.AccessToken);
         var agent = await StarterAgentAsync(client);
+        await SpeakAsync(client, "it");
         var peerId = await FakeInstanceAsync();
         var (wakeupId, runId) = await WithDbAsync(async db =>
         {
@@ -164,7 +166,7 @@ public sealed class ClusterTests(PostgresFixture postgres) : IntegrationTest(pos
         var failed = await EventuallyAsync(() => RunAsync(runId), r => r.Status == RunStatus.Failed);
         var runs = await EventuallyAsync(RunsAsync, r => r.Any(x => x.Id != runId && x.Status == RunStatus.Succeeded));
 
-        failed.Error.Should().Contain("失联");
+        failed.Error.Should().Be(TextIn("it", "runs.instanceGone"), "the notice is in the language of the workspace");
         var retried = runs.Single(x => x.Id != runId);
         retried.WakeupRequestId.Should().Be(wakeupId);
         retried.ExecutorId.Should().Be(Node(Factory).InstanceId);
@@ -181,6 +183,7 @@ public sealed class ClusterTests(PostgresFixture postgres) : IntegrationTest(pos
             Trigger = new WorkflowTriggerDto { Kind = WorkflowTriggerKind.Manual },
             Steps = [new WorkflowStep { Key = "a", Name = "建任务", Kind = WorkflowStepKind.Action, ActionKey = "tasks.create", Input = Json("""{ "title": "接手后完成" }""") }],
         });
+        await SpeakAsync(client, "en");
         var lost = Guid.NewGuid();
         var resumable = await InsertWorkflowRunAsync(auth, workflow, lost, interruptions: 1);
         var exhausted = await InsertWorkflowRunAsync(auth, workflow, lost, interruptions: WorkflowRunRecovery.MaxInterruptions - 1);
@@ -191,7 +194,7 @@ public sealed class ClusterTests(PostgresFixture postgres) : IntegrationTest(pos
 
         resumed.ExecutorId.Should().Be(Node(Factory).InstanceId);
         failed.InterruptionCount.Should().Be(WorkflowRunRecovery.MaxInterruptions);
-        failed.Error.Should().Contain("多次意外中断");
+        failed.Error.Should().Be(TextIn("en", "workflows.interrupted"), "the notice is in the language of the workspace");
         (await GetAsync<PagedResult<WorkItemDto>>(client, "/api/work-items")).Items.Should().ContainSingle(t => t.Title == "接手后完成");
     }
 
@@ -399,6 +402,11 @@ public sealed class ClusterTests(PostgresFixture postgres) : IntegrationTest(pos
     /// 标记第二条的那一轮整个都发生在调用之后，此前插入的运行和审批都至少被它检查过一次。
     /// 申请人是成员，标记后不会唤醒任何智能体。
     /// </summary>
+    private static Task<TenantSettingsDto> SpeakAsync(HttpClient client, string language)
+        => PutAsync<TenantSettingsDto>(client, "/api/tenant/settings", new UpdateTenantSettingsRequest { Name = "测试空间", TimeZone = "UTC", Language = language });
+
+    private static string TextIn(string language, string key) => Json(Texts.JsonByLanguage(key)).GetProperty(language).GetString()!;
+
     private async Task WaitForRecoverySweepAsync(AuthResponse auth)
     {
         for (var i = 0; i < 2; i++)

@@ -12,7 +12,7 @@ namespace AiNative.Infrastructure.Knowledge.Files;
 /// </summary>
 internal sealed partial class HtmlExtractor : IKnowledgeFileExtractor
 {
-    public string Format => "网页";
+    public string Format => L("files.webPage");
 
     public IReadOnlyCollection<string> Extensions { get; } = [".html", ".htm"];
 
@@ -105,6 +105,6 @@ internal sealed partial class HtmlExtractor : IKnowledgeFileExtractor
     [GeneratedRegex(@"<[^>]*>", RegexOptions.None, 1000)]
     private static partial Regex TagPattern();
 
-    [GeneratedRegex(@"[ \t 　]+", RegexOptions.None, 1000)]
+    [GeneratedRegex(@"[ \t 　]+", RegexOptions.None, 1000)] // i18n-ignore: a full-width space
     private static partial Regex SpacePattern();
 }

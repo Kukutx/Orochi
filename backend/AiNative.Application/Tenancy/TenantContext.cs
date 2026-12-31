@@ -40,7 +40,7 @@ public sealed class TenantContext : ITenantContext
 
     public bool HasTenant => _tenantId.HasValue;
 
-    public Guid TenantId => _tenantId ?? throw new UnauthorizedException("当前操作不在任何租户上下文中。");
+    public Guid TenantId => _tenantId ?? throw new UnauthorizedException(L("system.noTenant"));
 
     public Guid TenantIdOrEmpty => _tenantId ?? Guid.Empty;
 

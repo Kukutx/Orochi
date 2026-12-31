@@ -54,7 +54,7 @@ public sealed record OrgChartNodeDto(AgentDto Agent, IReadOnlyList<OrgChartNodeD
 
 public sealed record WakeAgentRequest
 {
-    public string Reason { get; init; } = "手动唤醒";
+    public string Reason { get; init; } = L("agents.wokenByHand");
 
     public Guid? WorkItemId { get; init; }
 }

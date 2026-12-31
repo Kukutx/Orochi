@@ -67,8 +67,8 @@ public sealed class SearchObjectRecordsQueryValidator : AbstractValidator<Search
 
     public SearchObjectRecordsQueryValidator()
     {
-        RuleFor(x => x.Request.Filters).Must(f => f.Count <= MaxFilters).WithMessage($"过滤条件最多 {MaxFilters} 个。").OverridePropertyName("filters");
-        RuleFor(x => x.Request.Search).MaximumLength(200).WithMessage("关键字最多 200 个字。").OverridePropertyName("search");
+        RuleFor(x => x.Request.Filters).Must(f => f.Count <= MaxFilters).WithMessage(_ => L("objects.filtersMax", ("max", MaxFilters))).OverridePropertyName("filters");
+        RuleFor(x => x.Request.Search).MaximumLength(200).WithMessage(_ => L("validation.searchTooLong")).OverridePropertyName("search");
     }
 }
 
@@ -131,7 +131,7 @@ internal sealed class ObjectRecords(IAppDbContext db, RecordLinks links, IPlatfo
             var resolved = await links.ResolveAsync(changed.Select(c => (c.Target, c.Id)), cancellationToken).ConfigureAwait(false);
             foreach (var (field, target, id) in changed.Where(c => resolved[(c.Target, c.Id)].Status != ObjectLinkStatus.Found))
             {
-                errors[field.Key] = $"{field.Label}关联的记录不存在，或者没有查看它的权限。";
+                errors[field.Key] = L("objects.linkNotFound", ("field", field.Label));
             }
         }
 
@@ -269,7 +269,7 @@ internal sealed class ObjectRecordHandlers(
         if (request.Request.ExpectedUpdatedAt is { } expected)
         {
             await OptimisticConcurrency.EnsureUnchangedAsync(
-                db.ObjectRecords, record.Id, expected, now, "object_record.modified", "这条记录刚被其他人修改过，已刷新为最新内容，请确认后再保存。", cancellationToken)
+                db.ObjectRecords, record.Id, expected, now, "object_record.modified", L("conflict.record"), cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -333,7 +333,7 @@ internal sealed class ObjectRecordHandlers(
         var target = (await links.ResolveAsync([(request.Target, request.Id)], cancellationToken).ConfigureAwait(false))[(request.Target, request.Id)];
         if (target.Status != ObjectLinkStatus.Found)
         {
-            throw new NotFoundException("record", request.Id, "这条记录不存在，或者没有查看它的权限。");
+            throw new NotFoundException("record", request.Id, L("objects.recordNotFound"));
         }
 
         var result = new List<ObjectBacklinkDto>();
@@ -374,11 +374,11 @@ internal sealed class ObjectRecordHandlers(
             var filter = filters[i];
             if (definition.Fields.FirstOrDefault(f => f.Key == filter.Field) is not { } field)
             {
-                errors[$"filters[{i}].field"] = [$"「{definition.Name}」没有标识为「{filter.Field}」的字段。"];
+                errors[$"filters[{i}].field"] = [L("objects.noField", ("name", definition.Name), ("key", filter.Field))];
             }
             else if (!Supports(field.Type, filter.Operator))
             {
-                errors[$"filters[{i}].operator"] = [$"「{field.Label}」不支持这种比较方式。"];
+                errors[$"filters[{i}].operator"] = [L("objects.badOperator", ("field", field.Label))];
             }
             else if (filter.Operator is ObjectFilterOperator.Empty or ObjectFilterOperator.NotEmpty)
             {
@@ -404,7 +404,7 @@ internal sealed class ObjectRecordHandlers(
             }
             else if (value is null)
             {
-                errors[$"filters[{i}].value"] = [$"请给出「{field.Label}」要比较的值。"];
+                errors[$"filters[{i}].value"] = [L("objects.filterValueMissing", ("field", field.Label))];
             }
             else
             {
@@ -438,7 +438,7 @@ internal sealed class ObjectRecordHandlers(
 
         return definition.Fields.FirstOrDefault(f => f.Key == r.SortBy) is { } field
             ? new ObjectSort(field.Key, field, r.Descending)
-            : throw new ValidationFailedException(new Dictionary<string, string[]> { ["sortBy"] = [$"「{definition.Name}」没有标识为「{r.SortBy}」的字段。"] });
+            : throw new ValidationFailedException(new Dictionary<string, string[]> { ["sortBy"] = [L("objects.noField", ("name", definition.Name), ("key", r.SortBy))] });
     }
 
     /// <summary>
@@ -449,7 +449,7 @@ internal sealed class ObjectRecordHandlers(
         var title = submitted.Trim();
         if (title.Length > ObjectRecords.MaxTitleLength)
         {
-            throw new ValidationFailedException(new Dictionary<string, string[]> { ["title"] = [$"{definition.TitleLabel}最多 {ObjectRecords.MaxTitleLength} 个字。"] });
+            throw new ValidationFailedException(new Dictionary<string, string[]> { ["title"] = [L("validation.tooLong", ("field", definition.TitleLabel), ("max", ObjectRecords.MaxTitleLength))] });
         }
 
         if (title.Length > 0)
@@ -464,7 +464,7 @@ internal sealed class ObjectRecordHandlers(
 
         return current is not null && definition.NumberPrefix.Length > 0
             ? current
-            : throw new ValidationFailedException(new Dictionary<string, string[]> { ["title"] = [$"请填写{definition.TitleLabel}。"] });
+            : throw new ValidationFailedException(new Dictionary<string, string[]> { ["title"] = [L("customFields.missing", ("field", definition.TitleLabel))] });
     }
 
     private async Task<ObjectRecord> RequireRecordAsync(ObjectDefinition definition, Guid id, CancellationToken cancellationToken)
@@ -474,5 +474,5 @@ internal sealed class ObjectRecordHandlers(
     private async Task<ObjectRecordDto> ToDtoAsync(ObjectDefinition definition, ObjectRecord record, CancellationToken cancellationToken)
         => (await records.MapAsync(definition, [record], cancellationToken).ConfigureAwait(false))[0];
 
-    private static NotFoundException Missing(ObjectDefinition definition, Guid id) => new("object_record", id, $"「{definition.Name}」里没有这条记录，可能已被删除。");
+    private static NotFoundException Missing(ObjectDefinition definition, Guid id) => new("object_record", id, L("objects.recordGone", ("name", definition.Name)));
 }

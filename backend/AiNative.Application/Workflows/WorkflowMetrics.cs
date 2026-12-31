@@ -8,40 +8,40 @@ namespace AiNative.Application.Workflows;
 
 internal sealed class WorkflowRunsMetric(IAppDbContext db, MetricLabels labels) : PlatformMetric
 {
-    private static readonly IReadOnlyDictionary<string, string> StatusNames = new Dictionary<string, string>
+    private static IReadOnlyDictionary<string, string> StatusNames => new Dictionary<string, string>
     {
-        [nameof(WorkflowRunStatus.Queued)] = "排队中",
-        [nameof(WorkflowRunStatus.Running)] = "运行中",
-        [nameof(WorkflowRunStatus.Waiting)] = "等待中",
-        [nameof(WorkflowRunStatus.Succeeded)] = "成功",
-        [nameof(WorkflowRunStatus.Failed)] = "失败",
-        [nameof(WorkflowRunStatus.Cancelled)] = "已取消",
+        [nameof(WorkflowRunStatus.Queued)] = L("runs.queued"),
+        [nameof(WorkflowRunStatus.Running)] = L("workflowRuns.running"),
+        [nameof(WorkflowRunStatus.Waiting)] = L("workflowRuns.waiting"),
+        [nameof(WorkflowRunStatus.Succeeded)] = L("runs.succeeded"),
+        [nameof(WorkflowRunStatus.Failed)] = L("runs.failed"),
+        [nameof(WorkflowRunStatus.Cancelled)] = L("runs.cancelled"),
     };
 
-    private static readonly IReadOnlyDictionary<string, string> TriggerNames = new Dictionary<string, string>
+    private static IReadOnlyDictionary<string, string> TriggerNames => new Dictionary<string, string>
     {
-        [nameof(WorkflowTriggerKind.Manual)] = "手动",
-        [nameof(WorkflowTriggerKind.Event)] = "事件",
-        [nameof(WorkflowTriggerKind.Schedule)] = "定时",
+        [nameof(WorkflowTriggerKind.Manual)] = L("workflowRuns.manual"),
+        [nameof(WorkflowTriggerKind.Event)] = L("workflowRuns.event"),
+        [nameof(WorkflowTriggerKind.Schedule)] = L("workflowRuns.schedule"),
     };
 
     public override string Key => "workflows.runs";
 
     public override string ModuleKey => WorkflowsModule.ModuleKey;
 
-    public override string Name => "工作流运行次数";
+    public override string Name => L("metrics.workflowRuns");
 
-    public override string Description => "按开始时间统计自动化工作流的运行次数（手动、事件和定时触发的都算）。";
+    public override string Description => L("hints.metricWorkflowRuns");
 
     public override string RequiredFeature => Features.Workflows.View;
 
     public override MetricUnit Unit => MetricUnit.Count;
 
-    public override IReadOnlyList<MetricDimension> Dimensions { get; } =
+    public override IReadOnlyList<MetricDimension> Dimensions =>
     [
-        new("workflow", "工作流"),
-        new("status", "结果"),
-        new("trigger", "触发方式"),
+        new("workflow", L("metrics.workflow")),
+        new("status", L("metrics.outcome")),
+        new("trigger", L("params.workflowTrigger")),
     ];
 
     public override Task<IReadOnlyList<MetricSample>> SampleAsync(MetricScope scope, CancellationToken cancellationToken)
@@ -71,9 +71,9 @@ internal sealed class WorkflowSuccessRateMetric(IAppDbContext db, MetricLabels l
 
     public override string ModuleKey => WorkflowsModule.ModuleKey;
 
-    public override string Name => "工作流成功率";
+    public override string Name => L("metrics.workflowSuccessRate");
 
-    public override string Description => "已结束的运行中成功的比例：成功 ÷（成功 + 失败），取消的不计入；按开始时间统计。";
+    public override string Description => L("hints.metricWorkflowSuccess");
 
     public override string RequiredFeature => Features.Workflows.View;
 
@@ -81,7 +81,7 @@ internal sealed class WorkflowSuccessRateMetric(IAppDbContext db, MetricLabels l
 
     public override bool IsRatio => true;
 
-    public override IReadOnlyList<MetricDimension> Dimensions { get; } = [new("workflow", "工作流")];
+    public override IReadOnlyList<MetricDimension> Dimensions => [new("workflow", L("metrics.workflow"))];
 
     public override Task<IReadOnlyList<MetricSample>> SampleAsync(MetricScope scope, CancellationToken cancellationToken)
     {

@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using AiNative.Application.Abstractions;
 using AiNative.Application.Access;
 using AiNative.Application.Actions;
@@ -12,28 +11,28 @@ namespace AiNative.Application.Work.Actions;
 
 public sealed class ListTasksInput
 {
-    [Description("只看指派给某个智能体的任务；智能体调用时留空表示只看自己的")]
+    [Explained("params.tasksOfAgent")]
     public Guid? AssigneeAgentId { get; init; }
 
-    [Description("为 true 时查看全部负责人的任务")]
+    [Explained("params.tasksOfAll")]
     public bool AllAssignees { get; init; }
 
-    [Description("按状态过滤")]
+    [Explained("params.taskStatusFilter")]
     public WorkItemStatus? Status { get; init; }
 
-    [Description("只看未关闭的任务，默认 true")]
+    [Explained("params.openOnly")]
     public bool OpenOnly { get; init; } = true;
 
-    [Description("标题或描述关键字")]
+    [Explained("params.taskSearch")]
     public string? Search { get; init; }
 
-    [Description("只看某个项目里的任务（项目 ID）；按项目查询时默认看全部负责人")]
+    [Explained("params.tasksOfProject")]
     public Guid? ProjectId { get; init; }
 
-    [Description("只看某个里程碑里的任务（里程碑 ID）")]
+    [Explained("params.tasksOfMilestone")]
     public Guid? MilestoneId { get; init; }
 
-    [Description("最多返回条数，默认 20")]
+    [Explained("params.limit20")]
     public int Limit { get; init; } = 20;
 }
 
@@ -43,9 +42,9 @@ internal sealed class ListTasksAction(IRequestDispatcher dispatcher) : PlatformA
 
     public override string ModuleKey => AgentsModuleKeys.Agents;
 
-    public override string Title => "查询任务";
+    public override string Title => L("titles.tasksList");
 
-    public override string Description => "查询任务列表。默认返回调用者自己负责、尚未关闭的任务；给出 projectId 或 milestoneId 时返回该项目或里程碑里全部负责人的任务。";
+    public override string Description => L("hints.tasksList");
 
     public override string RequiredFeature => Features.Tasks.View;
 
@@ -64,7 +63,7 @@ internal sealed class ListTasksAction(IRequestDispatcher dispatcher) : PlatformA
 
 public sealed class GetTaskInput
 {
-    [Description("任务 ID")]
+    [Explained("params.taskId")]
     public required Guid TaskId { get; init; }
 }
 
@@ -74,9 +73,9 @@ internal sealed class GetTaskAction(IRequestDispatcher dispatcher) : PlatformAct
 
     public override string ModuleKey => AgentsModuleKeys.Agents;
 
-    public override string Title => "查看任务详情";
+    public override string Title => L("titles.tasksGet");
 
-    public override string Description => "查看任务详情，包括描述、子任务、全部评论，以及前置任务（dependencies，都关闭后才能开始）和后续任务（dependents）。";
+    public override string Description => L("hints.tasksGet");
 
     public override string RequiredFeature => Features.Tasks.View;
 
@@ -88,34 +87,34 @@ internal sealed class GetTaskAction(IRequestDispatcher dispatcher) : PlatformAct
 
 public sealed class CreateTaskInput
 {
-    [Description("任务标题，一句话说明要做什么")]
+    [Explained("params.taskTitle")]
     public required string Title { get; init; }
 
-    [Description("背景、要求和验收标准")]
+    [Explained("params.taskDescription")]
     public string Description { get; init; } = string.Empty;
 
-    [Description("优先级")]
+    [Explained("params.priority")]
     public WorkItemPriority Priority { get; init; } = WorkItemPriority.Medium;
 
-    [Description("上级任务 ID；拆分子任务时填写")]
+    [Explained("params.parentTask")]
     public Guid? ParentId { get; init; }
 
-    [Description("指派给哪个智能体；指派后对方会被自动唤醒")]
+    [Explained("params.taskAgent")]
     public Guid? AssigneeAgentId { get; init; }
 
-    [Description("放进哪个项目（项目 ID，可用 projects.list 查到）；拆分子任务时省略则沿用上级任务的项目和里程碑")]
+    [Explained("params.taskProject")]
     public Guid? ProjectId { get; init; }
 
-    [Description("放进哪个里程碑（里程碑 ID，可用 projects.get 查到）；只填它时项目自动取里程碑所在的项目")]
+    [Explained("params.taskMilestone")]
     public Guid? MilestoneId { get; init; }
 
-    [Description("计划开始日期，格式 yyyy-MM-dd；不能晚于截止日期")]
+    [Explained("params.taskStart")]
     public DateOnly? StartDate { get; init; }
 
-    [Description("截止日期，格式 yyyy-MM-dd")]
+    [Explained("params.dueDate")]
     public DateOnly? DueDate { get; init; }
 
-    [Description("前置任务 ID 列表：它们都关闭（完成或取消）后这个任务才能开始。指派给智能体时，对方要等前置任务都关闭后才会被唤醒")]
+    [Explained("params.dependsOn")]
     public IReadOnlyList<Guid> DependsOn { get; init; } = [];
 }
 
@@ -125,9 +124,9 @@ internal sealed class CreateTaskAction(IRequestDispatcher dispatcher) : Platform
 
     public override string ModuleKey => AgentsModuleKeys.Agents;
 
-    public override string Title => "创建任务";
+    public override string Title => L("titles.tasksCreate");
 
-    public override string Description => "创建任务或子任务，可直接指派给某个智能体（被指派者会自动被唤醒），可放进项目和里程碑、设定开始和截止日期、指定前置任务。用于拆解工作、委派给下属；规划有先后顺序的工作时用 dependsOn 串起来。";
+    public override string Description => L("hints.tasksCreate");
 
     public override string RequiredFeature => Features.Tasks.Manage;
 
@@ -151,31 +150,31 @@ internal sealed class CreateTaskAction(IRequestDispatcher dispatcher) : Platform
 
 public sealed class ScheduleTaskInput
 {
-    [Description("任务 ID")]
+    [Explained("params.taskId")]
     public required Guid TaskId { get; init; }
 
-    [Description("移到哪个项目（项目 ID）；不改就省略")]
+    [Explained("params.taskProjectKeep")]
     public Guid? ProjectId { get; init; }
 
-    [Description("移到哪个里程碑（里程碑 ID）；只填它时项目自动取里程碑所在的项目")]
+    [Explained("params.taskMilestoneNew")]
     public Guid? MilestoneId { get; init; }
 
-    [Description("为 true 时把任务移出项目（同时移出里程碑）")]
+    [Explained("params.taskOutOfProject")]
     public bool RemoveFromProject { get; init; }
 
-    [Description("新的开始日期，格式 yyyy-MM-dd；不改就省略")]
+    [Explained("params.taskStartKeep")]
     public DateOnly? StartDate { get; init; }
 
-    [Description("为 true 时清除开始日期")]
+    [Explained("params.clearStart")]
     public bool ClearStartDate { get; init; }
 
-    [Description("新的截止日期，格式 yyyy-MM-dd；不改就省略")]
+    [Explained("params.taskDueKeep")]
     public DateOnly? DueDate { get; init; }
 
-    [Description("为 true 时清除截止日期")]
+    [Explained("params.clearDue")]
     public bool ClearDueDate { get; init; }
 
-    [Description("为 true 时顺延后续任务：开始日期早于本任务截止日期的未关闭后续任务连同它们的后续任务一起往后挪，只往后不往前。任务延期时用它保持排期不冲突")]
+    [Explained("params.shiftDependents")]
     public bool ShiftDependents { get; init; }
 }
 
@@ -185,9 +184,9 @@ internal sealed class ScheduleTaskAction(IRequestDispatcher dispatcher, IAppDbCo
 
     public override string ModuleKey => AgentsModuleKeys.Agents;
 
-    public override string Title => "安排任务";
+    public override string Title => L("titles.tasksSchedule");
 
-    public override string Description => "调整已有任务所属的项目、里程碑和开始、截止日期，只需填写要改的部分；shiftDependents 为 true 时顺延因此冲突的后续任务。返回调整后的任务（item）和被顺延的任务（shifted）。规划项目时用它把任务归入里程碑、排开时间。";
+    public override string Description => L("hints.tasksSchedule");
 
     public override string RequiredFeature => Features.Tasks.Manage;
 
@@ -247,10 +246,10 @@ internal sealed class ScheduleTaskAction(IRequestDispatcher dispatcher, IAppDbCo
 
 public sealed class TaskDependencyInput
 {
-    [Description("要等待的任务（后续任务）ID")]
+    [Explained("params.waitingTask")]
     public required Guid TaskId { get; init; }
 
-    [Description("前置任务 ID：它关闭（完成或取消）后 taskId 才能开始")]
+    [Explained("params.predecessor")]
     public required Guid DependsOnTaskId { get; init; }
 }
 
@@ -260,9 +259,9 @@ internal sealed class AddTaskDependencyAction(IRequestDispatcher dispatcher) : P
 
     public override string ModuleKey => AgentsModuleKeys.Agents;
 
-    public override string Title => "添加前置任务";
+    public override string Title => L("titles.tasksAddPredecessor");
 
-    public override string Description => "让一个任务等另一个任务关闭（完成或取消）后才能开始。前置任务未关闭时负责的智能体领取不到后续任务，前置任务都关闭后它会被唤醒。不能形成循环。返回前置任务的摘要。";
+    public override string Description => L("hints.tasksAddPredecessor");
 
     public override string RequiredFeature => Features.Tasks.Manage;
 
@@ -276,9 +275,9 @@ internal sealed class RemoveTaskDependencyAction(IRequestDispatcher dispatcher) 
 
     public override string ModuleKey => AgentsModuleKeys.Agents;
 
-    public override string Title => "去掉前置任务";
+    public override string Title => L("titles.tasksRemovePredecessor");
 
-    public override string Description => "去掉一条前置任务关系。任务因此不再等待任何前置任务时，负责的智能体会被唤醒。返回被去掉的前置任务的摘要。";
+    public override string Description => L("hints.tasksRemovePredecessor");
 
     public override string RequiredFeature => Features.Tasks.Manage;
 
@@ -288,13 +287,13 @@ internal sealed class RemoveTaskDependencyAction(IRequestDispatcher dispatcher) 
 
 public sealed class UpdateTaskStatusInput
 {
-    [Description("任务 ID")]
+    [Explained("params.taskId")]
     public required Guid TaskId { get; init; }
 
-    [Description("新状态")]
+    [Explained("params.newStatus")]
     public required WorkItemStatus Status { get; init; }
 
-    [Description("附带的说明，会作为评论保存（建议写明结论或阻塞原因）")]
+    [Explained("params.statusComment")]
     public string? Comment { get; init; }
 }
 
@@ -304,9 +303,9 @@ internal sealed class UpdateTaskStatusAction(IRequestDispatcher dispatcher) : Pl
 
     public override string ModuleKey => AgentsModuleKeys.Agents;
 
-    public override string Title => "更新任务状态";
+    public override string Title => L("titles.tasksUpdateStatus");
 
-    public override string Description => "更新任务状态。完成写 done，需要人确认写 in_review，卡住写 blocked 并在 comment 里说明原因。";
+    public override string Description => L("hints.tasksUpdateStatus");
 
     public override string RequiredFeature => Features.Tasks.Manage;
 
@@ -316,10 +315,10 @@ internal sealed class UpdateTaskStatusAction(IRequestDispatcher dispatcher) : Pl
 
 public sealed class AssignTaskInput
 {
-    [Description("任务 ID")]
+    [Explained("params.taskId")]
     public required Guid TaskId { get; init; }
 
-    [Description("新的负责智能体 ID；为空表示取消指派")]
+    [Explained("params.newAgent")]
     public Guid? AssigneeAgentId { get; init; }
 }
 
@@ -329,9 +328,9 @@ internal sealed class AssignTaskAction(IRequestDispatcher dispatcher) : Platform
 
     public override string ModuleKey => AgentsModuleKeys.Agents;
 
-    public override string Title => "指派任务";
+    public override string Title => L("titles.tasksAssign");
 
-    public override string Description => "把已有任务转交给另一个智能体，对方会被自动唤醒。";
+    public override string Description => L("hints.tasksAssign");
 
     public override string RequiredFeature => Features.Tasks.Manage;
 
@@ -341,10 +340,10 @@ internal sealed class AssignTaskAction(IRequestDispatcher dispatcher) : Platform
 
 public sealed class CommentTaskInput
 {
-    [Description("任务 ID")]
+    [Explained("params.taskId")]
     public required Guid TaskId { get; init; }
 
-    [Description("评论内容：进展、结论、问题或交付物")]
+    [Explained("params.commentBody")]
     public required string Body { get; init; }
 }
 
@@ -354,9 +353,9 @@ internal sealed class CommentTaskAction(IRequestDispatcher dispatcher) : Platfor
 
     public override string ModuleKey => AgentsModuleKeys.Agents;
 
-    public override string Title => "评论任务";
+    public override string Title => L("permissions.tasksComment");
 
-    public override string Description => "在任务下留言。汇报进展、交付结果、向负责人提问都用它；任务负责人会被唤醒。";
+    public override string Description => L("hints.tasksComment");
 
     public override string RequiredFeature => Features.Tasks.Comment;
 

@@ -10,8 +10,6 @@ import ts from 'typescript';
 
 /** The language that decides which keys and parameters exist. */
 const REFERENCE = 'en';
-/** Parts of the apps whose texts still stand in the code. A folder leaves this list once it is translated. */
-const PENDING = JSON.parse(readFileSync(new URL('./pending.json', import.meta.url), 'utf8'));
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const folder = join(root, 'packages/i18n/messages');
@@ -114,7 +112,7 @@ function checkLanguages(where, all, plain) {
         continue;
       }
 
-      if (typeof text !== 'string' || !text.trim()) {
+      if (typeof text !== 'string' || !text) {
         problems.push(`${at} is empty`);
         continue;
       }
@@ -174,13 +172,12 @@ function checkSources() {
     for (const path of sources(join(root, app), (file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file))) {
       const name = relative(root, path).replaceAll('\\', '/');
       const source = ts.createSourceFile(name, readFileSync(path, 'utf8'), ts.ScriptTarget.Latest, true, name.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
-      const pending = PENDING.some((prefix) => name.startsWith(prefix));
       const visit = (node) => {
         const text = ts.isStringLiteralLike(node) || ts.isJsxText(node) || ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node) ? node.text : ts.isRegularExpressionLiteral(node) ? '' : undefined;
         if (text !== undefined) {
           if (keys.has(text)) {
             used.add(text);
-          } else if (!pending && CHINESE.test(text)) {
+          } else if (CHINESE.test(text)) {
             problems.push(`${name}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}: text belongs in packages/i18n/messages: ${text.trim().slice(0, 60)}`);
           }
         }
@@ -198,6 +195,26 @@ function checkSources() {
   }
 }
 
+/**
+ * Lines whose Chinese is no text for people, and says why: `// i18n-ignore: reason` at the end of the line, a region from
+ * i18n-ignore-start to i18n-ignore-end, or i18n-ignore-file for a whole file (prompts, for example, which only models read).
+ */
+function ignoredLines(code) {
+  if (/i18n-ignore-file: \S/.test(code)) {
+    return () => true;
+  }
+
+  const ignored = new Set();
+  let region = false;
+  code.split('\n').forEach((line, index) => {
+    region = /i18n-ignore-start: \S/.test(line) || (region && !line.includes('i18n-ignore-end'));
+    if (region || /i18n-ignore: \S/.test(line)) {
+      ignored.add(index + 1);
+    }
+  });
+  return (line) => ignored.has(line);
+}
+
 /** The strings of a C# file with their position; comments and characters are skipped. */
 function* csharpStrings(code) {
   const token = /\/\/[^\n]*|\/\*[\s\S]*?\*\/|'(?:\\.|[^'\\\n])+'|\$*("{3,})[\s\S]*?\1(?!")|(?:@\$?|\$@)"(?:""|[^"])*"|\$?"(?:\\.|[^"\\\n])*"/g;
@@ -212,7 +229,7 @@ function* csharpStrings(code) {
 function checkServer() {
   const texts = flatten(serverFiles[REFERENCE]);
   const used = new Set();
-  const projects = ['Domain', 'Application', 'Infrastructure', 'Api'].map((name) => `backend/AiNative.${name}`);
+  const projects = ['Domain', 'Contracts', 'Application', 'Infrastructure', 'Api'].map((name) => `backend/AiNative.${name}`);
   for (const project of projects) {
     for (const path of sources(join(root, project), (file) => file.endsWith('.cs'))) {
       const name = relative(root, path).replaceAll('\\', '/');
@@ -222,13 +239,19 @@ function checkServer() {
 
       const code = readFileSync(path, 'utf8');
       const at = (index) => `${name}:${code.slice(0, index).split('\n').length}`;
-      const pending = PENDING.some((prefix) => name.startsWith(prefix));
+      const ignored = ignoredLines(code);
       for (const { text, index } of csharpStrings(code)) {
         const key = text.replace(/^"|"$/g, '');
         if (texts.has(key)) {
           used.add(key);
-        } else if (!pending && CHINESE.test(text)) {
+        } else if (CHINESE.test(text) && !ignored(code.slice(0, index).split('\n').length)) {
           problems.push(`${at(index)}: text belongs in ${serverFolder}: ${text.trim().slice(0, 60)}`);
+        }
+      }
+
+      if (!name.includes('/Localization/') && !name.endsWith('/ValidationRules.cs')) {
+        for (const call of code.matchAll(/(?<![\w.])L\((?!")/g)) {
+          problems.push(`${at(call.index)}: L(...) takes the key itself, so that this check finds it`);
         }
       }
 

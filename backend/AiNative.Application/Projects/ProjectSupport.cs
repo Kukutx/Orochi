@@ -193,7 +193,7 @@ internal sealed class ProjectRecords(IAppDbContext db, ITenantContext tenant, IP
         var lower = name.ToLowerInvariant();
         if (await db.Projects.AnyAsync(p => p.Name.ToLower() == lower && p.Id != exceptId, cancellationToken).ConfigureAwait(false))
         {
-            throw new ConflictException("project.duplicate_name", $"已经有名为「{name}」的项目了。");
+            throw new ConflictException("project.duplicate_name", L("projects.nameTaken", ("name", name)));
         }
     }
 
@@ -216,7 +216,7 @@ internal sealed class ProjectRecords(IAppDbContext db, ITenantContext tenant, IP
                      ?? throw new NotFoundException("agent", id);
         if (status == AgentStatus.Terminated)
         {
-            throw new ConflictException("agent.terminated", "已终止的智能体不能负责或加入项目。");
+            throw new ConflictException("agent.terminated", L("projects.terminatedAgent"));
         }
     }
 
@@ -309,7 +309,7 @@ internal sealed class ProjectPlacement(IAppDbContext db, IModuleAccess modules, 
         var target = projectId.Value;
         if (!await modules.IsEnabledAsync(ProjectsModule.ModuleKey, cancellationToken).ConfigureAwait(false))
         {
-            throw new ForbiddenException("项目管理模块未启用，不能把任务放进项目。");
+            throw new ForbiddenException(L("projects.moduleOff"));
         }
 
         await locks.AcquireAsync(ProjectRecords.LockKey(target), cancellationToken).ConfigureAwait(false);
@@ -318,7 +318,7 @@ internal sealed class ProjectPlacement(IAppDbContext db, IModuleAccess modules, 
                       ?? throw new NotFoundException("project", target);
         if (project.Status is ProjectStatus.Completed or ProjectStatus.Cancelled)
         {
-            throw new ConflictException("project.closed", $"项目「{project.Name}」已经结束，不能再加入任务。需要的话先把项目改回进行中。");
+            throw new ConflictException("project.closed", L("projects.closedTasks", ("project", project.Name)));
         }
 
         if (milestoneId is { } id && id != currentMilestoneId)
@@ -328,12 +328,12 @@ internal sealed class ProjectPlacement(IAppDbContext db, IModuleAccess modules, 
                             ?? throw new NotFoundException("project_milestone", id);
             if (milestone.ProjectId != target)
             {
-                throw new ValidationFailedException(new Dictionary<string, string[]> { ["milestoneId"] = ["里程碑不属于所选项目。"] });
+                throw new ValidationFailedException(new Dictionary<string, string[]> { ["milestoneId"] = [L("projects.milestoneOtherProject")] });
             }
 
             if (milestone.CompletedAt is not null)
             {
-                throw new ConflictException("project_milestone.completed", $"里程碑「{milestone.Name}」已经完成，不能再加入任务。需要的话先重新打开它。");
+                throw new ConflictException("project_milestone.completed", L("projects.milestoneClosed", ("milestone", milestone.Name)));
             }
         }
 
@@ -345,7 +345,7 @@ internal sealed class ProjectPlacement(IAppDbContext db, IModuleAccess modules, 
 /// 项目负责人是智能体时的协作：被设为负责人、项目里的任务被阻塞、里程碑或整个项目的任务全部关闭时唤醒它。
 /// 自己造成的变化不唤醒自己。
 /// </summary>
-internal sealed class ProjectWorkflow(IAppDbContext db, IWakeupQueue wakeups, ITransactionLock locks, TimeProvider clock)
+internal sealed class ProjectWorkflow(IAppDbContext db, ITenantContext tenant, IWakeupQueue wakeups, ITransactionLock locks, TimeProvider clock)
 {
     public Task OnLeadAssignedAsync(Project project, Guid? previousLeadAgentId, Actor actor, CancellationToken cancellationToken)
     {
@@ -357,7 +357,7 @@ internal sealed class ProjectWorkflow(IAppDbContext db, IWakeupQueue wakeups, IT
         return WakeAsync(
             agentId,
             WakeupSource.Assignment,
-            $"你被设为项目《{project.Name}》的负责人（项目 id {project.Id}）。请查看项目目标，规划里程碑和任务并安排给合适的同事。",
+            () => L("projects.wakeLead", ("project", project.Name), ("id", project.Id)),
             null,
             actor,
             cancellationToken);
@@ -382,10 +382,10 @@ internal sealed class ProjectWorkflow(IAppDbContext db, IWakeupQueue wakeups, IT
             return;
         }
 
-        var task = $"T-{item.Number}《{item.Title}》";
+        string Task() => $"T-{item.Number} {Quoted(item.Title)}";
         if (item.Status == WorkItemStatus.Blocked)
         {
-            await WakeAsync(leadId, WakeupSource.Delegation, $"项目《{project.Name}》的任务 {task} 被阻塞了，需要你协调（项目 id {project.Id}）。", item.Id, actor, cancellationToken)
+            await WakeAsync(leadId, WakeupSource.Delegation, () => L("projects.wakeBlocked", ("project", project.Name), ("task", Task()), ("id", project.Id)), item.Id, actor, cancellationToken)
                 .ConfigureAwait(false);
             return;
         }
@@ -406,7 +406,7 @@ internal sealed class ProjectWorkflow(IAppDbContext db, IWakeupQueue wakeups, IT
                 await WakeAsync(
                     leadId,
                     WakeupSource.Delegation,
-                    $"项目《{project.Name}》的里程碑「{milestone.Name}」下的任务都已关闭（最后一个是 {task}），请验收并标记里程碑完成（项目 id {project.Id}，里程碑 id {milestoneId}）。",
+                    () => L("projects.wakeMilestoneDone", ("project", project.Name), ("milestone", milestone.Name), ("task", Task()), ("id", project.Id), ("milestoneId", milestoneId)),
                     null,
                     actor,
                     cancellationToken).ConfigureAwait(false);
@@ -419,19 +419,25 @@ internal sealed class ProjectWorkflow(IAppDbContext db, IWakeupQueue wakeups, IT
             await WakeAsync(
                 leadId,
                 WakeupSource.Delegation,
-                $"项目《{project.Name}》的任务都已关闭（最后一个是 {task}），请验收结果，决定是否完成项目（项目 id {project.Id}）。",
+                () => L("projects.wakeProjectDone", ("project", project.Name), ("task", Task()), ("id", project.Id)),
                 null,
                 actor,
                 cancellationToken).ConfigureAwait(false);
         }
     }
 
-    private Task WakeAsync(Guid agentId, WakeupSource source, string reason, Guid? workItemId, Actor actor, CancellationToken cancellationToken)
-        => wakeups.EnqueueAsync(
+    private async Task WakeAsync(Guid agentId, WakeupSource source, Func<string> reason, Guid? workItemId, Actor actor, CancellationToken cancellationToken)
+        => await wakeups.EnqueueAsync(
             agentId,
-            new WakeupItem { Source = source, Reason = reason, WorkItemId = workItemId, RequestedAt = clock.GetUtcNow() },
+            new WakeupItem
+            {
+                Source = source,
+                Reason = await db.SharedTextAsync(tenant.TenantId, reason, cancellationToken).ConfigureAwait(false),
+                WorkItemId = workItemId,
+                RequestedAt = clock.GetUtcNow(),
+            },
             actor,
-            cancellationToken: cancellationToken);
+            cancellationToken: cancellationToken).ConfigureAwait(false);
 
     private static bool IsSelf(Actor actor, Guid agentId) => actor.IsAgent && actor.Id == agentId;
 }

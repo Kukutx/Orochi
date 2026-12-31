@@ -117,14 +117,14 @@ internal sealed class AesGcmSecretProtector : ISecretProtector
         }
         catch (FormatException)
         {
-            throw new InvalidOperationException($"{setting} 不是合法的 Base64。请用 openssl rand -base64 32 生成。");
+            throw new InvalidOperationException($"{setting} is not valid Base64. Create one with openssl rand -base64 32.");
         }
 
-        return key.Length == 32 ? key : throw new InvalidOperationException($"{setting} 必须是 32 字节（Base64 后 44 个字符）。请用 openssl rand -base64 32 生成。");
+        return key.Length == 32 ? key : throw new InvalidOperationException($"{setting} must be 32 bytes (44 characters of Base64). Create one with openssl rand -base64 32.");
     }
 
     private static SecretUnavailableException Unreadable(string name)
-        => new($"密钥 {name} 无法解密：服务器的主密钥可能被更换过（Secrets:MasterKey 或令牌签名密钥），请重新填写它的值。");
+        => new(L("secrets.cannotDecrypt", ("name", name)));
 }
 
 /// <summary>
@@ -146,7 +146,7 @@ internal sealed class SecretsOptionsValidator : IValidateOptions<SecretsOptions>
         {
             if (!Convert.TryFromBase64String(value.Trim(), buffer, out var length) || length != 32)
             {
-                return ValidateOptionsResult.Fail($"{setting} 必须是 32 字节随机数的 Base64（44 个字符），请用 openssl rand -base64 32 生成。");
+                return ValidateOptionsResult.Fail($"{setting} must be 32 random bytes in Base64 (44 characters). Create one with openssl rand -base64 32.");
             }
         }
 

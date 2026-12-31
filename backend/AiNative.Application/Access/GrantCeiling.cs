@@ -20,7 +20,7 @@ public static class GrantCeiling
             .ToList();
         if (beyond.Count > 0)
         {
-            throw new ForbiddenException($"不能授予自己没有的权限：{string.Join("、", beyond)}。", "access.grant_exceeds_own");
+            throw new ForbiddenException(L("access.beyondOwn", ("permissions", Listed(beyond))), "access.grant_exceeds_own");
         }
     }
 

@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using System.Text.Json;
 using AiNative.Contracts.Common;
 using AiNative.Domain.Common;
@@ -80,7 +79,7 @@ public sealed record SaveObjectDefinitionRequest
 
     public string Icon { get; init; } = string.Empty;
 
-    public string TitleLabel { get; init; } = "名称";
+    public string TitleLabel { get; init; } = L("fields.name");
 
     public string NumberPrefix { get; init; } = string.Empty;
 
@@ -178,13 +177,13 @@ public enum ObjectFilterOperator
 
 public sealed record ObjectRecordFilter
 {
-    [Description("字段标识")]
+    [Explained("params.filterField")]
     public required string Field { get; init; }
 
-    [Description("equals 等于、not_equals 不等于、contains 文字包含或多选里有这一项、at_least 不小于、at_most 不大于（数字和日期）、empty 没填、not_empty 已填")]
+    [Explained("params.filterOperator")]
     public ObjectFilterOperator Operator { get; init; }
 
-    [Description("比较的值；empty 和 not_empty 不用给")]
+    [Explained("params.filterValue")]
     public JsonElement? Value { get; init; }
 }
 

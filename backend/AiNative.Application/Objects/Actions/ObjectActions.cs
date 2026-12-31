@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using System.Text.Json;
 using AiNative.Application.Abstractions;
 using AiNative.Application.Actions;
@@ -29,9 +28,9 @@ internal sealed class ObjectRefs(ObjectCatalog objects)
         {
             1 => objects.Touch(matches[0]),
             0 => throw new NotFoundException("object", text, all.Count == 0
-                ? "这个空间还没有业务对象。"
-                : $"没有叫「{text}」的业务对象。可用的有：{string.Join("、", all.Select(d => d.Restricted ? d.Key : $"{d.Name}（{d.Key}）"))}。"),
-            _ => throw new ConflictException("object.ambiguous", $"有 {matches.Count} 个业务对象都叫「{text}」，请改用标识：{string.Join("、", matches.Select(d => d.Key))}。"),
+                ? L("objects.none")
+                : L("objects.noObject", ("name", text), ("objects", Listed(all.Select(d => d.Restricted ? d.Key : L("common.nameAndKey", ("name", d.Name), ("key", d.Key))))))),
+            _ => throw new ConflictException("object.ambiguous", L("objects.ambiguous", ("count", matches.Count), ("name", text), ("keys", Listed(matches.Select(d => d.Key))))),
         };
     }
 
@@ -99,7 +98,7 @@ internal abstract class ObjectAction<TInput, TOutput>(ObjectRefs refs) : Platfor
 
 public sealed class ListObjectTypesInput
 {
-    [Description("只看一个对象：它的标识或名称。不给就列出全部")]
+    [Explained("params.objectOnly")]
     public string? Object { get; init; }
 }
 
@@ -110,9 +109,9 @@ internal sealed class ListObjectTypesAction(IRequestDispatcher dispatcher, Objec
 {
     public override string Key => "objects.list_types";
 
-    public override string Title => "查看业务对象的定义";
+    public override string Title => L("titles.objectsDescribe");
 
-    public override string Description => "列出这个空间自己定义的业务对象（例如设备、租赁单、会员）：标识、用途、字段的标识、类型、选项和是否必填，以及记录数。查询或登记这类数据之前先看它，字段标识和选项以这里为准。限制访问的对象只在 restricted 里列出标识，确实要用时再用 object 参数单独查看。";
+    public override string Description => L("hints.objectsDescribe");
 
     public override string RequiredFeature => ObjectFeatures.View;
 
@@ -134,25 +133,25 @@ internal sealed class ListObjectTypesAction(IRequestDispatcher dispatcher, Objec
 
 public sealed class SearchObjectRecordsInput
 {
-    [Description("业务对象的标识或名称，例如 equipment 或「设备」")]
+    [Explained("params.object")]
     public required string Object { get; init; }
 
-    [Description("关键字，匹配标题和各字段的文字")]
+    [Explained("params.recordSearch")]
     public string? Search { get; init; }
 
-    [Description("按字段过滤，全部满足才算匹配。例如 [{\"field\":\"status\",\"operator\":\"equals\",\"value\":\"维修中\"}]；关联字段的值是对方记录的 ID")]
+    [Explained("params.recordFilters")]
     public IReadOnlyList<ObjectRecordFilter>? Filters { get; init; }
 
-    [Description("排序依据：title、created_at、updated_at 或字段标识，默认按新建时间")]
+    [Explained("params.recordSort")]
     public string? SortBy { get; init; }
 
-    [Description("从大到小、从新到旧排序，默认 true")]
+    [Explained("params.descending")]
     public bool Descending { get; init; } = true;
 
-    [Description("第几页，从 1 开始")]
+    [Explained("params.page")]
     public int Page { get; init; } = 1;
 
-    [Description("每页条数，默认 20，最多 100。结果里的 total 是总数")]
+    [Explained("params.pageSize")]
     public int PageSize { get; init; } = 20;
 }
 
@@ -160,9 +159,9 @@ internal sealed class SearchObjectRecordsAction(IRequestDispatcher dispatcher, O
 {
     public override string Key => "objects.search_records";
 
-    public override string Title => "查询业务对象的记录";
+    public override string Title => L("titles.objectsQuery");
 
-    public override string Description => "按关键字和字段条件查询某个业务对象的记录，支持排序和分页；只想知道有多少条时看返回的 total。登记新记录之前先查一下，避免重复。";
+    public override string Description => L("hints.objectsQuery");
 
     public override string RequiredFeature => ObjectFeatures.View;
 
@@ -187,10 +186,10 @@ internal sealed class SearchObjectRecordsAction(IRequestDispatcher dispatcher, O
 
 public sealed class GetObjectRecordInput
 {
-    [Description("业务对象的标识或名称")]
+    [Explained("params.objectName")]
     public required string Object { get; init; }
 
-    [Description("记录 ID")]
+    [Explained("params.recordId")]
     public required Guid RecordId { get; init; }
 }
 
@@ -198,9 +197,9 @@ internal sealed class GetObjectRecordAction(IRequestDispatcher dispatcher, Objec
 {
     public override string Key => "objects.get_record";
 
-    public override string Title => "查看业务对象的一条记录";
+    public override string Title => L("titles.objectsGet");
 
-    public override string Description => "查看一条记录的全部字段；links 里是关联字段对应的名称。";
+    public override string Description => L("hints.objectsGet");
 
     public override string RequiredFeature => ObjectFeatures.View;
 
@@ -215,10 +214,10 @@ internal sealed class GetObjectRecordAction(IRequestDispatcher dispatcher, Objec
 
 public sealed class FindObjectLinksInput
 {
-    [Description("关联目标，即字段定义里的 linkTarget，例如 crm_company、member、object.equipment")]
+    [Explained("params.linkTarget")]
     public required string Target { get; init; }
 
-    [Description("名称的一部分；不给就返回最近的一些")]
+    [Explained("params.linkSearch")]
     public string? Search { get; init; }
 }
 
@@ -226,9 +225,9 @@ internal sealed class FindObjectLinksAction(IRequestDispatcher dispatcher, Objec
 {
     public override string Key => "objects.find_links";
 
-    public override string Title => "查找可以关联的记录";
+    public override string Title => L("titles.objectsTargets");
 
-    public override string Description => "填写关联字段之前，用名称找到对方记录的 ID。";
+    public override string Description => L("hints.objectsTargets");
 
     public override string RequiredFeature => ObjectFeatures.View;
 
@@ -240,13 +239,13 @@ internal sealed class FindObjectLinksAction(IRequestDispatcher dispatcher, Objec
 
 public sealed class CreateObjectRecordInput
 {
-    [Description("业务对象的标识或名称")]
+    [Explained("params.objectName")]
     public required string Object { get; init; }
 
-    [Description("标题；对象设置了自动编号（numberPrefix 不为空）时可以不给")]
+    [Explained("params.recordTitle")]
     public string? Title { get; init; }
 
-    [Description("字段的值，键是字段标识。日期写 yyyy-MM-dd，单选写选项原文，多选写选项数组，是否写 true 或 false，关联写对方记录的 ID（用 objects.find_links 查）")]
+    [Explained("params.recordValues")]
     public Dictionary<string, JsonElement>? Values { get; init; }
 }
 
@@ -254,9 +253,9 @@ internal sealed class CreateObjectRecordAction(IRequestDispatcher dispatcher, Ob
 {
     public override string Key => "objects.create_record";
 
-    public override string Title => "新建业务对象的记录";
+    public override string Title => L("titles.objectsCreate");
 
-    public override string Description => "登记一条业务对象的记录。字段标识、选项和必填项以 objects.list_types 为准。";
+    public override string Description => L("hints.objectsCreate");
 
     public override string RequiredFeature => ObjectFeatures.Manage;
 
@@ -271,16 +270,16 @@ internal sealed class CreateObjectRecordAction(IRequestDispatcher dispatcher, Ob
 
 public sealed class UpdateObjectRecordInput
 {
-    [Description("业务对象的标识或名称")]
+    [Explained("params.objectName")]
     public required string Object { get; init; }
 
-    [Description("记录 ID")]
+    [Explained("params.recordId")]
     public required Guid RecordId { get; init; }
 
-    [Description("新标题；不给就不改")]
+    [Explained("params.recordTitleKeep")]
     public string? Title { get; init; }
 
-    [Description("只给要改的字段，写法同新建；值为 null 表示清空")]
+    [Explained("params.recordValuesKeep")]
     public Dictionary<string, JsonElement>? Values { get; init; }
 }
 
@@ -288,9 +287,9 @@ internal sealed class UpdateObjectRecordAction(IRequestDispatcher dispatcher, Ob
 {
     public override string Key => "objects.update_record";
 
-    public override string Title => "修改业务对象的记录";
+    public override string Title => L("titles.objectsUpdate");
 
-    public override string Description => "修改一条记录，只改给出的字段，其余保持不变。";
+    public override string Description => L("hints.objectsUpdate");
 
     public override string RequiredFeature => ObjectFeatures.Manage;
 
@@ -317,10 +316,10 @@ internal sealed class UpdateObjectRecordAction(IRequestDispatcher dispatcher, Ob
 
 public sealed class DeleteObjectRecordInput
 {
-    [Description("业务对象的标识或名称")]
+    [Explained("params.objectName")]
     public required string Object { get; init; }
 
-    [Description("记录 ID")]
+    [Explained("params.recordId")]
     public required Guid RecordId { get; init; }
 }
 
@@ -328,9 +327,9 @@ internal sealed class DeleteObjectRecordAction(IRequestDispatcher dispatcher, Ob
 {
     public override string Key => "objects.delete_record";
 
-    public override string Title => "删除业务对象的记录";
+    public override string Title => L("titles.objectsDelete");
 
-    public override string Description => "永久删除一条记录，不能恢复。录错或重复时才用；业务上结束了应该改状态而不是删除。";
+    public override string Description => L("hints.objectsDelete");
 
     public override string RequiredFeature => ObjectFeatures.Manage;
 
@@ -345,49 +344,49 @@ internal sealed class DeleteObjectRecordAction(IRequestDispatcher dispatcher, Ob
 
 public sealed class DefineObjectField
 {
-    [Description("字段标识：小写英文字母开头，只含小写字母、数字、下划线，例如 daily_rate。已有字段用它的标识来修改")]
+    [Explained("params.fieldKey")]
     public required string Key { get; init; }
 
-    [Description("字段名称，例如「日租金」")]
+    [Explained("params.fieldLabel")]
     public required string Label { get; init; }
 
-    [Description("text 一行文字、long_text 多行文字、number 数字、date 日期、select 单选、multi_select 多选、checkbox 是否、link 关联另一条记录。创建后不能改；修改已有字段时可以不给")]
+    [Explained("params.fieldType")]
     public CustomFieldType? Type { get; init; }
 
-    [Description("单选、多选的全部选项。修改已有字段时要给完整的列表，不能少掉原有的选项")]
+    [Explained("params.fieldOptions")]
     public IReadOnlyList<string>? Options { get; init; }
 
-    [Description("是否必填；修改已有字段时不给就不改，新字段默认 false")]
+    [Explained("params.fieldRequired")]
     public bool? Required { get; init; }
 
-    [Description("填写说明，可以不给")]
+    [Explained("params.fieldHint")]
     public string? Description { get; init; }
 
-    [Description("关联字段指向哪类记录：member 成员、crm_company 客户、crm_contact 联系人、crm_deal 商机、erp_product 产品、project 项目，或 object.对象标识")]
+    [Explained("params.fieldLink")]
     public string? LinkTarget { get; init; }
 
-    [Description("在列表里显示成一列；修改已有字段时不给就不改，新字段默认 true。备注这类长内容给 false")]
+    [Explained("params.fieldInList")]
     public bool? ShowInList { get; init; }
 }
 
 public sealed class DefineObjectInput
 {
-    [Description("对象标识：小写英文字母开头，例如 equipment、rental_order。已有对象用它的标识来修改")]
+    [Explained("params.objectKey")]
     public required string Key { get; init; }
 
-    [Description("对象名称，例如「设备」。新建时必填，修改时不给就不改")]
+    [Explained("params.objectLabel")]
     public string? Name { get; init; }
 
-    [Description("这类数据是什么、怎么用")]
+    [Explained("params.objectPurpose")]
     public string? Description { get; init; }
 
-    [Description("每条记录标题那一栏叫什么，例如「设备名称」「单号」")]
+    [Explained("params.titleLabel")]
     public string? TitleLabel { get; init; }
 
-    [Description("需要自动编号时给前缀，例如 ZL 得到 ZL-0001；单据类建议设置")]
+    [Explained("params.numberPrefix")]
     public string? NumberPrefix { get; init; }
 
-    [Description("要新增或修改的字段。没提到的已有字段保持不变")]
+    [Explained("params.objectFields")]
     public IReadOnlyList<DefineObjectField>? Fields { get; init; }
 }
 
@@ -395,9 +394,9 @@ internal sealed class DefineObjectAction(IRequestDispatcher dispatcher, ObjectRe
 {
     public override string Key => "objects.define";
 
-    public override string Title => "定义业务对象";
+    public override string Title => L("titles.objectsDefine");
 
-    public override string Description => "新建一个业务对象，或给已有的对象增加、修改字段。用户描述了一类平台里还没有的业务数据（例如“我们出租设备，要登记每台设备和每次租赁”）时用它；先用 objects.list_types 看看是不是已经有了。只增加和修改，不会删除字段和数据，删除要由人在界面上做。";
+    public override string Description => L("hints.objectsDefine");
 
     public override string RequiredFeature => ObjectFeatures.Configure;
 
@@ -442,7 +441,7 @@ internal sealed class DefineObjectAction(IRequestDispatcher dispatcher, ObjectRe
             var dropped = existing.Options.Where(o => !item.Options.Contains(o, StringComparer.OrdinalIgnoreCase)).ToList();
             if (dropped.Count > 0)
             {
-                throw new ConflictException("object.option_removal", $"「{field.Label}」不能去掉已有的选项：{string.Join("、", dropped)}。这会清掉记录里的值，请让人在界面上修改。");
+                throw new ConflictException("object.option_removal", L("objects.optionsRemoved", ("field", field.Label), ("options", Listed(dropped))));
             }
 
             fields[index] = item;
@@ -454,7 +453,7 @@ internal sealed class DefineObjectAction(IRequestDispatcher dispatcher, ObjectRe
             Name = input.Name ?? current?.Name ?? string.Empty,
             Description = input.Description ?? current?.Description ?? string.Empty,
             Icon = current?.Icon ?? string.Empty,
-            TitleLabel = input.TitleLabel ?? current?.TitleLabel ?? "名称",
+            TitleLabel = input.TitleLabel ?? current?.TitleLabel ?? L("fields.name"),
             NumberPrefix = input.NumberPrefix ?? current?.NumberPrefix ?? string.Empty,
             Fields = fields,
             ExpectedUpdatedAt = current?.UpdatedAt,

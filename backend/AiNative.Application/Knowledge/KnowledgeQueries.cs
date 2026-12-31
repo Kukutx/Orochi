@@ -131,10 +131,10 @@ internal static class KnowledgeHitMapping
             {
                 var title = memory.Scope switch
                 {
-                    MemoryScope.Tenant => "共享记忆",
-                    _ when memory.OwnerId == tenant.Actor.Id => "我的记忆",
-                    MemoryScope.Agent => "智能体记忆",
-                    _ => "成员记忆",
+                    MemoryScope.Tenant => L("knowledge.sharedMemory"),
+                    _ when memory.OwnerId == tenant.Actor.Id => L("knowledge.myMemory"),
+                    MemoryScope.Agent => L("knowledge.agentMemory"),
+                    _ => L("knowledge.memberMemory"),
                 };
                 result.Add(new KnowledgeHitDto(hit.SourceKind, hit.SourceId, title, hit.Seq, hit.Content, Math.Round(hit.Score, 6),
                     hit.SemanticMatch, hit.KeywordMatch, memory.Scope, memory.CreatedAt));

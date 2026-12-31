@@ -11,16 +11,16 @@ namespace AiNative.Application.Agents;
 
 internal static class RunDimensions
 {
-    public static readonly MetricDimension Agent = new("agent", "智能体", Features.Agents.View);
+    public static MetricDimension Agent => new("agent", L("common.agent"), Features.Agents.View);
 
-    public static readonly IReadOnlyDictionary<string, string> StatusNames = new Dictionary<string, string>
+    public static IReadOnlyDictionary<string, string> StatusNames => new Dictionary<string, string>
     {
-        [nameof(RunStatus.Queued)] = "排队中",
-        [nameof(RunStatus.Running)] = "执行中",
-        [nameof(RunStatus.Succeeded)] = "成功",
-        [nameof(RunStatus.Failed)] = "失败",
-        [nameof(RunStatus.Cancelled)] = "已取消",
-        [nameof(RunStatus.TimedOut)] = "超时",
+        [nameof(RunStatus.Queued)] = L("runs.queued"),
+        [nameof(RunStatus.Running)] = L("runs.running"),
+        [nameof(RunStatus.Succeeded)] = L("runs.succeeded"),
+        [nameof(RunStatus.Failed)] = L("runs.failed"),
+        [nameof(RunStatus.Cancelled)] = L("runs.cancelled"),
+        [nameof(RunStatus.TimedOut)] = L("runs.timedOut"),
     };
 }
 
@@ -30,15 +30,15 @@ internal sealed class AgentRunsMetric(IAppDbContext db, MetricLabels labels) : P
 
     public override string ModuleKey => AgentsModuleKeys.Agents;
 
-    public override string Name => "智能体执行次数";
+    public override string Name => L("metrics.agentRuns");
 
-    public override string Description => "按开始排队的时间统计智能体的执行（每次被唤醒处理工作算一次）。";
+    public override string Description => L("hints.metricAgentRuns");
 
     public override string RequiredFeature => Features.Runs.View;
 
     public override MetricUnit Unit => MetricUnit.Count;
 
-    public override IReadOnlyList<MetricDimension> Dimensions { get; } = [RunDimensions.Agent, new("status", "结果")];
+    public override IReadOnlyList<MetricDimension> Dimensions => [RunDimensions.Agent, new("status", L("metrics.outcome"))];
 
     public override Task<IReadOnlyList<MetricSample>> SampleAsync(MetricScope scope, CancellationToken cancellationToken)
     {
@@ -62,9 +62,9 @@ internal sealed class AgentRunSuccessRateMetric(IAppDbContext db, MetricLabels l
 
     public override string ModuleKey => AgentsModuleKeys.Agents;
 
-    public override string Name => "执行成功率";
+    public override string Name => L("metrics.agentSuccessRate");
 
-    public override string Description => "已结束的执行中成功的比例：成功 ÷（成功 + 失败 + 超时），手动取消的不计入；按开始排队的时间统计。";
+    public override string Description => L("hints.metricAgentSuccess");
 
     public override string RequiredFeature => Features.Runs.View;
 
@@ -72,7 +72,7 @@ internal sealed class AgentRunSuccessRateMetric(IAppDbContext db, MetricLabels l
 
     public override bool IsRatio => true;
 
-    public override IReadOnlyList<MetricDimension> Dimensions { get; } = [RunDimensions.Agent];
+    public override IReadOnlyList<MetricDimension> Dimensions => [RunDimensions.Agent];
 
     public override Task<IReadOnlyList<MetricSample>> SampleAsync(MetricScope scope, CancellationToken cancellationToken)
     {
@@ -91,18 +91,18 @@ internal sealed class AgentRunSuccessRateMetric(IAppDbContext db, MetricLabels l
 
 internal static class UsageDimensions
 {
-    public static readonly IReadOnlyList<MetricDimension> All =
+    public static IReadOnlyList<MetricDimension> All =>
     [
-        new("actor", "使用者", EmptyLabel: "系统"),
-        new("model", "模型"),
-        new("source", "来源"),
+        new("actor", L("metrics.usedBy"), EmptyLabel: L("common.system")),
+        new("model", L("metrics.model")),
+        new("source", L("metrics.source")),
     ];
 
-    public static readonly IReadOnlyDictionary<string, string> SourceNames = new Dictionary<string, string>
+    public static IReadOnlyDictionary<string, string> SourceNames => new Dictionary<string, string>
     {
-        ["run"] = "智能体执行",
-        ["chat"] = "对话",
-        ["other"] = "其他（工作流、索引等）",
+        ["run"] = L("metrics.sourceAgentRuns"),
+        ["chat"] = L("metrics.sourceChat"),
+        ["other"] = L("metrics.sourceOther"),
     };
 
     public static Task<IReadOnlyDictionary<string, string>> LabelsAsync(MetricLabels labels, string dimension, IReadOnlyCollection<string> keys, CancellationToken cancellationToken) => dimension switch
@@ -119,9 +119,9 @@ internal sealed class AiCostMetric(IAppDbContext db, MetricLabels labels) : Plat
 
     public override string ModuleKey => PlatformCoreModule.ModuleKey;
 
-    public override string Name => "AI 花费";
+    public override string Name => L("metrics.aiCost");
 
-    public override string Description => "按发生时间统计调用模型的花费（美元，按价格表估算），包括智能体执行、对话和工作流里的模型步骤。";
+    public override string Description => L("hints.metricAiCost");
 
     public override string RequiredFeature => Features.Platform.UsageView;
 
@@ -152,9 +152,9 @@ internal sealed class AiTokensMetric(IAppDbContext db, MetricLabels labels) : Pl
 
     public override string ModuleKey => PlatformCoreModule.ModuleKey;
 
-    public override string Name => "令牌用量";
+    public override string Name => L("metrics.tokens");
 
-    public override string Description => "按发生时间统计模型的输入与输出令牌（token）总数。";
+    public override string Description => L("hints.metricTokens");
 
     public override string RequiredFeature => Features.Platform.UsageView;
 

@@ -20,7 +20,6 @@ internal sealed class WorkflowRunRecovery(
     ILogger<WorkflowRunRecovery> logger)
 {
     internal const int MaxInterruptions = 3;
-    private const string ExhaustedError = "运行多次意外中断，已停止。请查看服务日志排查后重新运行。";
 
     private readonly TimeSpan _instanceTimeout = cluster.Value.InstanceTimeout;
 
@@ -42,9 +41,10 @@ internal sealed class WorkflowRunRecovery(
         var now = clock.GetUtcNow();
 
         // 判断条件与智能体运行相同：执行实例已失联（或没有记录），或者记在本实例名下却不在执行表里。
+        var reasons = JsonByLanguage("workflows.interrupted");
         var exhausted = await db.Database.SqlQuery<Guid>($"""
             UPDATE workflow_runs r
-            SET status = 'Failed', error = {ExhaustedError}, finished_at = {now}, updated_at = {now}, interruption_count = r.interruption_count + 1
+            SET status = 'Failed', error = ({reasons}::jsonb) ->> (SELECT language FROM tenants WHERE id = r.tenant_id), finished_at = {now}, updated_at = {now}, interruption_count = r.interruption_count + 1
             WHERE r.status = 'Running'
               AND r.interruption_count + 1 >= {MaxInterruptions}
               AND (r.executor_id IS NULL
@@ -71,7 +71,7 @@ internal sealed class WorkflowRunRecovery(
                 .Where(x => exhausted.Contains(x.RunId) && (x.Status == WorkflowStepStatus.Running || x.Status == WorkflowStepStatus.Waiting))
                 .ExecuteUpdateAsync(s => s
                     .SetProperty(x => x.Status, WorkflowStepStatus.Failed)
-                    .SetProperty(x => x.Error, ExhaustedError)
+                    .SetProperty(x => x.Error, x => db.WorkflowRuns.IgnoreQueryFilters().Where(r => r.Id == x.RunId).Select(r => r.Error).First())
                     .SetProperty(x => x.FinishedAt, now)
                     .SetProperty(x => x.UpdatedAt, now), cancellationToken)
                 .ConfigureAwait(false);

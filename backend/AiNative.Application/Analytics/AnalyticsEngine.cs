@@ -109,7 +109,7 @@ public sealed class AnalyticsEngine(MetricCatalog catalog, TenantCalendar calend
         var tenantZone = await calendar.ZoneAsync(cancellationToken).ConfigureAwait(false);
         var zoneId = string.IsNullOrWhiteSpace(timeZone)
             ? tenantZone.Id
-            : TimeZones.Normalize(timeZone) ?? throw Invalid("timeZone", "无法识别的时区，请使用 IANA 名称，例如 Asia/Shanghai。");
+            : TimeZones.Normalize(timeZone) ?? throw Invalid("timeZone", L("analytics.badTimeZone"));
         var zone = TimeZones.Find(zoneId)!;
         var today = TimeZones.DateIn(clock.GetUtcNow(), zone);
         if (from is not null || to is not null)
@@ -118,7 +118,7 @@ public sealed class AnalyticsEngine(MetricCatalog catalog, TenantCalendar calend
             var start = from ?? end.AddDays(-29);
             if (start > end)
             {
-                throw Invalid("from", "开始日期不能晚于结束日期。");
+                throw Invalid("from", L("analytics.fromAfterTo"));
             }
 
             return (zoneId, new AnalyticsPeriod(start, end), null);
@@ -137,14 +137,14 @@ public sealed class AnalyticsEngine(MetricCatalog catalog, TenantCalendar calend
             var dimensions = await catalog.DimensionsAsync(metric, cancellationToken).ConfigureAwait(false);
             dimension = dimensions.FirstOrDefault(d => d.Key == request.Breakdown.Trim())
                         ?? throw Invalid("breakdown", dimensions.Count == 0
-                            ? $"「{metric.Name}」不支持拆分。"
-                            : $"「{metric.Name}」可以按这些维度拆分：{string.Join("、", dimensions.Select(d => $"{d.Key}（{d.Name}）"))}。");
+                            ? L("analytics.noBreakdown", ("metric", metric.Name))
+                            : L("analytics.breakdowns", ("metric", metric.Name), ("dimensions", Listed(dimensions.Select(d => L("common.nameAndKey", ("name", d.Key), ("key", d.Name)))))));
         }
 
         var (zoneId, period, range) = await ResolvePeriodAsync(request.From, request.To, request.Range, request.TimeZone, cancellationToken).ConfigureAwait(false);
         if (period.Days > MaxDays(request.Interval))
         {
-            throw Invalid("to", $"按{IntervalName(request.Interval)}统计时区间最长 {MaxDays(request.Interval)} 天，请缩短区间或改用更粗的粒度。");
+            throw Invalid("to", L("analytics.rangeTooLong", ("interval", IntervalName(request.Interval)), ("days", MaxDays(request.Interval))));
         }
 
         var zone = TimeZones.Find(zoneId)!;
@@ -239,13 +239,13 @@ public sealed class AnalyticsEngine(MetricCatalog catalog, TenantCalendar calend
 
         var series = top.Select(g => new MetricSeriesDto(
                 g.Key.Length == 0 ? string.Empty : g.Key,
-                g.Key.Length == 0 ? dimension.EmptyLabel : labels.GetValueOrDefault(g.Key) ?? "已删除",
+                g.Key.Length == 0 ? dimension.EmptyLabel ?? L("common.unspecified") : labels.GetValueOrDefault(g.Key) ?? L("common.deleted"),
                 Total(g.Samples, metric.IsRatio),
                 Points(g.Samples, buckets, period, interval, metric.IsRatio)))
             .ToList();
         if (rest.Count > 0)
         {
-            series.Add(new MetricSeriesDto(OtherGroup, "其他", Total(rest, metric.IsRatio), Points(rest, buckets, period, interval, metric.IsRatio)));
+            series.Add(new MetricSeriesDto(OtherGroup, L("common.other"), Total(rest, metric.IsRatio), Points(rest, buckets, period, interval, metric.IsRatio)));
         }
 
         return series;
@@ -279,9 +279,9 @@ public sealed class AnalyticsEngine(MetricCatalog catalog, TenantCalendar calend
 
     private static string IntervalName(AnalyticsInterval interval) => interval switch
     {
-        AnalyticsInterval.Week => "周",
-        AnalyticsInterval.Month => "月",
-        _ => "天",
+        AnalyticsInterval.Week => L("analytics.week"),
+        AnalyticsInterval.Month => L("analytics.month"),
+        _ => L("analytics.day"),
     };
 
     private static ValidationFailedException Invalid(string field, string message)

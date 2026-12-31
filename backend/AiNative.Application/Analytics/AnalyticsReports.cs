@@ -32,12 +32,12 @@ public sealed class SaveAnalyticsReportRequestValidator : AbstractValidator<Save
 {
     public SaveAnalyticsReportRequestValidator()
     {
-        RuleFor(x => x.Name).NotEmpty().WithMessage("请填写报表名称。").Text(100, "名称");
-        RuleFor(x => x.Description).Text(1_000, "说明");
-        RuleFor(x => x.Metric).NotEmpty().WithMessage("请选择指标。").MaximumLength(64);
+        RuleFor(x => x.Name).NotEmpty().WithMessage(_ => L("analytics.reportNameMissing")).Text(100, "fields.name");
+        RuleFor(x => x.Description).Text(1_000, "fields.description");
+        RuleFor(x => x.Metric).NotEmpty().WithMessage(_ => L("analytics.chooseMetric")).MaximumLength(64);
         RuleFor(x => x.Breakdown).MaximumLength(32);
         RuleFor(x => x.Currency!).Matches("^[A-Za-z]{3}$").When(x => !string.IsNullOrWhiteSpace(x.Currency))
-            .WithMessage("货币用三位字母代码，例如 CNY。");
+            .WithMessage(_ => L("validation.currency"));
         RuleFor(x => x.Range).IsInEnum();
         RuleFor(x => x.Interval).IsInEnum();
         RuleFor(x => x.Chart).IsInEnum();
@@ -58,8 +58,8 @@ public sealed class ReorderAnalyticsReportsCommandValidator : AbstractValidator<
 {
     public ReorderAnalyticsReportsCommandValidator()
     {
-        RuleFor(x => x.Ids).NotEmpty().Must(ids => ids.Count <= 200).WithMessage("一次最多排序 200 个报表。")
-            .Must(ids => ids.Distinct().Count() == ids.Count).WithMessage("报表不能重复。");
+        RuleFor(x => x.Ids).NotEmpty().Must(ids => ids.Count <= 200).WithMessage(_ => L("analytics.reorderMax"))
+            .Must(ids => ids.Distinct().Count() == ids.Count).WithMessage(_ => L("analytics.reportTwice"));
     }
 }
 
@@ -115,7 +115,7 @@ internal sealed class AnalyticsReportHandlers(
         if (request.Request.ExpectedUpdatedAt is { } expected)
         {
             await OptimisticConcurrency.EnsureUnchangedAsync(
-                db.AnalyticsReports, report.Id, expected, now, "analytics_report.modified", "报表刚被其他人修改过，已刷新为最新内容，请确认后再保存。", cancellationToken)
+                db.AnalyticsReports, report.Id, expected, now, "analytics_report.modified", L("conflict.report"), cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -176,7 +176,7 @@ internal sealed class AnalyticsReportHandlers(
         {
             throw new ValidationFailedException(new Dictionary<string, string[]>
             {
-                ["breakdown"] = [dimensions.Count == 0 ? $"「{metric.Name}」不支持拆分。" : $"「{metric.Name}」可以按这些维度拆分：{string.Join("、", dimensions.Select(d => d.Name))}。"],
+                ["breakdown"] = [dimensions.Count == 0 ? L("analytics.noBreakdown", ("metric", metric.Name)) : L("analytics.breakdowns", ("metric", metric.Name), ("dimensions", Listed(dimensions.Select(d => d.Name))))],
             });
         }
     }

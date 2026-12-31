@@ -342,7 +342,7 @@ internal static class CrmValidation
 
     public static void Tags<T>(this AbstractValidator<T> validator, System.Linq.Expressions.Expression<Func<T, IEnumerable<string>>> tags)
     {
-        validator.RuleFor(tags).Must(t => t.Count() <= MaxTags).WithMessage($"标签最多 {MaxTags} 个。").OverridePropertyName("tags");
-        validator.RuleForEach(tags).MaximumLength(30).WithMessage("单个标签最多 30 个字。").OverridePropertyName("tags");
+        validator.RuleFor(tags).Must(t => t.Count() <= MaxTags).WithMessage(_ => L("validation.tagsMax", ("max", MaxTags))).OverridePropertyName("tags");
+        validator.RuleForEach(tags).MaximumLength(30).WithMessage(_ => L("validation.tagTooLong")).OverridePropertyName("tags");
     }
 }

@@ -27,18 +27,18 @@ internal sealed class AuthorizationBehavior<TRequest, TResponse>(ITenantContext 
         {
             if (!tenant.HasTenant)
             {
-                throw new UnauthorizedException("当前操作需要登录到某个空间。");
+                throw new UnauthorizedException(L("access.signInNeeded"));
             }
 
             foreach (var feature in RequiredFeatures)
             {
                 // 声明了没有登记的权限键是代码错误（多半是拼写），直接报错，而不是悄悄跳过模块检查。
                 var moduleKey = (catalog.FindFeature(feature)
-                                 ?? throw new InvalidOperationException($"{typeof(TRequest).Name} 声明的权限 {feature} 没有在任何模块中登记。")).ModuleKey;
+                                 ?? throw new InvalidOperationException($"No module declares the permission {feature} that {typeof(TRequest).Name} asks for.")).ModuleKey;
                 tenant.Demand(feature);
                 if (!await modules.IsEnabledAsync(moduleKey, cancellationToken).ConfigureAwait(false))
                 {
-                    throw new ForbiddenException($"模块 {moduleKey} 未在当前空间启用。");
+                    throw new ForbiddenException(L("modules.off", ("module", moduleKey)));
                 }
             }
         }

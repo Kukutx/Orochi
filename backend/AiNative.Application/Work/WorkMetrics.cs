@@ -13,18 +13,18 @@ internal static class WorkDimensions
     /// <summary>
     /// 按项目拆分会显示项目名称，所以还要求能看项目、项目管理模块已启用。
     /// </summary>
-    public static readonly MetricDimension Project = new("project", "项目", ProjectFeatures.View, ProjectsModule.ModuleKey, "不属于项目");
+    public static MetricDimension Project => new("project", L("links.project"), ProjectFeatures.View, ProjectsModule.ModuleKey, L("metrics.noProject"));
 
-    public static readonly MetricDimension Agent = new("agent", "负责的智能体", Features.Agents.View, EmptyLabel: "未指派智能体");
+    public static MetricDimension Agent => new("agent", L("metrics.assignedAgent"), Features.Agents.View, EmptyLabel: L("metrics.noAgent"));
 
-    public static readonly MetricDimension Priority = new("priority", "优先级");
+    public static MetricDimension Priority => new("priority", L("params.priority"));
 
-    public static readonly IReadOnlyDictionary<string, string> PriorityNames = new Dictionary<string, string>
+    public static IReadOnlyDictionary<string, string> PriorityNames => new Dictionary<string, string>
     {
-        [nameof(WorkItemPriority.Low)] = "低",
-        [nameof(WorkItemPriority.Medium)] = "中",
-        [nameof(WorkItemPriority.High)] = "高",
-        [nameof(WorkItemPriority.Urgent)] = "紧急",
+        [nameof(WorkItemPriority.Low)] = L("priority.low"),
+        [nameof(WorkItemPriority.Medium)] = L("priority.medium"),
+        [nameof(WorkItemPriority.High)] = L("priority.high"),
+        [nameof(WorkItemPriority.Urgent)] = L("priority.urgent"),
     };
 
     public static Task<IReadOnlyDictionary<string, string>> LabelsAsync(MetricLabels labels, string dimension, IReadOnlyCollection<string> keys, CancellationToken cancellationToken) => dimension switch
@@ -41,15 +41,15 @@ internal sealed class TasksCreatedMetric(IAppDbContext db, MetricLabels labels) 
 
     public override string ModuleKey => AgentsModuleKeys.Agents;
 
-    public override string Name => "新建任务";
+    public override string Name => L("metrics.newTasks");
 
-    public override string Description => "按创建时间统计新建的任务数量（含子任务，人、智能体和工作流建的都算）。";
+    public override string Description => L("hints.metricNewTasks");
 
     public override string RequiredFeature => Features.Tasks.View;
 
     public override MetricUnit Unit => MetricUnit.Count;
 
-    public override IReadOnlyList<MetricDimension> Dimensions { get; } = [WorkDimensions.Project, WorkDimensions.Agent, WorkDimensions.Priority];
+    public override IReadOnlyList<MetricDimension> Dimensions => [WorkDimensions.Project, WorkDimensions.Agent, WorkDimensions.Priority];
 
     public override Task<IReadOnlyList<MetricSample>> SampleAsync(MetricScope scope, CancellationToken cancellationToken)
     {
@@ -74,15 +74,15 @@ internal sealed class TasksCompletedMetric(IAppDbContext db, MetricLabels labels
 
     public override string ModuleKey => AgentsModuleKeys.Agents;
 
-    public override string Name => "完成任务";
+    public override string Name => L("metrics.doneTasks");
 
-    public override string Description => "按完成时间统计状态为已完成的任务数量（含子任务），已取消的不算。";
+    public override string Description => L("hints.metricDoneTasks");
 
     public override string RequiredFeature => Features.Tasks.View;
 
     public override MetricUnit Unit => MetricUnit.Count;
 
-    public override IReadOnlyList<MetricDimension> Dimensions { get; } = [WorkDimensions.Project, WorkDimensions.Agent, WorkDimensions.Priority];
+    public override IReadOnlyList<MetricDimension> Dimensions => [WorkDimensions.Project, WorkDimensions.Agent, WorkDimensions.Priority];
 
     public override Task<IReadOnlyList<MetricSample>> SampleAsync(MetricScope scope, CancellationToken cancellationToken)
     {

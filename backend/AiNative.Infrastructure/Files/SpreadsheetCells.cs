@@ -38,7 +38,7 @@ internal sealed class SpreadsheetCells
                 continue;
             }
 
-            yield return (sheet.Name?.Value ?? $"工作表 {index}", part);
+            yield return (sheet.Name?.Value ?? L("files.sheet", ("number", index)), part);
         }
     }
 
@@ -161,7 +161,7 @@ internal sealed class SpreadsheetCells
         }
 
         var text = plain.ToString();
-        return text.Contains('y') || text.Contains('d') || text.Contains("年", StringComparison.Ordinal) || (text.Contains('m') && text.Contains('h'));
+        return text.Contains('y') || text.Contains('d') || text.Contains("年", StringComparison.Ordinal) || (text.Contains('m') && text.Contains('h')); // i18n-ignore: part of a number format in a file
     }
 
     /// <summary>

@@ -12,7 +12,7 @@ namespace AiNative.Application.Analytics;
 /// 拆分维度。RequiredFeature 不为空时，查看者还要有这个权限才能按它拆分（例如按项目拆分任务要能看项目），
 /// 维度所属的模块没启用时也不可用。
 /// </summary>
-public sealed record MetricDimension(string Key, string Name, string? RequiredFeature = null, string? ModuleKey = null, string EmptyLabel = "未指定");
+public sealed record MetricDimension(string Key, string Name, string? RequiredFeature = null, string? ModuleKey = null, string? EmptyLabel = null);
 
 /// <summary>
 /// 一次采样的范围：起止时刻（UTC，左闭右开）、按哪个时区分天、按哪个维度分组。
@@ -183,7 +183,7 @@ public sealed class MetricLabels(IAppDbContext db)
         var names = new Dictionary<string, string>(users);
         foreach (var (key, name) in agents)
         {
-            names[key] = $"{name}（智能体）";
+            names[key] = L("common.agentNamed", ("name", name));
         }
 
         return names;
@@ -227,7 +227,7 @@ public sealed class MetricLabels(IAppDbContext db)
                 .ToListAsync(cancellationToken).ConfigureAwait(false);
             foreach (var workflow in deleted)
             {
-                names[workflow.Id.ToString()] = $"{workflow.Name}（已删除）";
+                names[workflow.Id.ToString()] = L("common.deletedNamed", ("name", workflow.Name));
             }
         }
 
@@ -262,7 +262,7 @@ public sealed class MetricCatalog(IEnumerable<IPlatformMetric> metrics, ITenantC
     {
         var metric = Find(key) ?? throw new NotFoundException("metric", key);
         var enabled = await modules.GetEnabledAsync(cancellationToken).ConfigureAwait(false);
-        return Visible(metric, enabled) ? metric : throw new ForbiddenException($"没有查看「{metric.Name}」的权限，或它所属的模块没有启用。");
+        return Visible(metric, enabled) ? metric : throw new ForbiddenException(L("analytics.metricForbidden", ("metric", metric.Name)));
     }
 
     public async Task<IReadOnlyList<MetricDimension>> DimensionsAsync(IPlatformMetric metric, CancellationToken cancellationToken)

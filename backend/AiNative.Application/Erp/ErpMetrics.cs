@@ -11,19 +11,19 @@ internal sealed class SalesShippedMetric(IAppDbContext db, MetricLabels labels) 
 
     public override string ModuleKey => ErpModule.ModuleKey;
 
-    public override string Name => "发货金额";
+    public override string Name => L("metrics.shippedAmount");
 
-    public override string Description => "按每次发货的时间统计发货金额（分批发货按每批实际发出的数量），客户退货在退货当天冲减；不同货币分开统计。";
+    public override string Description => L("hints.metricShipped");
 
     public override string RequiredFeature => ErpFeatures.View;
 
     public override MetricUnit Unit => MetricUnit.Amount;
 
-    public override IReadOnlyList<MetricDimension> Dimensions { get; } =
+    public override IReadOnlyList<MetricDimension> Dimensions =>
     [
-        new("company", "客户", EmptyLabel: "未指定客户"),
-        new("product", "产品"),
-        new("owner", "负责人", EmptyLabel: "未分配负责人"),
+        new("company", L("fields.company"), EmptyLabel: L("metrics.unknownCustomer")),
+        new("product", L("metrics.product")),
+        new("owner", L("fields.owner"), EmptyLabel: L("metrics.noOwner")),
     ];
 
     public override Task<IReadOnlyList<MetricSample>> SampleAsync(MetricScope scope, CancellationToken cancellationToken)
@@ -39,19 +39,19 @@ internal sealed class GrossProfitMetric(IAppDbContext db, MetricLabels labels) :
 
     public override string ModuleKey => ErpModule.ModuleKey;
 
-    public override string Name => "毛利";
+    public override string Name => L("metrics.grossProfit");
 
-    public override string Description => "发货金额减去销售成本（库存按移动加权平均计算的出库成本），按每次发货的时间统计，客户退货在退货当天冲减；成本货币与订单货币不同的明细（暂不做汇率换算）不计入。";
+    public override string Description => L("hints.metricGrossProfit");
 
     public override string RequiredFeature => ErpFeatures.View;
 
     public override MetricUnit Unit => MetricUnit.Amount;
 
-    public override IReadOnlyList<MetricDimension> Dimensions { get; } =
+    public override IReadOnlyList<MetricDimension> Dimensions =>
     [
-        new("company", "客户", EmptyLabel: "未指定客户"),
-        new("product", "产品"),
-        new("owner", "负责人", EmptyLabel: "未分配负责人"),
+        new("company", L("fields.company"), EmptyLabel: L("metrics.unknownCustomer")),
+        new("product", L("metrics.product")),
+        new("owner", L("fields.owner"), EmptyLabel: L("metrics.noOwner")),
     ];
 
     public override Task<IReadOnlyList<MetricSample>> SampleAsync(MetricScope scope, CancellationToken cancellationToken)
@@ -106,18 +106,18 @@ internal sealed class PurchasesReceivedMetric(IAppDbContext db, MetricLabels lab
 
     public override string ModuleKey => ErpModule.ModuleKey;
 
-    public override string Name => "采购入库金额";
+    public override string Name => L("metrics.receivedAmount");
 
-    public override string Description => "按每次到货的时间统计入库的采购金额（分批到货按每批实际收到的数量），退货给供应商在退货当天冲减；不同货币分开统计。";
+    public override string Description => L("hints.metricReceived");
 
     public override string RequiredFeature => ErpFeatures.View;
 
     public override MetricUnit Unit => MetricUnit.Amount;
 
-    public override IReadOnlyList<MetricDimension> Dimensions { get; } =
+    public override IReadOnlyList<MetricDimension> Dimensions =>
     [
-        new("supplier", "供应商", EmptyLabel: "未指定供应商"),
-        new("product", "产品"),
+        new("supplier", L("metrics.supplier"), EmptyLabel: L("metrics.unknownSupplier")),
+        new("product", L("metrics.product")),
     ];
 
     public override Task<IReadOnlyList<MetricSample>> SampleAsync(MetricScope scope, CancellationToken cancellationToken)

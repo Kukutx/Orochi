@@ -27,8 +27,7 @@ internal sealed class AgentRunRecovery(
     TimeProvider clock,
     ILogger<AgentRunRecovery> logger)
 {
-    internal const string InterruptedError = "执行所在的服务实例已停止或失联，执行被中断。";
-    private const string ApprovalInterruptedError = "批准后执行过程中服务中断，结果未知。请先核实动作是否已经生效，需要时重新申请。";
+    private static string ApprovalInterruptedError => L("approvals.unknownOutcome");
 
     // 执行审批动作的实例仍在线时，等这么久还没写回结果才视为中断（审批动作通常几秒内完成）。
     private static readonly TimeSpan ApprovalExecutionGrace = TimeSpan.FromMinutes(10);
@@ -63,9 +62,10 @@ internal sealed class AgentRunRecovery(
         var now = clock.GetUtcNow();
 
         // 没人管的运行：执行实例已失联（没有记录执行实例的是升级前遗留的），或者记在本实例名下却不在本实例的执行表里。
+        var reasons = JsonByLanguage("runs.instanceGone");
         var interrupted = await db.Database.SqlQuery<Guid>($"""
             UPDATE heartbeat_runs r
-            SET status = 'Failed', error = {InterruptedError}, finished_at = {now}, updated_at = {now}
+            SET status = 'Failed', error = ({reasons}::jsonb) ->> (SELECT language FROM tenants WHERE id = r.tenant_id), finished_at = {now}, updated_at = {now}
             WHERE r.status IN ('Queued', 'Running')
               AND (r.executor_id IS NULL
                 OR (r.executor_id = {me} AND NOT (r.id = ANY({local})))
@@ -153,7 +153,7 @@ internal sealed class AgentRunRecovery(
                 approvalId,
                 (approval, now) => approval.Where(a => a.ResultJson == null && a.ExecutionError == null)
                     .ExecuteUpdateAsync(s => s.SetProperty(a => a.ExecutionError, ApprovalInterruptedError).SetProperty(a => a.UpdatedAt, now), cancellationToken),
-                "已批准，但执行过程中服务中断，结果未知。请核实是否已经生效，需要时重新申请。",
+                () => L("approvals.approvedUnknown"),
                 $"approval:{approvalId}:interrupted",
                 cancellationToken).ConfigureAwait(false);
             if (marked)
@@ -186,19 +186,26 @@ internal sealed class AgentRunRecovery(
             expired = [.. rows.Select(r => (r.Id, r.TenantId))];
         }
 
-        var note = _approvalLife.TotalDays >= 1 ? $"超过 {_approvalLife.TotalDays:0.#} 天没有人处理，已自动关闭" : $"超过 {_approvalLife.TotalMinutes:0.#} 分钟没有人处理，已自动关闭";
+        // Called inside the workspace, so the note is in its language.
+        string Note() => _approvalLife.TotalDays >= 1
+            ? L("approvals.expiredDays", ("days", Math.Round(_approvalLife.TotalDays, 1)))
+            : L("approvals.expiredMinutes", ("minutes", Math.Round(_approvalLife.TotalMinutes, 1)));
         foreach (var (approvalId, tenantId) in expired)
         {
             await SettleApprovalAsync(
                 tenantId,
                 approvalId,
-                (approval, now) => approval.Where(a => a.Status == ApprovalStatus.Pending)
-                    .ExecuteUpdateAsync(s => s
-                        .SetProperty(a => a.Status, ApprovalStatus.Rejected)
-                        .SetProperty(a => a.DecidedAt, now)
-                        .SetProperty(a => a.DecisionNote, note)
-                        .SetProperty(a => a.UpdatedAt, now), cancellationToken),
-                $"{note}，没有执行。仍然需要时重新申请。",
+                (approval, now) =>
+                {
+                    var note = Note();
+                    return approval.Where(a => a.Status == ApprovalStatus.Pending)
+                        .ExecuteUpdateAsync(s => s
+                            .SetProperty(a => a.Status, ApprovalStatus.Rejected)
+                            .SetProperty(a => a.DecidedAt, now)
+                            .SetProperty(a => a.DecisionNote, note)
+                            .SetProperty(a => a.UpdatedAt, now), cancellationToken);
+                },
+                () => L("approvals.expiredOutcome", ("note", Note())),
                 $"approval:{approvalId}",
                 cancellationToken).ConfigureAwait(false);
         }
@@ -212,7 +219,7 @@ internal sealed class AgentRunRecovery(
         Guid tenantId,
         Guid approvalId,
         Func<IQueryable<Approval>, DateTimeOffset, Task<int>> settle,
-        string outcome,
+        Func<string> outcome,
         string idempotencyKey,
         CancellationToken cancellationToken)
     {

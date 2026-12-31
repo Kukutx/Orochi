@@ -39,17 +39,17 @@ public sealed class CronSchedule
         var fields = (expression ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         if (fields.Length != 5)
         {
-            throw new FormatException("cron 表达式需要 5 段：分 时 日 月 周，例如 \"0 9 * * MON-FRI\"。");
+            throw new FormatException(L("cron.fiveParts"));
         }
 
-        var weekdays = ParseField(fields[4], 0, 7, DayNames, "周");
+        var weekdays = ParseField(fields[4], 0, 7, DayNames, L("cron.weekday"));
         weekdays[0] |= weekdays[7];
         return new CronSchedule(
             string.Join(' ', fields),
-            ParseField(fields[0], 0, 59, null, "分"),
-            ParseField(fields[1], 0, 23, null, "时"),
-            ParseField(fields[2], 1, 31, null, "日"),
-            ParseField(fields[3], 1, 12, MonthNames, "月"),
+            ParseField(fields[0], 0, 59, null, L("cron.minute")),
+            ParseField(fields[1], 0, 23, null, L("cron.hour")),
+            ParseField(fields[2], 1, 31, null, L("cron.day")),
+            ParseField(fields[3], 1, 12, MonthNames, L("cron.month")),
             weekdays[..7],
             !fields[2].StartsWith('*'),
             !fields[4].StartsWith('*'));
@@ -174,7 +174,7 @@ public sealed class CronSchedule
         {
             if (part.Length == 0)
             {
-                throw new FormatException($"cron 的「{label}」段有多余的逗号。");
+                throw new FormatException(L("cron.comma", ("part", label)));
             }
 
             var rangeText = part;
@@ -185,7 +185,7 @@ public sealed class CronSchedule
                 rangeText = part[..slash];
                 if (!int.TryParse(part[(slash + 1)..], out step) || step <= 0)
                 {
-                    throw new FormatException($"cron 的「{label}」段步长 {part[(slash + 1)..]} 不合法。");
+                    throw new FormatException(L("cron.step", ("part", label), ("step", part[(slash + 1)..])));
                 }
             }
 
@@ -203,7 +203,7 @@ public sealed class CronSchedule
                 to = dash >= 0 ? ParseValue(rangeText[(dash + 1)..], min, max, names, label) : (slash >= 0 ? max : from);
                 if (from > to)
                 {
-                    throw new FormatException($"cron 的「{label}」段范围 {rangeText} 起点大于终点。");
+                    throw new FormatException(L("cron.range", ("part", label), ("range", rangeText)));
                 }
             }
 
@@ -229,7 +229,7 @@ public sealed class CronSchedule
 
         if (!int.TryParse(text, out var value) || value < min || value > max)
         {
-            throw new FormatException($"cron 的「{label}」段取值 {text} 超出范围（{min}-{max}）。");
+            throw new FormatException(L("cron.value", ("part", label), ("value", text), ("min", min), ("max", max)));
         }
 
         return value;

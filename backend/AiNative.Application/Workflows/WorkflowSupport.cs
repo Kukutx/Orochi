@@ -175,7 +175,7 @@ internal sealed partial class WorkflowDefinitionValidator(
     public const int MaxDelaySeconds = 30 * 24 * 3600;
     public const int MaxTimeoutMinutes = 30 * 24 * 60;
 
-    private const string SecretOutsideHeaders = "密钥只能在 HTTP 请求头里引用，写成 {{ secrets.名称 }}。";
+    private static string SecretOutsideHeaders => L("workflows.secretOnlyHeaders");
 
     private static readonly string[] HttpMethods = ["GET", "POST", "PUT", "PATCH", "DELETE"];
 
@@ -197,16 +197,16 @@ internal sealed partial class WorkflowDefinitionValidator(
 
         if (string.IsNullOrWhiteSpace(request.Name))
         {
-            Add("name", "名称不能为空。");
+            Add("name", L("validation.nameEmpty"));
         }
         else if (request.Name.Trim().Length > 100)
         {
-            Add("name", "名称不能超过 100 个字符。");
+            Add("name", L("validation.name100"));
         }
 
         if ((request.Description ?? string.Empty).Length > 2000)
         {
-            Add("description", "说明不能超过 2000 个字符。");
+            Add("description", L("validation.description2000"));
         }
 
         var trigger = await ValidateTriggerAsync(request.Trigger, Add, cancellationToken).ConfigureAwait(false);
@@ -224,7 +224,7 @@ internal sealed partial class WorkflowDefinitionValidator(
     {
         if (trigger is null)
         {
-            add("trigger", "请选择触发方式。");
+            add("trigger", L("workflows.triggerMissing"));
             return new WorkflowTriggerDto();
         }
 
@@ -235,15 +235,15 @@ internal sealed partial class WorkflowDefinitionValidator(
                 var definition = string.IsNullOrEmpty(eventType) ? null : catalog.FindEvent(eventType);
                 if (definition is null)
                 {
-                    add("trigger.eventType", string.IsNullOrEmpty(eventType) ? "请选择触发事件。" : $"未知事件 {eventType}。");
+                    add("trigger.eventType", string.IsNullOrEmpty(eventType) ? L("workflows.eventMissing") : L("workflows.badEvent", ("event", eventType)));
                 }
                 else if (!await modules.IsEnabledAsync(definition.ModuleKey, cancellationToken).ConfigureAwait(false))
                 {
-                    add("trigger.eventType", $"事件所属模块 {definition.ModuleKey} 未启用。");
+                    add("trigger.eventType", L("workflows.eventModuleOff", ("module", definition.ModuleKey)));
                 }
                 else if (!tenant.Can(definition.RequiredFeature))
                 {
-                    add("trigger.eventType", $"订阅「{definition.Name}」需要权限 {definition.RequiredFeature}。");
+                    add("trigger.eventType", L("workflows.eventPermission", ("event", definition.Name), ("permission", definition.RequiredFeature)));
                 }
 
                 var filter = string.IsNullOrWhiteSpace(trigger.Filter) ? null : trigger.Filter.Trim();
@@ -260,7 +260,7 @@ internal sealed partial class WorkflowDefinitionValidator(
                 var zone = CronSchedule.FindTimeZone(timeZone);
                 if (zone is null)
                 {
-                    add("trigger.timeZone", $"无法识别的时区 {timeZone}，请使用 IANA 名称，例如 Asia/Shanghai。");
+                    add("trigger.timeZone", L("workflows.badTimeZone", ("zone", timeZone)));
                 }
 
                 if (!CronSchedule.TryParse(cron, out var schedule, out var cronError))
@@ -269,7 +269,7 @@ internal sealed partial class WorkflowDefinitionValidator(
                 }
                 else if (zone is not null && schedule!.GetNextOccurrence(clock.GetUtcNow(), zone) is null)
                 {
-                    add("trigger.cron", "这个 cron 规则永远不会触发。");
+                    add("trigger.cron", L("cron.never"));
                 }
 
                 return new WorkflowTriggerDto { Kind = WorkflowTriggerKind.Schedule, Cron = schedule?.Expression ?? cron, TimeZone = timeZone };
@@ -293,11 +293,11 @@ internal sealed partial class WorkflowDefinitionValidator(
         var all = steps.Where(s => s is not null).SelectMany(s => s.SelfAndDescendants()).ToList();
         if (steps.Count == 0)
         {
-            add("steps", "至少需要一个步骤。");
+            add("steps", L("workflows.stepMissing"));
         }
         else if (all.Count > MaxSteps)
         {
-            add("steps", $"步骤总数（含分支和遍历里的步骤）不能超过 {MaxSteps} 个。");
+            add("steps", L("workflows.stepsMax", ("max", MaxSteps)));
         }
 
         var agentIds = all.Where(s => s.Kind == WorkflowStepKind.AgentTask && s.AgentId is not null).Select(s => s.AgentId!.Value).Distinct().ToList();
@@ -317,8 +317,8 @@ internal sealed partial class WorkflowDefinitionValidator(
             .SelectMany(SecretTemplate.References).Distinct(StringComparer.Ordinal).ToList();
         var missingSecrets = (await secretReferences.LockAndFindMissingAsync(secretNames, cancellationToken).ConfigureAwait(false)).ToHashSet(StringComparer.Ordinal);
         var secretsDenied = !enabledModules.Contains(IntegrationsModule.ModuleKey)
-            ? "「集成」模块未启用，不能使用密钥。"
-            : !tenant.Can(IntegrationFeatures.SecretsUse) ? $"在请求头里使用密钥需要权限 {IntegrationFeatures.SecretsUse}。" : null;
+            ? L("workflows.integrationsOff")
+            : !tenant.Can(IntegrationFeatures.SecretsUse) ? L("workflows.secretPermission", ("permission", IntegrationFeatures.SecretsUse)) : null;
 
         // 步骤标识在整棵树里唯一：分支和遍历里的步骤同样用 steps.<key> 引用。
         var keys = new HashSet<string>(StringComparer.Ordinal);
@@ -342,17 +342,17 @@ internal sealed partial class WorkflowDefinitionValidator(
             var key = step.Key?.Trim() ?? string.Empty;
             if (!StepKeyPattern().IsMatch(key))
             {
-                add($"{path}.key", "步骤标识需以小写字母开头，只能包含小写字母、数字和下划线，最长 40 个字符。");
+                add($"{path}.key", L("workflows.stepKey"));
             }
             else if (!keys.Add(key))
             {
-                add($"{path}.key", $"步骤标识 {key} 重复。");
+                add($"{path}.key", L("workflows.stepKeyTwice", ("key", key)));
             }
 
             var name = step.Name?.Trim() ?? string.Empty;
             if (name.Length is 0 or > 100)
             {
-                add($"{path}.name", "步骤名称不能为空，且不超过 100 个字符。");
+                add($"{path}.name", L("workflows.stepName"));
             }
 
             var when = string.IsNullOrWhiteSpace(step.When) ? null : step.When.Trim();
@@ -367,7 +367,7 @@ internal sealed partial class WorkflowDefinitionValidator(
                 {
                     if (required)
                     {
-                        add($"{path}.{field}", "不能为空。");
+                        add($"{path}.{field}", L("validation.empty"));
                     }
 
                     return;
@@ -375,7 +375,7 @@ internal sealed partial class WorkflowDefinitionValidator(
 
                 if (text.Length > maxLength)
                 {
-                    add($"{path}.{field}", $"不能超过 {maxLength} 个字符。");
+                    add($"{path}.{field}", L("validation.charactersMax", ("max", maxLength)));
                 }
                 else if (WorkflowTemplate.Validate(text) is { } templateError)
                 {
@@ -391,7 +391,7 @@ internal sealed partial class WorkflowDefinitionValidator(
             {
                 if (depth >= MaxNesting)
                 {
-                    add($"{path}.kind", $"分支和遍历最多嵌套 {MaxNesting} 层。");
+                    add($"{path}.kind", L("workflows.nestingMax", ("max", MaxNesting)));
                 }
             }
 
@@ -403,11 +403,11 @@ internal sealed partial class WorkflowDefinitionValidator(
                     var action = string.IsNullOrEmpty(actionKey) ? null : FindAction(actionKey);
                     if (action is null || !enabledModules.Contains(action.ModuleKey))
                     {
-                        add($"{path}.actionKey", string.IsNullOrEmpty(actionKey) ? "请选择要执行的动作。" : $"动作 {actionKey} 不存在或所属模块未启用。");
+                        add($"{path}.actionKey", string.IsNullOrEmpty(actionKey) ? L("workflows.actionMissing") : L("actions.unavailable", ("action", actionKey)));
                     }
                     else if (!tenant.Can(action.RequiredFeature))
                     {
-                        add($"{path}.actionKey", $"执行「{action.Title}」需要权限 {action.RequiredFeature}。");
+                        add($"{path}.actionKey", L("workflows.actionPermission", ("action", action.Title), ("permission", action.RequiredFeature)));
                     }
 
                     JsonElement? input = step.Input is { ValueKind: not (JsonValueKind.Null or JsonValueKind.Undefined) } value ? value : null;
@@ -415,7 +415,7 @@ internal sealed partial class WorkflowDefinitionValidator(
                     {
                         if (inputValue.ValueKind != JsonValueKind.Object)
                         {
-                            add($"{path}.input", "动作输入必须是 JSON 对象。");
+                            add($"{path}.input", L("workflows.actionInput"));
                         }
                         else if (WorkflowTemplate.Validate(inputValue) is { } inputError)
                         {
@@ -432,27 +432,27 @@ internal sealed partial class WorkflowDefinitionValidator(
                 case WorkflowStepKind.AgentTask:
                     if (step.AgentId is not { } agentId)
                     {
-                        add($"{path}.agentId", "请选择负责的智能体。");
+                        add($"{path}.agentId", L("workflows.agentMissing"));
                     }
                     else if (!agents.TryGetValue(agentId, out var status))
                     {
-                        add($"{path}.agentId", "智能体不存在。");
+                        add($"{path}.agentId", L("workflows.agentNotFound"));
                     }
                     else if (status == AgentStatus.Terminated)
                     {
-                        add($"{path}.agentId", "不能把任务派给已终止的智能体。");
+                        add($"{path}.agentId", L("workflows.terminatedAgent"));
                     }
 
                     if (!tenant.Can(Features.Tasks.Manage))
                     {
-                        add($"{path}.agentId", $"派发任务需要权限 {Features.Tasks.Manage}。");
+                        add($"{path}.agentId", L("workflows.taskPermission", ("permission", Features.Tasks.Manage)));
                     }
 
                     CheckTemplate("title", step.Title, 300, required: true);
                     CheckTemplate("instructions", step.Instructions, 20_000, required: false);
                     if (step.WaitForCompletion && step.TimeoutMinutes is { } timeout && (timeout < 1 || timeout > MaxTimeoutMinutes))
                     {
-                        add($"{path}.timeoutMinutes", $"等待时长需在 1 到 {MaxTimeoutMinutes} 分钟之间。");
+                        add($"{path}.timeoutMinutes", L("workflows.waitMinutes", ("max", MaxTimeoutMinutes)));
                     }
 
                     return normalized with
@@ -471,7 +471,7 @@ internal sealed partial class WorkflowDefinitionValidator(
                 case WorkflowStepKind.Delay:
                     if (step.DelaySeconds is not { } seconds || seconds < 1 || seconds > MaxDelaySeconds)
                     {
-                        add($"{path}.delaySeconds", $"等待时长需在 1 秒到 {MaxDelaySeconds / 86400} 天之间。");
+                        add($"{path}.delaySeconds", L("workflows.delayRange", ("max", MaxDelaySeconds / 86400)));
                     }
 
                     return normalized with { DelaySeconds = step.DelaySeconds };
@@ -481,11 +481,11 @@ internal sealed partial class WorkflowDefinitionValidator(
                     var branches = step.Branches ?? [];
                     if (branches.Count == 0)
                     {
-                        add($"{path}.branches", "至少需要一个分支。");
+                        add($"{path}.branches", L("workflows.branchMissing"));
                     }
                     else if (branches.Count > MaxBranches)
                     {
-                        add($"{path}.branches", $"分支不能超过 {MaxBranches} 个。");
+                        add($"{path}.branches", L("workflows.branchesMax", ("max", MaxBranches)));
                     }
 
                     var normalizedBranches = new List<WorkflowBranch>(branches.Count);
@@ -493,16 +493,16 @@ internal sealed partial class WorkflowDefinitionValidator(
                     {
                         var branch = branches[b];
                         var branchPath = $"{path}.branches[{b}]";
-                        var branchName = string.IsNullOrWhiteSpace(branch?.Name) ? $"分支 {b + 1}" : branch.Name.Trim();
+                        var branchName = string.IsNullOrWhiteSpace(branch?.Name) ? L("workflows.branchName", ("number", b + 1)) : branch.Name.Trim();
                         if (branchName.Length > 50)
                         {
-                            add($"{branchPath}.name", "分支名称不能超过 50 个字符。");
+                            add($"{branchPath}.name", L("workflows.branchNameTooLong"));
                         }
 
                         var condition = string.IsNullOrWhiteSpace(branch?.When) ? null : branch.When.Trim();
                         if (condition is null && b != branches.Count - 1)
                         {
-                            add($"{branchPath}.when", "只有最后一个分支可以不写条件（表示其他情况）。");
+                            add($"{branchPath}.when", L("workflows.onlyLastElse"));
                         }
                         else if (condition is not null && WorkflowExpression.Validate(condition) is { } conditionError)
                         {
@@ -519,7 +519,7 @@ internal sealed partial class WorkflowDefinitionValidator(
                     var items = UnwrapExpression(step.Items);
                     if (items is null)
                     {
-                        add($"{path}.items", "请填写要遍历的列表，例如 steps.find.output.items。");
+                        add($"{path}.items", L("workflows.itemsMissing"));
                     }
                     else if (WorkflowExpression.Validate(items) is { } itemsError)
                     {
@@ -529,7 +529,7 @@ internal sealed partial class WorkflowDefinitionValidator(
                     var body = Sequence(step.Steps, $"{path}.steps", depth + 1);
                     if (body.Count == 0)
                     {
-                        add($"{path}.steps", "遍历里至少需要一个步骤。");
+                        add($"{path}.steps", L("workflows.loopEmpty"));
                     }
 
                     return normalized with { Items = items, Steps = body };
@@ -538,14 +538,14 @@ internal sealed partial class WorkflowDefinitionValidator(
                     var method = string.IsNullOrWhiteSpace(step.Method) ? "GET" : step.Method.Trim().ToUpperInvariant();
                     if (!HttpMethods.Contains(method))
                     {
-                        add($"{path}.method", $"请求方法只能是 {string.Join("、", HttpMethods)}。");
+                        add($"{path}.method", L("workflows.httpMethod", ("methods", Listed(HttpMethods))));
                     }
 
                     var url = step.Url?.Trim();
                     CheckTemplate("url", url, 2000, required: true);
                     if (!string.IsNullOrEmpty(url) && !url.Contains("{{", StringComparison.Ordinal) && !IsHttpUrl(url))
                     {
-                        add($"{path}.url", "请填写以 http:// 或 https:// 开头的完整地址。");
+                        add($"{path}.url", L("validation.url"));
                     }
 
                     var headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -554,7 +554,7 @@ internal sealed partial class WorkflowDefinitionValidator(
                         var trimmedName = headerName?.Trim() ?? string.Empty;
                         if (!HeaderNamePattern().IsMatch(trimmedName))
                         {
-                            add($"{path}.headers", $"请求头名称 {trimmedName} 不合法。");
+                            add($"{path}.headers", L("mcp.headerName", ("name", trimmedName)));
                             continue;
                         }
 
@@ -562,7 +562,7 @@ internal sealed partial class WorkflowDefinitionValidator(
                         var rest = SecretTemplate.Strip(headerText);
                         if (headerText.Length > 2000)
                         {
-                            add($"{path}.headers", "请求头的值不能超过 2000 个字符。");
+                            add($"{path}.headers", L("mcp.headerValue"));
                         }
                         else if (WorkflowTemplate.Validate(rest) is { } headerError)
                         {
@@ -570,7 +570,7 @@ internal sealed partial class WorkflowDefinitionValidator(
                         }
                         else if (WorkflowTemplate.UsesRoot(rest, SecretTemplate.RootName))
                         {
-                            add($"{path}.headers", "密钥引用要单独写成 {{ secrets.名称 }}，名称为大写字母、数字和下划线，不能放进表达式里。");
+                            add($"{path}.headers", L("workflows.secretReference"));
                         }
 
                         foreach (var secretName in SecretTemplate.References(headerText).Distinct(StringComparer.Ordinal))
@@ -581,7 +581,7 @@ internal sealed partial class WorkflowDefinitionValidator(
                             }
                             else if (missingSecrets.Contains(secretName))
                             {
-                                add($"{path}.headers", $"密钥 {secretName} 不存在，请先在「集成 → 密钥」里添加。");
+                                add($"{path}.headers", L("mcp.secretMissing", ("names", secretName)));
                             }
                         }
 
@@ -590,12 +590,12 @@ internal sealed partial class WorkflowDefinitionValidator(
 
                     if (headers.Count > MaxHeaders)
                     {
-                        add($"{path}.headers", $"请求头不能超过 {MaxHeaders} 个。");
+                        add($"{path}.headers", L("mcp.headersMax", ("max", MaxHeaders)));
                     }
 
                     if (!string.IsNullOrEmpty(url) && headers.Values.Any(SecretTemplate.HasReferences) && HttpStepSecurity.LiteralOrigin(url) is null)
                     {
-                        add($"{path}.url", "请求头引用了密钥时，地址的协议和主机要直接写明，不能由模板生成，例如 https://api.example.com/items/{{ input.id }}。");
+                        add($"{path}.url", L("workflows.secretFixedHost"));
                     }
 
                     JsonElement? requestBody = step.Body is { ValueKind: not (JsonValueKind.Null or JsonValueKind.Undefined) } bodyValue ? bodyValue : null;
@@ -603,7 +603,7 @@ internal sealed partial class WorkflowDefinitionValidator(
                     {
                         if (method is "GET" or "DELETE")
                         {
-                            add($"{path}.body", $"{method} 请求不能带请求体。");
+                            add($"{path}.body", L("workflows.noBody", ("method", method)));
                         }
                         else if (WorkflowTemplate.Validate(bodyElement) is { } bodyError)
                         {
@@ -617,7 +617,7 @@ internal sealed partial class WorkflowDefinitionValidator(
 
                     if (step.TimeoutSeconds is { } timeoutSeconds && (timeoutSeconds < 1 || timeoutSeconds > MaxHttpTimeoutSeconds))
                     {
-                        add($"{path}.timeoutSeconds", $"超时需在 1 到 {MaxHttpTimeoutSeconds} 秒之间。");
+                        add($"{path}.timeoutSeconds", L("workflows.httpTimeout", ("max", MaxHttpTimeoutSeconds)));
                     }
 
                     return normalized with
@@ -630,7 +630,7 @@ internal sealed partial class WorkflowDefinitionValidator(
                     };
 
                 default:
-                    add($"{path}.kind", "未知的步骤类型。");
+                    add($"{path}.kind", L("workflows.unknownStep"));
                     return normalized;
             }
         }

@@ -8,9 +8,9 @@ namespace AiNative.Application.Crm;
 
 internal static class CrmDimensions
 {
-    public static readonly MetricDimension Owner = new("owner", "负责人", EmptyLabel: "未分配负责人");
+    public static MetricDimension Owner => new("owner", L("fields.owner"), EmptyLabel: L("metrics.noOwner"));
 
-    public static readonly MetricDimension Company = new("company", "客户", EmptyLabel: "个人客户");
+    public static MetricDimension Company => new("company", L("fields.company"), EmptyLabel: L("metrics.noCompany"));
 }
 
 internal sealed class DealsCreatedMetric(IAppDbContext db, MetricLabels labels) : PlatformMetric
@@ -19,15 +19,15 @@ internal sealed class DealsCreatedMetric(IAppDbContext db, MetricLabels labels) 
 
     public override string ModuleKey => CrmModule.ModuleKey;
 
-    public override string Name => "新增商机";
+    public override string Name => L("metrics.newDeals");
 
-    public override string Description => "按创建时间统计新建的商机数量（不论后来是否赢单）。";
+    public override string Description => L("hints.metricNewDeals");
 
     public override string RequiredFeature => CrmFeatures.View;
 
     public override MetricUnit Unit => MetricUnit.Count;
 
-    public override IReadOnlyList<MetricDimension> Dimensions { get; } = [CrmDimensions.Owner, CrmDimensions.Company];
+    public override IReadOnlyList<MetricDimension> Dimensions => [CrmDimensions.Owner, CrmDimensions.Company];
 
     public override Task<IReadOnlyList<MetricSample>> SampleAsync(MetricScope scope, CancellationToken cancellationToken)
     {
@@ -51,15 +51,15 @@ internal sealed class DealsWonMetric(IAppDbContext db, MetricLabels labels) : Pl
 
     public override string ModuleKey => CrmModule.ModuleKey;
 
-    public override string Name => "赢单金额";
+    public override string Name => L("metrics.wonAmount");
 
-    public override string Description => "按赢单时间统计赢单商机的金额，不同货币分开统计；没填金额的商机不计入。";
+    public override string Description => L("hints.metricWonAmount");
 
     public override string RequiredFeature => CrmFeatures.View;
 
     public override MetricUnit Unit => MetricUnit.Amount;
 
-    public override IReadOnlyList<MetricDimension> Dimensions { get; } = [CrmDimensions.Owner, CrmDimensions.Company];
+    public override IReadOnlyList<MetricDimension> Dimensions => [CrmDimensions.Owner, CrmDimensions.Company];
 
     public override Task<IReadOnlyList<MetricSample>> SampleAsync(MetricScope scope, CancellationToken cancellationToken)
     {
@@ -84,15 +84,15 @@ internal sealed class DealsWonCountMetric(IAppDbContext db, MetricLabels labels)
 
     public override string ModuleKey => CrmModule.ModuleKey;
 
-    public override string Name => "赢单数";
+    public override string Name => L("metrics.wonDeals");
 
-    public override string Description => "按赢单时间统计赢单的商机数量（包括没填金额的）。";
+    public override string Description => L("hints.metricWonDeals");
 
     public override string RequiredFeature => CrmFeatures.View;
 
     public override MetricUnit Unit => MetricUnit.Count;
 
-    public override IReadOnlyList<MetricDimension> Dimensions { get; } = [CrmDimensions.Owner, CrmDimensions.Company];
+    public override IReadOnlyList<MetricDimension> Dimensions => [CrmDimensions.Owner, CrmDimensions.Company];
 
     public override Task<IReadOnlyList<MetricSample>> SampleAsync(MetricScope scope, CancellationToken cancellationToken)
     {
@@ -116,9 +116,9 @@ internal sealed class WinRateMetric(IAppDbContext db, MetricLabels labels) : Pla
 
     public override string ModuleKey => CrmModule.ModuleKey;
 
-    public override string Name => "赢率";
+    public override string Name => L("metrics.winRate");
 
-    public override string Description => "区间内结束的商机中赢单的比例：赢单数 ÷（赢单数 + 输单数），按结束时间统计。";
+    public override string Description => L("hints.metricWinRate");
 
     public override string RequiredFeature => CrmFeatures.View;
 
@@ -126,7 +126,7 @@ internal sealed class WinRateMetric(IAppDbContext db, MetricLabels labels) : Pla
 
     public override bool IsRatio => true;
 
-    public override IReadOnlyList<MetricDimension> Dimensions { get; } = [CrmDimensions.Owner];
+    public override IReadOnlyList<MetricDimension> Dimensions => [CrmDimensions.Owner];
 
     public override Task<IReadOnlyList<MetricSample>> SampleAsync(MetricScope scope, CancellationToken cancellationToken)
     {
@@ -143,30 +143,30 @@ internal sealed class WinRateMetric(IAppDbContext db, MetricLabels labels) : Pla
 
 internal sealed class ActivitiesMetric(IAppDbContext db, MetricLabels labels) : PlatformMetric
 {
-    private static readonly IReadOnlyDictionary<string, string> KindNames = new Dictionary<string, string>
+    private static IReadOnlyDictionary<string, string> KindNames => new Dictionary<string, string>
     {
-        [nameof(CrmActivityKind.Note)] = "备注",
-        [nameof(CrmActivityKind.Call)] = "电话",
-        [nameof(CrmActivityKind.Meeting)] = "会议",
-        [nameof(CrmActivityKind.Email)] = "邮件",
+        [nameof(CrmActivityKind.Note)] = L("fields.note"),
+        [nameof(CrmActivityKind.Call)] = L("metrics.call"),
+        [nameof(CrmActivityKind.Meeting)] = L("metrics.meeting"),
+        [nameof(CrmActivityKind.Email)] = L("metrics.email"),
     };
 
     public override string Key => "crm.activities";
 
     public override string ModuleKey => CrmModule.ModuleKey;
 
-    public override string Name => "跟进次数";
+    public override string Name => L("metrics.activities");
 
-    public override string Description => "按发生时间统计电话、会议、邮件和备注等跟进记录，不含推进商机时自动生成的阶段变化记录。";
+    public override string Description => L("hints.metricActivities");
 
     public override string RequiredFeature => CrmFeatures.View;
 
     public override MetricUnit Unit => MetricUnit.Count;
 
-    public override IReadOnlyList<MetricDimension> Dimensions { get; } =
+    public override IReadOnlyList<MetricDimension> Dimensions =>
     [
-        new("kind", "类型"),
-        new("author", "记录人"),
+        new("kind", L("metrics.kind")),
+        new("author", L("metrics.loggedBy")),
     ];
 
     public override Task<IReadOnlyList<MetricSample>> SampleAsync(MetricScope scope, CancellationToken cancellationToken)

@@ -27,17 +27,17 @@ internal sealed class AnalyticsModule : IPlatformModule
 
     public string Key => ModuleKey;
 
-    public string Name => "经营分析";
+    public string Name => L("modules.analytics");
 
-    public string Description => "销售、进销存、任务、智能体与自动化的指标趋势、拆分与环比，经营概览和可保存的报表；对话里也可以直接问数据。";
+    public string Description => L("hints.moduleAnalytics");
 
     public bool IsCore => false;
 
     public bool EnabledByDefault => true;
 
-    public IReadOnlyList<FeatureDefinition> Features { get; } =
+    public IReadOnlyList<FeatureDefinition> Features =>
     [
-        new(AnalyticsFeatures.View, "查看经营分析（各指标另需所属模块的查看权限）", ModuleKey),
-        new(AnalyticsFeatures.Manage, "新建和管理共享报表", ModuleKey),
+        new(AnalyticsFeatures.View, L("permissions.analyticsView"), ModuleKey),
+        new(AnalyticsFeatures.Manage, L("permissions.analyticsManage"), ModuleKey),
     ];
 }

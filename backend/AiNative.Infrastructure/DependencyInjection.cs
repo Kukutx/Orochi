@@ -56,7 +56,7 @@ public static class DependencyInjection
         var connectionString = configuration.GetConnectionString(ConnectionStringName);
         if (string.IsNullOrWhiteSpace(connectionString))
         {
-            throw new InvalidOperationException($"缺少数据库连接字符串 ConnectionStrings:{ConnectionStringName}（环境变量 ConnectionStrings__{ConnectionStringName}）。");
+            throw new InvalidOperationException($"The database connection string ConnectionStrings:{ConnectionStringName} is missing (environment variable ConnectionStrings__{ConnectionStringName}).");
         }
 
         var settings = new NpgsqlConnectionStringBuilder(connectionString);
@@ -96,7 +96,7 @@ public static class DependencyInjection
         // 调度器停止时放回队列的运行还能通知到其他实例，注销也在调度器停下之后。
         services.AddOptions<ClusterOptions>()
             .BindConfiguration(ClusterOptions.SectionName)
-            .Validate(o => o.HeartbeatInterval > TimeSpan.Zero && o.InstanceTimeout >= o.HeartbeatInterval * 3, "Cluster:InstanceTimeout 至少要是 Cluster:HeartbeatInterval 的三倍。")
+            .Validate(o => o.HeartbeatInterval > TimeSpan.Zero && o.InstanceTimeout >= o.HeartbeatInterval * 3, "Cluster:InstanceTimeout must be at least three times Cluster:HeartbeatInterval.")
             .ValidateOnStart();
         services.AddSingleton<ClusterNode>();
         services.AddSingleton<IClusterNode>(sp => sp.GetRequiredService<ClusterNode>());
@@ -122,7 +122,7 @@ public static class DependencyInjection
             .ValidateOnStart();
         services.AddSingleton<IValidateOptions<AuthOptions>, AuthOptionsValidator>();
         services.AddOptions<RegistrationOptions>().BindConfiguration(RegistrationOptions.SectionName)
-            .Validate(o => Currencies.Normalize(o.DefaultCurrency) is not null, $"{RegistrationOptions.SectionName}:{nameof(RegistrationOptions.DefaultCurrency)} 要填 3 位字母的货币代码，例如 CNY、EUR。")
+            .Validate(o => Currencies.Normalize(o.DefaultCurrency) is not null, $"{RegistrationOptions.SectionName}:{nameof(RegistrationOptions.DefaultCurrency)} must be a currency code of 3 letters, for example CNY or EUR.")
             .Validate(o => Languages.Normalize(o.DefaultLanguage) is not null, $"{RegistrationOptions.SectionName}:{nameof(RegistrationOptions.DefaultLanguage)} must be one of {string.Join(", ", Languages.Supported)}.")
             .ValidateOnStart();
         services.AddOptions<LoginThrottleOptions>().BindConfiguration(LoginThrottleOptions.SectionName);

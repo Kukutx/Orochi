@@ -34,9 +34,9 @@ internal sealed class ProjectsModule : IPlatformModule
 
     public string Key => ModuleKey;
 
-    public string Name => "项目管理";
+    public string Name => L("modules.projects");
 
-    public string Description => "项目、里程碑与成员：任务归入项目和里程碑，进度、阻塞和逾期实时统计；甘特图按任务的起止日期和前后依赖排期，标出冲突和关键路径；负责人可以是智能体，项目里的任务被阻塞或里程碑的任务全部完成时会唤醒它。";
+    public string Description => L("hints.moduleProjects");
 
     public bool IsCore => false;
 
@@ -44,31 +44,31 @@ internal sealed class ProjectsModule : IPlatformModule
 
     public IReadOnlyList<string> DependsOn { get; } = [AgentsModuleKeys.Agents];
 
-    public IReadOnlyList<FeatureDefinition> Features { get; } =
+    public IReadOnlyList<FeatureDefinition> Features =>
     [
-        new(ProjectFeatures.View, "查看项目、里程碑、成员与进度", ModuleKey),
-        new(ProjectFeatures.Manage, "新建和管理项目、里程碑与成员", ModuleKey),
+        new(ProjectFeatures.View, L("permissions.projectsView"), ModuleKey),
+        new(ProjectFeatures.Manage, L("permissions.projectsManage"), ModuleKey),
     ];
 
-    public IReadOnlyList<PlatformEventDefinition> Events { get; } =
+    public IReadOnlyList<PlatformEventDefinition> Events =>
     [
         new(
             ProjectEventKeys.ProjectCreated,
-            "新项目",
+            L("events.projectCreated"),
             ModuleKey,
             ProjectFeatures.View,
-            "新建项目时触发。载荷：trigger.project 为项目（id、name、description、status、lead：kind、id、name，startDate、targetDate），trigger.actor 为创建者（kind、id、name）。"),
+            L("events.projectCreatedHint")),
         new(
             ProjectEventKeys.ProjectStatusChanged,
-            "项目状态变化",
+            L("events.projectMoved"),
             ModuleKey,
             ProjectFeatures.View,
-            "项目状态改变时触发。载荷：trigger.project 为变化后的项目（含 progress：total、done、inProgress、blocked、overdue、percent），trigger.from / trigger.to 为变化前后的状态（planned 规划中、active 进行中、on_hold 暂停、completed 已完成、cancelled 已取消），trigger.actor 为操作者。只关心完成可以用过滤条件 trigger.to == 'completed'。"),
+            L("events.projectMovedHint")),
         new(
             ProjectEventKeys.MilestoneCompleted,
-            "里程碑完成",
+            L("events.milestoneCompleted"),
             ModuleKey,
             ProjectFeatures.View,
-            "里程碑被标记完成时触发。载荷：trigger.project 为所属项目，trigger.milestone 为里程碑（id、name、description、dueDate、progress），trigger.actor 为操作者。"),
+            L("events.milestoneCompletedHint")),
     ];
 }

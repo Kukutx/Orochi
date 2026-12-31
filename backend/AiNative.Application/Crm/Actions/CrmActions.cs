@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using System.Text.Json;
 using AiNative.Application.Abstractions;
 using AiNative.Application.Actions;
@@ -10,10 +9,10 @@ namespace AiNative.Application.Crm.Actions;
 
 public sealed class SearchCrmInput
 {
-    [Description("关键字：客户名称、联系人姓名、邮箱、电话或商机名称的一部分")]
+    [Explained("params.crmSearch")]
     public required string Query { get; init; }
 
-    [Description("每类最多返回条数，默认 10")]
+    [Explained("params.crmSearchLimit")]
     public int Limit { get; init; } = 10;
 }
 
@@ -25,9 +24,9 @@ internal sealed class SearchCrmAction(IRequestDispatcher dispatcher) : PlatformA
 
     public override string ModuleKey => CrmModule.ModuleKey;
 
-    public override string Title => "搜索客户";
+    public override string Title => L("titles.crmSearchCompanies");
 
-    public override string Description => "按关键字同时搜索客户、联系人和商机。录入新客户或联系人之前先搜一下，避免重复；处理与某个客户相关的事情前先用它找到 ID。";
+    public override string Description => L("hints.crmSearch");
 
     public override string RequiredFeature => CrmFeatures.View;
 
@@ -45,7 +44,7 @@ internal sealed class SearchCrmAction(IRequestDispatcher dispatcher) : PlatformA
 
 public sealed class GetCrmCompanyInput
 {
-    [Description("客户 ID")]
+    [Explained("params.companyId")]
     public required Guid CompanyId { get; init; }
 }
 
@@ -55,9 +54,9 @@ internal sealed class GetCrmCompanyAction(IRequestDispatcher dispatcher) : Platf
 
     public override string ModuleKey => CrmModule.ModuleKey;
 
-    public override string Title => "查看客户";
+    public override string Title => L("titles.crmGetCompany");
 
-    public override string Description => "查看客户详情：基本信息、联系人与商机（各最多 200 个，contactTotal、dealTotal 是总数，超出时用 crm.list_deals 按客户查询），以及最近 50 条跟进记录（含名下联系人和商机的往来）。";
+    public override string Description => L("hints.crmGetCompany");
 
     public override string RequiredFeature => CrmFeatures.View;
 
@@ -69,7 +68,7 @@ internal sealed class GetCrmCompanyAction(IRequestDispatcher dispatcher) : Platf
 
 public sealed class GetCrmContactInput
 {
-    [Description("联系人 ID")]
+    [Explained("params.contactId")]
     public required Guid ContactId { get; init; }
 }
 
@@ -79,9 +78,9 @@ internal sealed class GetCrmContactAction(IRequestDispatcher dispatcher) : Platf
 
     public override string ModuleKey => CrmModule.ModuleKey;
 
-    public override string Title => "查看联系人";
+    public override string Title => L("titles.crmGetContact");
 
-    public override string Description => "查看联系人详情：所属客户、联系方式、相关商机（最多 200 个，dealTotal 是总数）和最近 50 条跟进记录。";
+    public override string Description => L("hints.crmGetContact");
 
     public override string RequiredFeature => CrmFeatures.View;
 
@@ -93,7 +92,7 @@ internal sealed class GetCrmContactAction(IRequestDispatcher dispatcher) : Platf
 
 public sealed class GetCrmDealInput
 {
-    [Description("商机 ID")]
+    [Explained("params.dealId")]
     public required Guid DealId { get; init; }
 }
 
@@ -103,9 +102,9 @@ internal sealed class GetCrmDealAction(IRequestDispatcher dispatcher) : Platform
 
     public override string ModuleKey => CrmModule.ModuleKey;
 
-    public override string Title => "查看商机";
+    public override string Title => L("titles.crmGetDeal");
 
-    public override string Description => "查看商机详情：客户、联系人、所在阶段、金额、预计成交日期，以及阶段变化和跟进记录。";
+    public override string Description => L("hints.crmGetDeal");
 
     public override string RequiredFeature => CrmFeatures.View;
 
@@ -117,22 +116,22 @@ internal sealed class GetCrmDealAction(IRequestDispatcher dispatcher) : Platform
 
 public sealed class ListCrmDealsInput
 {
-    [Description("按状态过滤：open 进行中、won 赢单、lost 输单")]
+    [Explained("params.dealStatus")]
     public CrmDealStatus? Status { get; init; }
 
-    [Description("按阶段名称过滤，例如「商务谈判」")]
+    [Explained("params.dealStage")]
     public string? StageName { get; init; }
 
-    [Description("只看某个客户的商机")]
+    [Explained("params.dealsOfCompany")]
     public Guid? CompanyId { get; init; }
 
-    [Description("只看某个成员负责的商机（成员的用户 ID）")]
+    [Explained("params.dealsOfOwner")]
     public Guid? OwnerUserId { get; init; }
 
-    [Description("商机名称关键字")]
+    [Explained("params.dealSearch")]
     public string? Search { get; init; }
 
-    [Description("最多返回条数，默认 20")]
+    [Explained("params.limit20")]
     public int Limit { get; init; } = 20;
 }
 
@@ -142,9 +141,9 @@ internal sealed class ListCrmDealsAction(IRequestDispatcher dispatcher) : Platfo
 
     public override string ModuleKey => CrmModule.ModuleKey;
 
-    public override string Title => "查询商机";
+    public override string Title => L("titles.crmListDeals");
 
-    public override string Description => "按状态、阶段、客户或负责人查询商机，最近更新的在前。";
+    public override string Description => L("hints.crmListDeals");
 
     public override string RequiredFeature => CrmFeatures.View;
 
@@ -164,7 +163,7 @@ internal sealed class ListCrmDealsAction(IRequestDispatcher dispatcher) : Platfo
 
 public sealed class GetCrmPipelineInput
 {
-    [Description("只统计某个成员负责的商机；留空统计全部")]
+    [Explained("params.pipelineOwner")]
     public Guid? OwnerUserId { get; init; }
 }
 
@@ -183,9 +182,9 @@ internal sealed class GetCrmPipelineAction(IRequestDispatcher dispatcher) : Plat
 
     public override string ModuleKey => CrmModule.ModuleKey;
 
-    public override string Title => "销售漏斗概况";
+    public override string Title => L("titles.crmPipeline");
 
-    public override string Description => "销售漏斗概况：每个阶段的商机数量与金额、进行中商机总额、按阶段概率加权的预测金额、本月赢单金额。回答「管道情况」「这个月业绩」这类问题时使用。";
+    public override string Description => L("hints.crmPipeline");
 
     public override string RequiredFeature => CrmFeatures.View;
 
@@ -199,13 +198,13 @@ internal sealed class GetCrmPipelineAction(IRequestDispatcher dispatcher) : Plat
             pipeline.OpenTotals,
             pipeline.WeightedTotals,
             pipeline.WonThisMonth,
-            $"赢单、输单阶段只统计最近 {pipeline.ClosedWindowDays} 天结束的商机；不同货币分别合计，不做换算。");
+            L("crm.pipelineNote", ("days", pipeline.ClosedWindowDays)));
     }
 }
 
 public sealed class ListCrmFieldsInput
 {
-    [Description("只看某类记录的字段：company 客户、contact 联系人、deal 商机；省略时返回全部")]
+    [Explained("params.fieldsOf")]
     public CrmRecordType? RecordType { get; init; }
 }
 
@@ -215,11 +214,11 @@ internal sealed class ListCrmFieldsAction(IRequestDispatcher dispatcher) : Platf
 
     public override string ModuleKey => CrmModule.ModuleKey;
 
-    public override string Title => "查看自定义字段";
+    public override string Title => L("titles.crmListFields");
 
     public override string Description =>
-        "查看客户、联系人、商机的自定义字段：标识（key）、名称（label）、类型、选项和是否必填。新建或修改记录时，自定义字段的值放在 customFields 里，键为字段标识。" +
-        "类型与取值：text 文本；number 数字；date 日期（yyyy-MM-dd）；select 单选（填一个选项原文）；multi_select 多选（选项数组）；checkbox 是否（true / false）。";
+        L("hints.crmListFields1") +
+        L("hints.crmListFields2");
 
     public override string RequiredFeature => CrmFeatures.View;
 
@@ -231,31 +230,31 @@ internal sealed class ListCrmFieldsAction(IRequestDispatcher dispatcher) : Platf
 
 public sealed class CreateCrmCompanyInput
 {
-    [Description("客户名称（公司或组织全称）")]
+    [Explained("params.companyName")]
     public required string Name { get; init; }
 
-    [Description("行业")]
+    [Explained("params.industry")]
     public string Industry { get; init; } = string.Empty;
 
-    [Description("官网")]
+    [Explained("params.website")]
     public string Website { get; init; } = string.Empty;
 
-    [Description("电话")]
+    [Explained("params.phone")]
     public string Phone { get; init; } = string.Empty;
 
-    [Description("地址")]
+    [Explained("params.address")]
     public string Address { get; init; } = string.Empty;
 
-    [Description("简介：业务、规模、合作背景等")]
+    [Explained("params.about")]
     public string Description { get; init; } = string.Empty;
 
-    [Description("标签，例如 [\"重点客户\", \"华东\"]")]
+    [Explained("params.companyTags")]
     public List<string> Tags { get; init; } = [];
 
-    [Description("负责的成员（用户 ID）；留空时由创建者负责，智能体创建时为空")]
+    [Explained("params.owner")]
     public Guid? OwnerUserId { get; init; }
 
-    [Description("自定义字段的值，键为字段标识，例如 {\"region\": \"华东\"}。有哪些字段、怎么填用 crm.list_fields 查看；必填字段要带上")]
+    [Explained("params.customFields")]
     public Dictionary<string, JsonElement>? CustomFields { get; init; }
 }
 
@@ -265,9 +264,9 @@ internal sealed class CreateCrmCompanyAction(IRequestDispatcher dispatcher) : Pl
 
     public override string ModuleKey => CrmModule.ModuleKey;
 
-    public override string Title => "新建客户";
+    public override string Title => L("titles.crmCreateCompany");
 
-    public override string Description => "新建客户（公司或组织）。新建前先用 crm.search 确认还没有这个客户。";
+    public override string Description => L("hints.crmCreateCompany");
 
     public override string RequiredFeature => CrmFeatures.Manage;
 
@@ -288,34 +287,34 @@ internal sealed class CreateCrmCompanyAction(IRequestDispatcher dispatcher) : Pl
 
 public sealed class UpdateCrmCompanyInput
 {
-    [Description("客户 ID")]
+    [Explained("params.companyId")]
     public required Guid CompanyId { get; init; }
 
-    [Description("新名称；不改就省略")]
+    [Explained("params.newNameKeep")]
     public string? Name { get; init; }
 
-    [Description("行业；不改就省略，传空字符串表示清空")]
+    [Explained("params.industryKeep")]
     public string? Industry { get; init; }
 
-    [Description("官网；不改就省略")]
+    [Explained("params.websiteKeep")]
     public string? Website { get; init; }
 
-    [Description("电话；不改就省略")]
+    [Explained("params.phoneKeep")]
     public string? Phone { get; init; }
 
-    [Description("地址；不改就省略")]
+    [Explained("params.addressKeep")]
     public string? Address { get; init; }
 
-    [Description("简介（整体替换）；不改就省略")]
+    [Explained("params.aboutKeep")]
     public string? Description { get; init; }
 
-    [Description("标签（整体替换）；不改就省略")]
+    [Explained("params.tagsKeep")]
     public List<string>? Tags { get; init; }
 
-    [Description("改由哪个成员负责（用户 ID）；不改就省略")]
+    [Explained("params.ownerKeep")]
     public Guid? OwnerUserId { get; init; }
 
-    [Description("要修改的自定义字段，键为字段标识；只改传了的字段，值为 null 表示清空。有哪些字段用 crm.list_fields 查看")]
+    [Explained("params.customFieldsKeep")]
     public Dictionary<string, JsonElement>? CustomFields { get; init; }
 }
 
@@ -325,9 +324,9 @@ internal sealed class UpdateCrmCompanyAction(IRequestDispatcher dispatcher) : Pl
 
     public override string ModuleKey => CrmModule.ModuleKey;
 
-    public override string Title => "修改客户";
+    public override string Title => L("titles.crmUpdateCompany");
 
-    public override string Description => "修改客户信息，只需要传要改的字段。";
+    public override string Description => L("hints.crmUpdateCompany");
 
     public override string RequiredFeature => CrmFeatures.Manage;
 
@@ -352,31 +351,31 @@ internal sealed class UpdateCrmCompanyAction(IRequestDispatcher dispatcher) : Pl
 
 public sealed class CreateCrmContactInput
 {
-    [Description("姓名")]
+    [Explained("params.contactName")]
     public required string Name { get; init; }
 
-    [Description("所属客户 ID；个人客户或暂不归档时省略")]
+    [Explained("params.contactCompany")]
     public Guid? CompanyId { get; init; }
 
-    [Description("职位")]
+    [Explained("params.jobTitle")]
     public string Title { get; init; } = string.Empty;
 
-    [Description("邮箱")]
+    [Explained("params.email")]
     public string Email { get; init; } = string.Empty;
 
-    [Description("电话")]
+    [Explained("params.phone")]
     public string Phone { get; init; } = string.Empty;
 
-    [Description("备注：负责什么、偏好、关系背景等")]
+    [Explained("params.contactNote")]
     public string Description { get; init; } = string.Empty;
 
-    [Description("标签")]
+    [Explained("params.tags")]
     public List<string> Tags { get; init; } = [];
 
-    [Description("负责的成员（用户 ID）；留空时由创建者负责，智能体创建时为空")]
+    [Explained("params.owner")]
     public Guid? OwnerUserId { get; init; }
 
-    [Description("自定义字段的值，键为字段标识，例如 {\"region\": \"华东\"}。有哪些字段、怎么填用 crm.list_fields 查看；必填字段要带上")]
+    [Explained("params.customFields")]
     public Dictionary<string, JsonElement>? CustomFields { get; init; }
 }
 
@@ -386,9 +385,9 @@ internal sealed class CreateCrmContactAction(IRequestDispatcher dispatcher) : Pl
 
     public override string ModuleKey => CrmModule.ModuleKey;
 
-    public override string Title => "新建联系人";
+    public override string Title => L("titles.crmCreateContact");
 
-    public override string Description => "新建联系人，可以挂在某个客户下。新建前先用 crm.search 确认还没有这个人；所属客户不存在时先用 crm.create_company 建客户。";
+    public override string Description => L("hints.crmCreateContact");
 
     public override string RequiredFeature => CrmFeatures.Manage;
 
@@ -409,34 +408,34 @@ internal sealed class CreateCrmContactAction(IRequestDispatcher dispatcher) : Pl
 
 public sealed class UpdateCrmContactInput
 {
-    [Description("联系人 ID")]
+    [Explained("params.contactId")]
     public required Guid ContactId { get; init; }
 
-    [Description("新姓名；不改就省略")]
+    [Explained("params.contactNameKeep")]
     public string? Name { get; init; }
 
-    [Description("改挂到哪个客户下；不改就省略")]
+    [Explained("params.contactCompanyKeep")]
     public Guid? CompanyId { get; init; }
 
-    [Description("职位；不改就省略，传空字符串表示清空")]
+    [Explained("params.jobTitleKeep")]
     public string? Title { get; init; }
 
-    [Description("邮箱；不改就省略")]
+    [Explained("params.emailKeep")]
     public string? Email { get; init; }
 
-    [Description("电话；不改就省略")]
+    [Explained("params.phoneKeep")]
     public string? Phone { get; init; }
 
-    [Description("备注（整体替换）；不改就省略")]
+    [Explained("params.contactNoteKeep")]
     public string? Description { get; init; }
 
-    [Description("标签（整体替换）；不改就省略")]
+    [Explained("params.tagsKeep")]
     public List<string>? Tags { get; init; }
 
-    [Description("改由哪个成员负责（用户 ID）；不改就省略")]
+    [Explained("params.ownerKeep")]
     public Guid? OwnerUserId { get; init; }
 
-    [Description("要修改的自定义字段，键为字段标识；只改传了的字段，值为 null 表示清空。有哪些字段用 crm.list_fields 查看")]
+    [Explained("params.customFieldsKeep")]
     public Dictionary<string, JsonElement>? CustomFields { get; init; }
 }
 
@@ -446,9 +445,9 @@ internal sealed class UpdateCrmContactAction(IRequestDispatcher dispatcher) : Pl
 
     public override string ModuleKey => CrmModule.ModuleKey;
 
-    public override string Title => "修改联系人";
+    public override string Title => L("titles.crmUpdateContact");
 
-    public override string Description => "修改联系人信息，只需要传要改的字段。";
+    public override string Description => L("hints.crmUpdateContact");
 
     public override string RequiredFeature => CrmFeatures.Manage;
 
@@ -473,34 +472,34 @@ internal sealed class UpdateCrmContactAction(IRequestDispatcher dispatcher) : Pl
 
 public sealed class CreateCrmDealInput
 {
-    [Description("商机名称，例如「星火科技 2027 年度软件采购」")]
+    [Explained("params.dealTitle")]
     public required string Title { get; init; }
 
-    [Description("客户 ID")]
+    [Explained("params.companyId")]
     public Guid? CompanyId { get; init; }
 
-    [Description("主要联系人 ID；只填联系人时自动带上其所属客户")]
+    [Explained("params.dealContact")]
     public Guid? ContactId { get; init; }
 
-    [Description("所在阶段名称；省略时放进第一个进行中的阶段")]
+    [Explained("params.dealStageNew")]
     public string? StageName { get; init; }
 
-    [Description("预计金额")]
+    [Explained("params.dealAmount")]
     public decimal? Amount { get; init; }
 
-    [Description("货币代码，例如 CNY；只有就是空间的默认货币时才省略")]
+    [Explained("params.dealCurrency")]
     public string? Currency { get; init; }
 
-    [Description("预计成交日期，格式 yyyy-MM-dd")]
+    [Explained("params.closeDate")]
     public DateOnly? ExpectedCloseDate { get; init; }
 
-    [Description("需求、竞争情况、关键决策人等")]
+    [Explained("params.dealDescription")]
     public string Description { get; init; } = string.Empty;
 
-    [Description("负责的成员（用户 ID）；留空时由创建者负责，智能体创建时为空")]
+    [Explained("params.owner")]
     public Guid? OwnerUserId { get; init; }
 
-    [Description("自定义字段的值，键为字段标识，例如 {\"region\": \"华东\"}。有哪些字段、怎么填用 crm.list_fields 查看；必填字段要带上")]
+    [Explained("params.customFields")]
     public Dictionary<string, JsonElement>? CustomFields { get; init; }
 }
 
@@ -510,9 +509,9 @@ internal sealed class CreateCrmDealAction(IRequestDispatcher dispatcher) : Platf
 
     public override string ModuleKey => CrmModule.ModuleKey;
 
-    public override string Title => "新建商机";
+    public override string Title => L("titles.crmCreateDeal");
 
-    public override string Description => "新建商机（一笔可能成交的生意）。先用 crm.search 找到客户和联系人的 ID。";
+    public override string Description => L("hints.crmCreateDeal");
 
     public override string RequiredFeature => CrmFeatures.Manage;
 
@@ -539,34 +538,34 @@ internal sealed class CreateCrmDealAction(IRequestDispatcher dispatcher) : Platf
 
 public sealed class UpdateCrmDealInput
 {
-    [Description("商机 ID")]
+    [Explained("params.dealId")]
     public required Guid DealId { get; init; }
 
-    [Description("新名称；不改就省略")]
+    [Explained("params.newNameKeep")]
     public string? Title { get; init; }
 
-    [Description("改关联的客户；不改就省略")]
+    [Explained("params.dealCompanyKeep")]
     public Guid? CompanyId { get; init; }
 
-    [Description("改主要联系人；不改就省略")]
+    [Explained("params.dealContactKeep")]
     public Guid? ContactId { get; init; }
 
-    [Description("预计金额；不改就省略")]
+    [Explained("params.dealAmountKeep")]
     public decimal? Amount { get; init; }
 
-    [Description("货币代码；不改就省略")]
+    [Explained("params.dealCurrencyKeep")]
     public string? Currency { get; init; }
 
-    [Description("预计成交日期 yyyy-MM-dd；不改就省略")]
+    [Explained("params.closeDateKeep")]
     public DateOnly? ExpectedCloseDate { get; init; }
 
-    [Description("描述（整体替换）；不改就省略")]
+    [Explained("params.descriptionKeep")]
     public string? Description { get; init; }
 
-    [Description("改由哪个成员负责（用户 ID）；不改就省略")]
+    [Explained("params.ownerKeep")]
     public Guid? OwnerUserId { get; init; }
 
-    [Description("要修改的自定义字段，键为字段标识；只改传了的字段，值为 null 表示清空。有哪些字段用 crm.list_fields 查看")]
+    [Explained("params.customFieldsKeep")]
     public Dictionary<string, JsonElement>? CustomFields { get; init; }
 }
 
@@ -576,9 +575,9 @@ internal sealed class UpdateCrmDealAction(IRequestDispatcher dispatcher) : Platf
 
     public override string ModuleKey => CrmModule.ModuleKey;
 
-    public override string Title => "修改商机";
+    public override string Title => L("titles.crmUpdateDeal");
 
-    public override string Description => "修改商机的金额、预计成交日期、描述等，只需要传要改的字段。推进阶段（包括赢单、输单）用 crm.move_deal。";
+    public override string Description => L("hints.crmUpdateDeal");
 
     public override string RequiredFeature => CrmFeatures.Manage;
 
@@ -603,13 +602,13 @@ internal sealed class UpdateCrmDealAction(IRequestDispatcher dispatcher) : Platf
 
 public sealed class MoveCrmDealInput
 {
-    [Description("商机 ID")]
+    [Explained("params.dealId")]
     public required Guid DealId { get; init; }
 
-    [Description("目标阶段名称，例如「商务谈判」「赢单」「输单」")]
+    [Explained("params.targetStage")]
     public required string StageName { get; init; }
 
-    [Description("推进说明，例如赢单或输单的原因，会记入跟进记录")]
+    [Explained("params.moveNote")]
     public string? Note { get; init; }
 }
 
@@ -619,9 +618,9 @@ internal sealed class MoveCrmDealAction(IRequestDispatcher dispatcher) : Platfor
 
     public override string ModuleKey => CrmModule.ModuleKey;
 
-    public override string Title => "推进商机";
+    public override string Title => L("titles.crmMoveDeal");
 
-    public override string Description => "把商机移到另一个销售阶段（包括赢单、输单），自动记录阶段变化。赢单或输单时请在 note 里写明原因。";
+    public override string Description => L("hints.crmMoveDeal");
 
     public override string RequiredFeature => CrmFeatures.Manage;
 
@@ -634,22 +633,22 @@ internal sealed class MoveCrmDealAction(IRequestDispatcher dispatcher) : Platfor
 
 public sealed class LogCrmActivityInput
 {
-    [Description("类型：note 备注、call 电话、meeting 会议、email 邮件")]
+    [Explained("params.activityKind")]
     public required CrmActivityKind Kind { get; init; }
 
-    [Description("内容：沟通了什么、对方反馈、下一步计划")]
+    [Explained("params.activityContent")]
     public required string Content { get; init; }
 
-    [Description("实际发生时间（ISO 8601）；省略为现在")]
+    [Explained("params.occurredAt")]
     public DateTimeOffset? OccurredAt { get; init; }
 
-    [Description("关联的客户 ID")]
+    [Explained("params.activityCompany")]
     public Guid? CompanyId { get; init; }
 
-    [Description("关联的联系人 ID")]
+    [Explained("params.activityContact")]
     public Guid? ContactId { get; init; }
 
-    [Description("关联的商机 ID")]
+    [Explained("params.activityDeal")]
     public Guid? DealId { get; init; }
 }
 
@@ -659,9 +658,9 @@ internal sealed class LogCrmActivityAction(IRequestDispatcher dispatcher) : Plat
 
     public override string ModuleKey => CrmModule.ModuleKey;
 
-    public override string Title => "记录跟进";
+    public override string Title => L("titles.crmLogActivity");
 
-    public override string Description => "记录一次与客户的沟通（电话、会议、邮件或备注），至少关联客户、联系人、商机中的一个。整理会议纪要、通话记录后用它归档到对应客户。";
+    public override string Description => L("hints.crmLogActivity");
 
     public override string RequiredFeature => CrmFeatures.Manage;
 
@@ -718,7 +717,7 @@ internal static class CrmStageNames
         return stages.FirstOrDefault(s => string.Equals(s.Name, wanted, StringComparison.OrdinalIgnoreCase))
                ?? throw new ValidationFailedException(new Dictionary<string, string[]>
                {
-                   [field] = [$"没有名为「{wanted}」的阶段，可选：{string.Join("、", stages.Select(s => s.Name))}。"],
+                   [field] = [L("crm.noStage", ("stage", wanted), ("stages", Listed(stages.Select(s => s.Name))))],
                });
     }
 }

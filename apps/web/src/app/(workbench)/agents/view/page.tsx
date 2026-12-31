@@ -129,7 +129,7 @@ function AgentDetail() {
                 {a.permissions.length ? (
                   a.permissions.map((p) => (
                     <RawKeyTooltip key={p} value={p}>
-                      <Badge variant='outline'>{label(p)}</Badge>
+                      <Badge variant='outline' className='max-w-full shrink whitespace-normal'>{label(p)}</Badge>
                     </RawKeyTooltip>
                   ))
                 ) : (

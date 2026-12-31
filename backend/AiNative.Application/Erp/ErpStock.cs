@@ -2,6 +2,7 @@ using AiNative.Application.Abstractions;
 using AiNative.Application.Access;
 using AiNative.Application.Common;
 using AiNative.Application.Crm;
+using AiNative.Application.Tenancy;
 using AiNative.Contracts.Common;
 using AiNative.Contracts.Erp;
 using AiNative.Domain.Erp;
@@ -38,20 +39,20 @@ public sealed class AdjustErpStockCommandValidator : AbstractValidator<AdjustErp
     public AdjustErpStockCommandValidator()
     {
         RuleFor(x => x.Request).Must(r => r.Quantity.HasValue != r.CountedQuantity.HasValue)
-            .WithMessage("请填写变化数量或盘点后的实际数量（二选一）。").OverridePropertyName("quantity");
-        RuleFor(x => x.Request.Quantity!.Value).NotEqual(0).WithMessage("变化数量不能为 0。")
-            .Must(q => q > -ErpValidation.MaxQuantity && q < ErpValidation.MaxQuantity).WithMessage("数量太大。")
-            .Must(ErpValidation.HasQuantityScale).WithMessage("数量最多 4 位小数。")
+            .WithMessage(_ => L("erp.adjustChoose")).OverridePropertyName("quantity");
+        RuleFor(x => x.Request.Quantity!.Value).NotEqual(0).WithMessage(_ => L("erp.adjustZero"))
+            .Must(q => q > -ErpValidation.MaxQuantity && q < ErpValidation.MaxQuantity).WithMessage(_ => L("erp.quantityTooLarge"))
+            .Must(ErpValidation.HasQuantityScale).WithMessage(_ => L("erp.quantityDecimals"))
             .When(x => x.Request.Quantity.HasValue).OverridePropertyName("quantity");
-        RuleFor(x => x.Request.CountedQuantity!.Value).GreaterThanOrEqualTo(0).WithMessage("实际数量不能为负数。")
-            .LessThan(ErpValidation.MaxQuantity).WithMessage("数量太大。")
-            .Must(ErpValidation.HasQuantityScale).WithMessage("数量最多 4 位小数。")
+        RuleFor(x => x.Request.CountedQuantity!.Value).GreaterThanOrEqualTo(0).WithMessage(_ => L("erp.countedNegative"))
+            .LessThan(ErpValidation.MaxQuantity).WithMessage(_ => L("erp.quantityTooLarge"))
+            .Must(ErpValidation.HasQuantityScale).WithMessage(_ => L("erp.quantityDecimals"))
             .When(x => x.Request.CountedQuantity.HasValue).OverridePropertyName("countedQuantity");
-        RuleFor(x => x.Request.UnitCost!.Value).GreaterThanOrEqualTo(0).WithMessage("单位成本不能为负数。")
-            .LessThan(ErpValidation.MaxPrice).WithMessage("单位成本太大。")
-            .Must(c => decimal.Round(c, 6) == c).WithMessage("单位成本最多 6 位小数。")
+        RuleFor(x => x.Request.UnitCost!.Value).GreaterThanOrEqualTo(0).WithMessage(_ => L("erp.unitCostNegative"))
+            .LessThan(ErpValidation.MaxPrice).WithMessage(_ => L("erp.unitCostTooLarge"))
+            .Must(c => decimal.Round(c, 6) == c).WithMessage(_ => L("erp.unitCostDecimals"))
             .When(x => x.Request.UnitCost.HasValue).OverridePropertyName("unitCost");
-        RuleFor(x => x.Request.Note).Text(500, "原因").OverridePropertyName("note");
+        RuleFor(x => x.Request.Note).Text(500, "fields.reason").OverridePropertyName("note");
     }
 }
 
@@ -59,15 +60,15 @@ public sealed class TransferErpStockCommandValidator : AbstractValidator<Transfe
 {
     public TransferErpStockCommandValidator()
     {
-        RuleFor(x => x.Request.Quantity).GreaterThan(0).WithMessage("调拨数量必须大于 0。")
-            .LessThan(ErpValidation.MaxQuantity).WithMessage("数量太大。")
-            .Must(ErpValidation.HasQuantityScale).WithMessage("数量最多 4 位小数。").OverridePropertyName("quantity");
-        RuleFor(x => x.Request.ToWarehouseId).NotEqual(x => x.Request.FromWarehouseId).WithMessage("调出和调入不能是同一个仓库。").OverridePropertyName("toWarehouseId");
-        RuleFor(x => x.Request.Note).Text(500, "备注").OverridePropertyName("note");
+        RuleFor(x => x.Request.Quantity).GreaterThan(0).WithMessage(_ => L("erp.transferPositive"))
+            .LessThan(ErpValidation.MaxQuantity).WithMessage(_ => L("erp.quantityTooLarge"))
+            .Must(ErpValidation.HasQuantityScale).WithMessage(_ => L("erp.quantityDecimals")).OverridePropertyName("quantity");
+        RuleFor(x => x.Request.ToWarehouseId).NotEqual(x => x.Request.FromWarehouseId).WithMessage(_ => L("erp.transferSame")).OverridePropertyName("toWarehouseId");
+        RuleFor(x => x.Request.Note).Text(500, "fields.note").OverridePropertyName("note");
     }
 }
 
-internal sealed class ErpStockHandlers(IAppDbContext db, ErpRecords records, IStockLedger ledger, ITextMatcher text) :
+internal sealed class ErpStockHandlers(IAppDbContext db, ITenantContext tenant, ErpRecords records, IStockLedger ledger, ITextMatcher text) :
     IRequestHandler<ListErpStockLevelsQuery, PagedResult<ErpStockLevelDto>>,
     IRequestHandler<ListErpStockMovementsQuery, PagedResult<ErpStockMovementDto>>,
     IRequestHandler<AdjustErpStockCommand, ErpStockLevelDto>,
@@ -178,7 +179,10 @@ internal sealed class ErpStockHandlers(IAppDbContext db, ErpRecords records, ISt
             delta = counted - current.OnHand;
             if (note.Length == 0)
             {
-                note = $"盘点：{ErpRecords.Quantity(current.OnHand)} → {ErpRecords.Quantity(counted)}";
+                note = await db.SharedTextAsync(
+                    tenant.TenantId,
+                    () => L("erp.stocktakeNote", ("before", ErpRecords.Quantity(current.OnHand)), ("after", ErpRecords.Quantity(counted))),
+                    cancellationToken).ConfigureAwait(false);
             }
         }
         else
@@ -196,7 +200,7 @@ internal sealed class ErpStockHandlers(IAppDbContext db, ErpRecords records, ISt
             {
                 throw new ConflictException(
                     "erp.insufficient_stock",
-                    $"「{warehouse.Name}」里 {product.Name} 只有 {ErpRecords.Quantity(current.OnHand)} {product.Unit}，不能减少 {ErpRecords.Quantity(-delta)} {product.Unit}。");
+                    L("erp.adjustBelowZero", ("warehouse", warehouse.Name), ("product", product.Name), ("quantity", ErpRecords.Quantity(current.OnHand)), ("unit", product.Unit), ("change", ErpRecords.Quantity(-delta)), ("unit2", product.Unit)));
             }
 
             if (delta < 0)
@@ -225,19 +229,20 @@ internal sealed class ErpStockHandlers(IAppDbContext db, ErpRecords records, ISt
         }
 
         var note = r.Note.Trim();
+        var language = await db.LanguageOfAsync(tenant.TenantId, cancellationToken).ConfigureAwait(false);
         var moved = await records.MoveStockAsync(
-            product.Id, from.Id, ErpStockMovementKind.TransferOut, -r.Quantity, 0, true, note.Length > 0 ? note : $"调拨到「{to.Name}」", null, null, request.RunId, cancellationToken)
+            product.Id, from.Id, ErpStockMovementKind.TransferOut, -r.Quantity, 0, true, note.Length > 0 ? note : In(language, () => L("erp.transferOutNote", ("warehouse", to.Name))), null, null, request.RunId, cancellationToken)
             .ConfigureAwait(false);
         if (moved is null)
         {
             var current = await ledger.LockAsync(product.Id, from.Id, cancellationToken).ConfigureAwait(false);
             throw new ConflictException(
                 "erp.insufficient_stock",
-                $"「{from.Name}」里 {product.Name} 可用 {ErpRecords.Quantity(current.Available)} {product.Unit}，不够调出 {ErpRecords.Quantity(r.Quantity)} {product.Unit}。");
+                L("erp.transferShortage", ("warehouse", from.Name), ("product", product.Name), ("quantity", ErpRecords.Quantity(current.Available)), ("unit", product.Unit), ("wanted", ErpRecords.Quantity(r.Quantity)), ("unit2", product.Unit)));
         }
 
         await records.MoveStockAsync(
-                product.Id, to.Id, ErpStockMovementKind.TransferIn, r.Quantity, 0, false, note.Length > 0 ? note : $"从「{from.Name}」调入", null, null, request.RunId, cancellationToken,
+                product.Id, to.Id, ErpStockMovementKind.TransferIn, r.Quantity, 0, false, note.Length > 0 ? note : In(language, () => L("erp.transferInNote", ("warehouse", from.Name))), null, null, request.RunId, cancellationToken,
                 moved.UnitCost)
             .ConfigureAwait(false);
         return await LevelsAsync(product.Id, [from.Id, to.Id], cancellationToken).ConfigureAwait(false);
@@ -250,7 +255,7 @@ internal sealed class ErpStockHandlers(IAppDbContext db, ErpRecords records, ISt
         var product = await records.ProductAsync(id, cancellationToken).ConfigureAwait(false);
         return product.TrackInventory
             ? product
-            : throw new ConflictException("erp_product.untracked", $"产品「{product.Name}」不管库存，不需要调整。");
+            : throw new ConflictException("erp_product.untracked", L("erp.notStocked", ("product", product.Name)));
     }
 
     private async Task<IReadOnlyList<ErpStockLevelDto>> LevelsAsync(Guid productId, Guid[] warehouseIds, CancellationToken cancellationToken)

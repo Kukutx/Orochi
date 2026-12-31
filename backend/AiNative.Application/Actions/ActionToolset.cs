@@ -1,3 +1,4 @@
+// i18n-ignore-file: the messages in tool results are read by models
 using System.Text.Json;
 using AiNative.Application.Common;
 using AiNative.Application.Tenancy;
@@ -13,6 +14,12 @@ namespace AiNative.Application.Actions;
 /// </summary>
 public sealed class ActionToolset
 {
+    /// <summary>
+    /// The prompts are written in this language, and so are the descriptions of the tools: they stand at the head of every
+    /// request, and one that changed with the reader would lose the prompt cache.
+    /// </summary>
+    private const string ModelLanguage = "zh-CN";
+
     private readonly Dictionary<string, IPlatformAction> _byToolName;
 
     private ActionToolset(IReadOnlyList<IPlatformAction> actions, IActionInvoker invoker)
@@ -24,7 +31,11 @@ public sealed class ActionToolset
     public IList<AITool> Tools { get; }
 
     public static async Task<ActionToolset> CreateAsync(IActionInvoker invoker, CancellationToken cancellationToken)
-        => new(await invoker.GetAvailableAsync(cancellationToken).ConfigureAwait(false), invoker);
+    {
+        // This ends with this method.
+        Use(ModelLanguage);
+        return new(await invoker.GetAvailableAsync(cancellationToken).ConfigureAwait(false), invoker);
+    }
 
     public static string ToToolName(string actionKey) => actionKey.Replace('.', '_');
 

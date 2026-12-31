@@ -31,12 +31,12 @@ public sealed class SaveCrmContactRequestValidator : AbstractValidator<SaveCrmCo
 {
     public SaveCrmContactRequestValidator()
     {
-        RuleFor(x => x.Name).NotEmpty().WithMessage("请填写联系人姓名。").Text(100, "姓名").OverridePropertyName("name");
-        RuleFor(x => x.Title).Text(100, "职位").OverridePropertyName("title");
-        RuleFor(x => x.Email).Text(254, "邮箱").OverridePropertyName("email");
-        RuleFor(x => x.Email).EmailAddress().When(x => !string.IsNullOrWhiteSpace(x.Email)).WithMessage("邮箱格式不正确。").OverridePropertyName("email");
-        RuleFor(x => x.Phone).Text(50, "电话").OverridePropertyName("phone");
-        RuleFor(x => x.Description).Text(10_000, "备注").OverridePropertyName("description");
+        RuleFor(x => x.Name).NotEmpty().WithMessage(_ => L("crm.contactNameMissing")).Text(100, "params.contactName").OverridePropertyName("name");
+        RuleFor(x => x.Title).Text(100, "params.jobTitle").OverridePropertyName("title");
+        RuleFor(x => x.Email).Text(254, "params.email").OverridePropertyName("email");
+        RuleFor(x => x.Email).EmailAddress().When(x => !string.IsNullOrWhiteSpace(x.Email)).WithMessage(_ => L("validation.email")).OverridePropertyName("email");
+        RuleFor(x => x.Phone).Text(50, "params.phone").OverridePropertyName("phone");
+        RuleFor(x => x.Description).Text(10_000, "fields.note").OverridePropertyName("description");
         this.Tags(x => x.Tags);
     }
 }
@@ -150,7 +150,7 @@ internal sealed class CrmContactHandlers(
         if (r.ExpectedUpdatedAt is { } expected)
         {
             await OptimisticConcurrency.EnsureUnchangedAsync(
-                db.CrmContacts, contact.Id, expected, now, "crm_contact.modified", "联系人刚被其他人修改过，已刷新为最新内容，请确认后再保存。", cancellationToken)
+                db.CrmContacts, contact.Id, expected, now, "crm_contact.modified", L("conflict.contact"), cancellationToken)
                 .ConfigureAwait(false);
         }
 
