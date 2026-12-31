@@ -297,7 +297,8 @@
     "projectsManage": "新建和管理项目、里程碑与成员",
     "workflowsView": "查看工作流与运行记录",
     "workflowsManage": "创建、编辑、启停工作流",
-    "workflowsRun": "手动运行与取消工作流"
+    "workflowsRun": "手动运行与取消工作流",
+    "agentsWake": "唤醒智能体"
   },
   "validation": {
     "currency": "货币用三位字母代码，例如 CNY。",

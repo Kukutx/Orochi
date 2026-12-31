@@ -52,7 +52,7 @@ internal sealed class AgentsModule : IPlatformModule
     [
         new(Access.Features.Agents.View, L("permissions.agentsView"), AgentsModuleKeys.Agents),
         new(Access.Features.Agents.Manage, L("permissions.agentsManage"), AgentsModuleKeys.Agents),
-        new(Access.Features.Agents.Wake, L("titles.agentsWake"), AgentsModuleKeys.Agents),
+        new(Access.Features.Agents.Wake, L("permissions.agentsWake"), AgentsModuleKeys.Agents),
         new(Access.Features.Tasks.View, L("permissions.tasksView"), AgentsModuleKeys.Agents),
         new(Access.Features.Tasks.Manage, L("permissions.tasksManage"), AgentsModuleKeys.Agents),
         new(Access.Features.Tasks.Comment, L("permissions.tasksComment"), AgentsModuleKeys.Agents),

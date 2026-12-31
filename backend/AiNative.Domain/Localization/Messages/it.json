@@ -201,7 +201,7 @@
     "newDeals": "Nuove trattative",
     "wonAmount": "Importo vinto",
     "wonDeals": "Trattative vinte",
-    "winRate": "Tasso di vincita",
+    "winRate": "Tasso di successo",
     "meeting": "Riunione",
     "activities": "Attività di vendita",
     "kind": "Tipo",
@@ -297,7 +297,8 @@
     "projectsManage": "Creare e gestire progetti, milestone e membri",
     "workflowsView": "Vedere i flussi di lavoro e le loro esecuzioni",
     "workflowsManage": "Creare, modificare, attivare e disattivare i flussi di lavoro",
-    "workflowsRun": "Eseguire e annullare manualmente i flussi di lavoro"
+    "workflowsRun": "Eseguire e annullare manualmente i flussi di lavoro",
+    "agentsWake": "Attivare gli agenti"
   },
   "validation": {
     "currency": "Usa un codice valuta di tre lettere, per esempio EUR.",

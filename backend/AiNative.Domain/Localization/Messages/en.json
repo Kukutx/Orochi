@@ -297,7 +297,8 @@
     "projectsManage": "Create and manage projects, milestones and members",
     "workflowsView": "View workflows and their runs",
     "workflowsManage": "Create and edit workflows, and turn them on and off",
-    "workflowsRun": "Run and cancel workflows by hand"
+    "workflowsRun": "Run and cancel workflows by hand",
+    "agentsWake": "Wake agents"
   },
   "validation": {
     "currency": "Use a three-letter currency code, for example EUR.",
