@@ -233,6 +233,29 @@ public sealed class ClusterTests(PostgresFixture postgres) : IntegrationTest(pos
     }
 
     [Fact]
+    public async Task Interruptions_are_forgotten_only_once_a_workflow_run_has_moved_on()
+    {
+        var auth = await RegisterAsync();
+        using var client = Client(auth.AccessToken);
+        var workflow = await PostAsync<WorkflowDto>(client, "/api/workflows", new SaveWorkflowRequest
+        {
+            Name = "中断计数",
+            Trigger = new WorkflowTriggerDto { Kind = WorkflowTriggerKind.Manual },
+            Steps = [new WorkflowStep { Key = "a", Name = "建任务", Kind = WorkflowStepKind.Action, ActionKey = "tasks.create", Input = Json("""{ "title": "计数" }""") }],
+        });
+        var run = await InsertWorkflowRunAsync(auth, workflow, await FakeInstanceAsync(), interruptions: 2);
+        var recovery = Factory.Services.GetRequiredService<WorkflowRunRecovery>();
+
+        await recovery.ResetInterruptionsAsync(run, Ct);
+        (await WorkflowRunAsync(run)).InterruptionCount.Should().Be(2);
+
+        await WithDbAsync(db => db.WorkflowRuns.IgnoreQueryFilters().Where(r => r.Id == run)
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.Status, WorkflowRunStatus.Waiting), Ct));
+        await recovery.ResetInterruptionsAsync(run, Ct);
+        (await WorkflowRunAsync(run)).InterruptionCount.Should().Be(0);
+    }
+
+    [Fact]
     public async Task Approval_executed_by_a_lost_instance_is_flagged_without_waiting_for_the_grace_period()
     {
         var auth = await RegisterAsync();
